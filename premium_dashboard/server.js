@@ -30,6 +30,17 @@ if (!TOKEN) {
 // ---------- Allowlist (expliciet, versioned) ----------
 const ALLOW = JSON.parse(fs.readFileSync(path.join(__dirname, 'allowlist.json'), 'utf8'));
 // ALLOW.entities: { entity_id: { actions: ["domein.dienst", ...], attributes: [...] } }
+// Persoonlijke entiteiten (BMW) komen uit de add-on-opties in Home Assistant, niet uit Git.
+const ROLE_KEYS = ['bmw_battery', 'bmw_range', 'bmw_charge_status', 'bmw_plug', 'bmw_charge_limit'];
+const ENTITY_RE = /^(sensor|binary_sensor)\.[a-z0-9_]{1,160}$/;
+const ROLES = {};
+try {
+  const opts = JSON.parse(fs.readFileSync('/data/options.json', 'utf8'));
+  for (const k of ROLE_KEYS) {
+    const v = opts[k];
+    if (typeof v === 'string' && ENTITY_RE.test(v)) { ROLES[k] = v; ALLOW.entities[v] = { actions: [], attributes: [] }; }
+  }
+} catch { /* geen opties (lokaal of test): geen extra entiteiten */ }
 const ENTITY_IDS = new Set(Object.keys(ALLOW.entities));
 const DOMAINS = new Set([...ENTITY_IDS].map((e) => e.split('.')[0]));
 
@@ -172,7 +183,7 @@ function clean(s) {
   };
 }
 function broadcastSnapshot() {
-  broadcast({ type: 'snapshot', connected: haReady, states: [...states.values()].map(clean), forecast: forecastCache });
+  broadcast({ type: 'snapshot', connected: haReady, states: [...states.values()].map(clean), forecast: forecastCache, roles: ROLES });
 }
 
 // ---------- Bediening ----------
@@ -272,7 +283,7 @@ wss.on('connection', (client) => {
   browsers.add(client);
   let tokens = RATE_PER_SEC;
   const refill = setInterval(() => { tokens = RATE_PER_SEC; }, 1000);
-  client.send(JSON.stringify({ type: 'snapshot', connected: haReady, states: [...states.values()].map(clean), forecast: forecastCache }));
+  client.send(JSON.stringify({ type: 'snapshot', connected: haReady, states: [...states.values()].map(clean), forecast: forecastCache, roles: ROLES }));
   client.on('message', async (raw) => {
     let msg;
     try { msg = JSON.parse(raw); } catch { return; }

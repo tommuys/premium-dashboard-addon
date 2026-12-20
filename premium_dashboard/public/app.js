@@ -54,6 +54,7 @@ const LIGHTS = [
 
 const states = new Map();
 let forecast = [];
+let roles = {};
 let connected = null;   // null = verbinden, true = verbonden, false = verbroken
 let dirty = false;
 let ws = null;
@@ -328,14 +329,26 @@ function renderCars() {
   if (lim && num(lim.state) !== null) info.appendChild(el('div', 'row2 dim', 'Laadlimiet ' + fmt0(num(lim.state)) + ' A'));
   v.appendChild(info);
   box.appendChild(v);
-  // BMW iX M70 (nog niet gekoppeld)
+  // BMW iX M70: gegevens via de add-on-opties (rollen), nooit in de broncode
   const bmw = el('div', 'veh');
-  const bpic = el('div', 'pic'); const bim = document.createElement('img'); bim.src = 'vehicles/bmw_ix_m70.png'; bim.alt = 'BMW iX M70'; bpic.appendChild(bim); bmw.appendChild(bpic);
+  const bst = (k) => (roles[k] ? st(roles[k]) : null);
+  const bBat = bst('bmw_battery'), bRange = bst('bmw_range'), bCh = bst('bmw_charge_status'), bPlug = bst('bmw_plug'), bLim = bst('bmw_charge_limit');
+  const bOk = !!(bBat && !unavailable(bBat));
+  const bpic = el('div', 'pic'); const bim = document.createElement('img');
+  bim.src = 'vehicles/bmw_ix_m70.png'; bim.alt = 'BMW iX M70'; bpic.appendChild(bim); bmw.appendChild(bpic);
   const binfo = el('div', 'info');
   binfo.appendChild(el('div', 'nm', 'BMW iX M70'));
-  binfo.appendChild(el('div', 'st', 'Batterij – · rijbereik – km'));
-  const bbat = el('div', 'bat'); bbat.appendChild(el('i')); binfo.appendChild(bbat);
-  binfo.appendChild(el('div', 'row2', 'Niet gekoppeld'));
+  const bp = bOk ? num(bBat.state) : null;
+  const bkm = bRange && !unavailable(bRange) ? num(bRange.state) : null;
+  binfo.appendChild(el('div', 'st', 'Batterij ' + (bp !== null ? fmt0(bp) + ' %' : '–') + ' · ' + (bkm !== null ? fmt0(bkm) + ' km' : '– km')));
+  const bbat = el('div', 'bat'); const bfill = document.createElement('i');
+  bfill.style.width = (bp !== null ? Math.max(0, Math.min(100, bp)) : 0) + '%'; bbat.appendChild(bfill); binfo.appendChild(bbat);
+  const bparts = [];
+  if (bCh && !unavailable(bCh)) bparts.push(volvoState(bCh.state));
+  if (bPlug && !unavailable(bPlug)) bparts.push(bPlug.state === 'on' ? 'Kabel aangesloten' : 'Kabel losgekoppeld');
+  if (bparts.length) binfo.appendChild(el('div', 'row2', bparts.join(' · ')));
+  else binfo.appendChild(el('div', 'row2 dim', bOk ? 'Laadstatus onbekend' : 'Niet gekoppeld'));
+  if (bLim && num(bLim.state) !== null) binfo.appendChild(el('div', 'row2 dim', 'Laadstroom ' + fmt0(num(bLim.state)) + ' A'));
   bmw.appendChild(binfo);
   box.appendChild(bmw);
   const lp = st(E.laadpaal);
@@ -468,6 +481,7 @@ function connect() {
       states.clear();
       for (const s of m.states || []) states.set(s.entity_id, s);
       forecast = Array.isArray(m.forecast) ? m.forecast : forecast;
+      roles = m.roles || roles;
       schedule();
     } else if (m.type === 'states') {
       for (const s of m.states) states.set(s.entity_id, s);

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.9
+- BMW iX M70 gekoppeld in de voertuigtegel (batterij, bereik, laadstatus, kabel, laadstroom).
+- Persoonlijke entiteit-ID's (BMW) worden ingesteld in de add-on-opties in Home Assistant, niet in Git.
+
 ## 0.2.8
 - Voertuigfoto's vervangen door uitgeknipte foto's op gelijke hoogte (BMW iX M70 en Volvo).
 
