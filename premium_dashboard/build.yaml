@@ -1,0 +1,5 @@
+# Basisimages per architectuur. De Green is aarch64 (ARM64).
+# Versie 3.20 is de Alpine-basis van de HA-base-images; controleer bij een update de actuele tag.
+build_from:
+  aarch64: ghcr.io/home-assistant/aarch64-base:3.20
+  amd64: ghcr.io/home-assistant/amd64-base:3.20

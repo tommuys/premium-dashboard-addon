@@ -1,0 +1,290 @@
+// Premium Dashboard v0.1.1: backend van de add-on.
+// - Verbindt met de Home Assistant WebSocket API via de Supervisor (token blijft hier).
+// - Stuurt alleen allowlist-entiteiten en -attributen naar de browser.
+// - Bedieningsopdrachten: alleen expliciet toegestane entiteit + actie + waarden.
+// - Alleen bereikbaar via Ingress (de Supervisor-gateway met X-Ingress-Path).
+'use strict';
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const WebSocket = require('ws');
+
+const PORT = 8099;
+const TOKEN = process.env.SUPERVISOR_TOKEN;
+// Standaard de Supervisor-route. HA_WS_URL en INGRESS_GATEWAY zijn alleen voor lokale tests.
+const HA_WS = process.env.HA_WS_URL || 'ws://supervisor/core/websocket';
+const INGRESS_GATEWAY = process.env.INGRESS_GATEWAY || '172.30.32.2';
+const CMD_TIMEOUT_MS = 30000;
+const FLUSH_MS = 250;              // batch-interval voor statusupdates (beperkt re-render)
+const RATE_PER_SEC = 5;            // max bedieningsopdrachten per browser per seconde
+
+// Diagnose: alleen aanwezigheid en NAMEN van omgevingsvariabelen loggen, nooit waarden.
+console.log('Diagnose: SUPERVISOR_TOKEN aanwezig: ' + (TOKEN ? 'ja' : 'nee'));
+console.log('Diagnose: omgevingsvariabelen (namen): ' + Object.keys(process.env).sort().join(', '));
+if (!TOKEN) {
+  console.error('SUPERVISOR_TOKEN ontbreekt. Draai dit alleen als add-on.');
+  process.exit(1);
+}
+
+// ---------- Allowlist (expliciet, versioned) ----------
+const ALLOW = JSON.parse(fs.readFileSync(path.join(__dirname, 'allowlist.json'), 'utf8'));
+// ALLOW.entities: { entity_id: { actions: ["domein.dienst", ...], attributes: [...] } }
+const ENTITY_IDS = new Set(Object.keys(ALLOW.entities));
+const DOMAINS = new Set([...ENTITY_IDS].map((e) => e.split('.')[0]));
+
+// Per dienst: toegestane datavelden en hun grenzen. Geen andere velden worden doorgegeven.
+const SERVICE_SCHEMA = {
+  'light.turn_on':          { brightness_pct: { min: 1, max: 100 } },
+  'light.turn_off':         {},
+  'light.toggle':           {},
+  'climate.set_temperature':{ temperature: { min: 5, max: 30 } },
+  'climate.set_hvac_mode':  { hvac_mode: { enum: ['off', 'heat', 'cool', 'auto', 'heat_cool', 'dry', 'fan_only'] } },
+  'media_player.media_play_pause': {},
+  'media_player.volume_set':{ volume_level: { min: 0, max: 1 } },
+  'lawn_mower.start_mowing':{},
+  'lawn_mower.dock':        {},
+  'scene.turn_on':          {},
+};
+
+// Attributen die nooit naar de browser gaan, ook niet genest.
+const SENSITIVE_KEY = /token|secret|password|passwd|pincode|api_?key|credential|latitude|longitude|gps|mac|ip_address|ipv4|ipv6|serial|email|phone|address|ssid|bssid|entity_picture|stream|url/i;
+
+// ---------- Verbinding met Home Assistant ----------
+let ha = null;
+let haReady = false;
+let msgId = 0;
+const pending = new Map();   // id -> { resolve, timer }
+const states = new Map();    // entity_id -> ruwe state (alleen allowlist)
+const changed = new Map();   // entity_id -> state wachtend op doorsturen
+const browsers = new Set();
+
+function sendHa(obj) {
+  if (ha && ha.readyState === WebSocket.OPEN) { ha.send(JSON.stringify(obj)); return true; }
+  return false;
+}
+
+function request(obj) {
+  const id = ++msgId;
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      resolve({ success: false, error: { message: 'Time-out: Home Assistant reageerde niet binnen 30 seconden.' } });
+    }, CMD_TIMEOUT_MS);
+    pending.set(id, { resolve, timer });
+    if (!sendHa({ ...obj, id })) {
+      clearTimeout(timer);
+      pending.delete(id);
+      resolve({ success: false, error: { message: 'Geen verbinding met Home Assistant.' } });
+    }
+  });
+}
+
+// ---------- Weer-forecast (alleen-lezen, enkel weather.thuis; niet bedienbaar vanuit de browser) ----------
+const FORECAST_ENTITY = 'weather.thuis';
+let forecastCache = [];
+const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+async function fetchForecast() {
+  if (!haReady) return;
+  const res = await request({ type: 'call_service', domain: 'weather', service: 'get_forecasts',
+    service_data: { type: 'daily' }, target: { entity_id: FORECAST_ENTITY }, return_response: true });
+  if (!res.success) return;
+  const resp = res.result && res.result.response;
+  const entry = resp && resp[FORECAST_ENTITY];
+  const list = entry && Array.isArray(entry.forecast) ? entry.forecast.slice(0, 2) : [];
+  forecastCache = list.map((f) => ({
+    datetime: typeof f.datetime === 'string' ? f.datetime.slice(0, 10) : '',
+    condition: typeof f.condition === 'string' && f.condition.length <= 30 ? f.condition : '',
+    temperature: num(f.temperature),
+    templow: num(f.templow),
+    precipitation_probability: num(f.precipitation_probability),
+    precipitation: num(f.precipitation),
+    wind_speed: num(f.wind_speed),
+  }));
+  broadcast({ type: 'forecast', days: forecastCache });
+}
+
+function setConnected(v) {
+  haReady = v;
+  broadcast({ type: 'connection', connected: v });
+}
+
+function connectHa(attempt = 0) {
+  ha = new WebSocket(HA_WS);
+  ha.on('message', (raw) => {
+    let msg;
+    try { msg = JSON.parse(raw); } catch { return; }
+    if (msg.type === 'auth_required') {
+      sendHa({ type: 'auth', access_token: TOKEN });
+    } else if (msg.type === 'auth_ok') {
+      // Verouderde statussen wissen bij elke nieuwe verbinding.
+      states.clear();
+      changed.clear();
+      sendHa({ id: ++msgId, type: 'get_states' });
+      sendHa({ id: ++msgId, type: 'subscribe_events', event_type: 'state_changed' });
+      setConnected(true);
+      fetchForecast();
+      console.log('Verbonden met Home Assistant.');
+    } else if (msg.type === 'auth_invalid') {
+      console.error('Authenticatie mislukt (token ongeldig).');
+    } else if (msg.type === 'result' && msg.id) {
+      const p = pending.get(msg.id);
+      if (p) { clearTimeout(p.timer); pending.delete(msg.id); p.resolve(msg); }
+      if (msg.success && Array.isArray(msg.result) && msg.result.length && msg.result[0].entity_id) {
+        states.clear();
+        for (const s of msg.result) if (ENTITY_IDS.has(s.entity_id)) states.set(s.entity_id, s);
+        broadcastSnapshot();
+      }
+    } else if (msg.type === 'event' && msg.event && msg.event.event_type === 'state_changed') {
+      const s = msg.event.data && msg.event.data.new_state;
+      if (s && ENTITY_IDS.has(s.entity_id)) { states.set(s.entity_id, s); changed.set(s.entity_id, s); }
+    }
+  });
+  ha.on('close', () => {
+    setConnected(false);
+    const wait = Math.min(30000, 1000 * 2 ** attempt);
+    setTimeout(() => connectHa(attempt + 1), wait); // automatisch herstel
+  });
+  ha.on('error', () => {});
+}
+
+// ---------- Opschonen en filteren ----------
+function pickAttrs(attrs, allowed) {
+  const out = {};
+  if (!attrs) return out;
+  for (const k of allowed) {
+    if (!(k in attrs)) continue;
+    const v = attrs[k];
+    if (SENSITIVE_KEY.test(k)) continue;
+    if (Array.isArray(v) && v.length <= 12 && v.every((x) => typeof x === 'string' && x.length <= 30 && !/[:\/]/.test(x))) { out[k] = v; continue; }
+    if (v !== null && typeof v === 'object') continue;        // geen geneste objecten
+    if (typeof v === 'string' && /token=|bearer |https?:\/\//i.test(v)) continue;
+    out[k] = v;
+  }
+  return out;
+}
+function clean(s) {
+  const meta = ALLOW.entities[s.entity_id] || {};
+  return {
+    entity_id: s.entity_id,
+    state: String(s.state),
+    attrs: pickAttrs(s.attributes, meta.attributes || []),
+  };
+}
+function broadcastSnapshot() {
+  broadcast({ type: 'snapshot', connected: haReady, states: [...states.values()].map(clean), forecast: forecastCache });
+}
+
+// ---------- Bediening ----------
+function validateCommand(msg) {
+  const { entity_id, service, data } = msg || {};
+  if (typeof entity_id !== 'string' || !ENTITY_IDS.has(entity_id)) return 'Entiteit niet toegestaan.';
+  if (typeof service !== 'string') return 'Ongeldige dienst.';
+  const meta = ALLOW.entities[entity_id];
+  if (!(meta.actions || []).includes(service)) return 'Actie niet toegestaan voor deze entiteit.';
+  const schema = SERVICE_SCHEMA[service];
+  if (!schema) return 'Onbekende dienst.';
+  const payload = { entity_id };
+  const input = data && typeof data === 'object' ? data : {};
+  for (const k of Object.keys(input)) {
+    if (!(k in schema)) return `Veld "${k}" niet toegestaan.`;
+    const rule = schema[k];
+    const v = input[k];
+    if (rule.enum && !rule.enum.includes(v)) return `Waarde voor "${k}" niet toegestaan.`;
+    if (rule.min !== undefined && (typeof v !== 'number' || v < rule.min || v > rule.max)) return `Waarde voor "${k}" buiten bereik.`;
+    payload[k] = v;
+  }
+  return null;
+}
+
+async function callService(msg) {
+  const err = validateCommand(msg);
+  if (err) return { ok: false, message: err };
+  const [domain, service] = msg.service.split('.');
+  const payload = validateCommandPayload(msg);
+  const res = await request({ type: 'call_service', domain, service, service_data: payload.data, target: { entity_id: payload.entity_id } });
+  if (!res.success) return { ok: false, message: (res.error && res.error.message) || 'Onbekende fout van Home Assistant.' };
+  return { ok: true };
+}
+function validateCommandPayload(msg) {
+  const data = {};
+  for (const k of Object.keys(msg.data || {})) data[k] = msg.data[k];
+  return { entity_id: msg.entity_id, data };
+}
+
+// ---------- Browser-kant ----------
+const publicDir = path.resolve(__dirname, 'public');
+const ALLOWED_EXT = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+
+function isIngress(req) {
+  const ip = (req.socket.remoteAddress || '').replace('::ffff:', '');
+  return ip === INGRESS_GATEWAY && typeof req.headers['x-ingress-path'] === 'string';
+}
+
+const server = http.createServer((req, res) => {
+  if (!isIngress(req)) { res.writeHead(403); return res.end('Alleen via Home Assistant (Ingress).'); }
+  let urlPath;
+  try { urlPath = decodeURIComponent((req.url || '/').split('?')[0]); } catch { res.writeHead(400); return res.end(); }
+  if (urlPath.includes('\0')) { res.writeHead(400); return res.end(); }
+  if (urlPath === '/' || urlPath === '') urlPath = '/index.html';
+  const full = path.resolve(publicDir, '.' + urlPath);
+  if (!full.startsWith(publicDir + path.sep)) { res.writeHead(403); return res.end(); }
+  const type = ALLOWED_EXT[path.extname(full)];
+  if (!type) { res.writeHead(404); return res.end(); }
+  fs.readFile(full, (err, data) => {
+    if (err) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, {
+      'Content-Type': type,
+      'Cache-Control': 'no-cache',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data:",
+      'Referrer-Policy': 'no-referrer',
+    });
+    res.end(data);
+  });
+});
+
+const wss = new WebSocket.Server({ noServer: true });
+server.on('upgrade', (req, socket, head) => {
+  if (!isIngress(req) || (req.url || '').split('?')[0] !== '/ws') {
+    socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
+    return socket.destroy();
+  }
+  wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws));
+});
+
+function broadcast(obj) {
+  const json = JSON.stringify(obj);
+  for (const b of browsers) if (b.readyState === WebSocket.OPEN) b.send(json);
+}
+
+setInterval(() => { fetchForecast(); }, 30 * 60 * 1000); // forecast elke 30 minuten vernieuwen
+
+// Samenvoegen van statusupdates: hoogstens één bericht per FLUSH_MS.
+setInterval(() => {
+  if (changed.size === 0) return;
+  const list = [...changed.values()].map(clean);
+  changed.clear();
+  broadcast({ type: 'states', states: list });
+}, FLUSH_MS);
+
+wss.on('connection', (client) => {
+  browsers.add(client);
+  let tokens = RATE_PER_SEC;
+  const refill = setInterval(() => { tokens = RATE_PER_SEC; }, 1000);
+  client.send(JSON.stringify({ type: 'snapshot', connected: haReady, states: [...states.values()].map(clean), forecast: forecastCache }));
+  client.on('message', async (raw) => {
+    let msg;
+    try { msg = JSON.parse(raw); } catch { return; }
+    if (msg.type !== 'call_service') return;
+    if (tokens <= 0) { client.send(JSON.stringify({ type: 'error', message: 'Te veel opdrachten, probeer het zo opnieuw.' })); return; }
+    tokens--;
+    const res = await callService(msg);
+    if (!res.ok) client.send(JSON.stringify({ type: 'error', message: res.message }));
+  });
+  client.on('close', () => { browsers.delete(client); clearInterval(refill); });
+  client.on('error', () => {});
+});
+
+server.listen(PORT, () => console.log(`Dashboard luistert op poort ${PORT}`));
+connectHa();

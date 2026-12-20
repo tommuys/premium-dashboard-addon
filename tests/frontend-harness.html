@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thuis</title>
+<link rel="stylesheet" href="../public/style.css">
+</head><body>
+<div id="stage">
+  <aside class="side">
+    <div id="nowwx" class="nowwx"></div>
+    <div class="clock" id="clock">--:--</div>
+    <div id="date" class="date"></div>
+    <nav class="nav" id="nav"></nav>
+  </aside>
+  <main class="main">
+    <section class="hello">
+      <div><h1 id="greet">Welkom</h1><p id="subline"></p></div>
+    </section>
+    <section class="card weather" id="weather"></section>
+    <section class="card climate" id="clim-beneden"></section>
+    <section class="card climate" id="clim-boven"></section>
+    <section class="card door" id="door"></section>
+    <section class="card energy" id="energy"></section>
+    <section class="card cars" id="cars"></section>
+    <section class="card agenda" id="agenda"></section>
+    <section class="quick" id="quick"></section>
+    <div class="status" id="status"></div>
+  </main>
+  <div class="overlay" id="overlay" hidden>
+    <button class="ov-close" id="ov-close" type="button">Sluiten</button>
+    <div class="ov-frame" id="ov-frame"></div>
+  </div>
+</div>
+<script>
+/* TEST-HARNESS: nep-WebSocket met testgegevens (geen echte HA). Niet meeleveren in de add-on. */
+(function(){
+  const S=[
+    {entity_id:'weather.thuis',state:'cloudy',attrs:{temperature:12}},
+    {entity_id:'climate.keuken_daikin_beneden',state:'heat',attrs:{current_temperature:21.5,temperature:21,hvac_action:'heating',hvac_modes:['off','heat','cool','auto']}},
+    {entity_id:'climate.gang_daikin_boven',state:'auto',attrs:{current_temperature:19,temperature:20,hvac_action:'idle',hvac_modes:['off','heat','cool','auto']}},
+    {entity_id:'light.woonkamer_staande_lamp',state:'on',attrs:{brightness:180}},
+    {entity_id:'light.bureau_tom_bureau_tom',state:'off',attrs:{}},
+    {entity_id:'light.xmas_kerstboom',state:'on',attrs:{brightness:255}},
+    {entity_id:'media_player.woonkamer_woonkamer',state:'playing',attrs:{media_title:'Testnummer'}},
+    {entity_id:'lawn_mower.garden_gratien',state:'docked',attrs:{}},
+    {entity_id:'sensor.laadpaal_status',state:'Available',attrs:{connection_status:'online'}},
+    {entity_id:'event.deurbel_deurbel',state:'2026-12-20T08:12:00+00:00',attrs:{}}
+  ];
+  const F=[{datetime:'2026-12-20',condition:'cloudy',temperature:11,templow:4,precipitation_probability:40,wind_speed:18},
+           {datetime:'2026-12-21',condition:'sunny',temperature:13,templow:5,precipitation_probability:10,wind_speed:12}];
+  window.WebSocket=class{constructor(){this.readyState=1;setTimeout(()=>this.onopen&&this.onopen(),30);setTimeout(()=>this.onmessage&&this.onmessage({data:JSON.stringify({type:'snapshot',connected:true,states:S,forecast:F})}),80);} send(){} close(){} };
+  window.WebSocket.OPEN=1;
+})();
+</script>
+<script src="../public/icons.js"></script>
+<script src="../public/app.js"></script>
+</body></html>

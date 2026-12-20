@@ -1,0 +1,105 @@
+{
+  "_toelichting": "Expliciete allowlist. Alleen deze entiteiten worden getoond en bediend. 'actions' zijn de enige toegestane diensten; 'attributes' de enige attributen die naar de browser gaan. Uitbreiden = bewuste keuze + nieuwe versie.",
+  "entities": {
+    "light.woonkamer_staande_lamp": {
+      "actions": [
+        "light.turn_on",
+        "light.turn_off",
+        "light.toggle"
+      ],
+      "attributes": [
+        "brightness"
+      ]
+    },
+    "light.bureau_tom_bureau_tom": {
+      "actions": [
+        "light.turn_on",
+        "light.turn_off",
+        "light.toggle"
+      ],
+      "attributes": [
+        "brightness"
+      ]
+    },
+    "light.xmas_kerstboom": {
+      "actions": [
+        "light.turn_on",
+        "light.turn_off",
+        "light.toggle"
+      ],
+      "attributes": [
+        "brightness"
+      ]
+    },
+    "climate.keuken_daikin_beneden": {
+      "actions": [
+        "climate.set_temperature",
+        "climate.set_hvac_mode"
+      ],
+      "attributes": [
+        "current_temperature",
+        "temperature",
+        "hvac_action",
+        "hvac_modes"
+      ]
+    },
+    "media_player.spotify_tom_muys": {
+      "actions": [
+        "media_player.media_play_pause"
+      ],
+      "attributes": [
+        "media_title",
+        "media_artist"
+      ]
+    },
+    "lawn_mower.garden_gratien": {
+      "actions": [
+        "lawn_mower.start_mowing",
+        "lawn_mower.dock"
+      ],
+      "attributes": []
+    },
+    "sensor.garden_gratien_batterij": {
+      "actions": [],
+      "attributes": []
+    },
+    "sensor.laadpaal_status": {
+      "actions": [],
+      "attributes": [
+        "connection_status",
+        "max_current",
+        "firmware_version"
+      ]
+    },
+    "weather.thuis": {
+      "actions": [],
+      "attributes": [
+        "temperature",
+        "humidity"
+      ]
+    },
+    "climate.gang_daikin_boven": {
+      "actions": [
+        "climate.set_temperature",
+        "climate.set_hvac_mode"
+      ],
+      "attributes": [
+        "current_temperature",
+        "temperature",
+        "hvac_action",
+        "hvac_modes"
+      ]
+    },
+    "media_player.woonkamer_woonkamer": {
+      "actions": [],
+      "attributes": [
+        "media_title",
+        "media_artist"
+      ]
+    },
+    "event.deurbel_deurbel": {
+      "actions": [],
+      "attributes": []
+    }
+  }
+}

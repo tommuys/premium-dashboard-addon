@@ -1,0 +1,13 @@
+{
+  "name": "premium-dashboard-addon",
+  "version": "0.2.1",
+  "private": true,
+  "description": "Backend van het premium dashboard (Home Assistant add-on, Ingress).",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "8.23.4"
+  }
+}

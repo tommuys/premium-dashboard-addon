@@ -1,0 +1,21 @@
+name: Premium Dashboard
+version: "0.2.1"
+slug: premium_dashboard
+description: Eigen touchscreen-dashboard voor 1920x1080, bereikbaar via Ingress na Home Assistant-login.
+arch:
+  - aarch64
+  - amd64
+startup: application
+init: false
+boot: manual
+ingress: true
+ingress_port: 8099
+ingress_stream: true
+panel_icon: mdi:view-dashboard
+panel_title: Dashboard
+homeassistant_api: true
+# Geen hostnetwerk, geen extra poorten, geen privileges. Alleen Ingress en de Home Assistant-API.
+host_network: false
+privileged: []
+ports: {}
+map: []

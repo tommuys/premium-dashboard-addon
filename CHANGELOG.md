@@ -1,0 +1,15 @@
+# Changelog
+
+## 0.2.1
+- Klok horizontaal in de zijbalk, navigatie op één regel.
+- Grotere klimaatwaarden en bedieningsknoppen.
+- Energietegel met grotere iconen; geen fictieve waarden.
+- Snelbediening iets groter.
+- Neerslag: kans, of bij ontbreken de hoeveelheid in mm.
+
+## 0.2.0
+- Nieuw hoofdscherm (fase 3): weer-forecast (alleen-lezen), klimaat met bediening, deurbel-tegel, voertuig- en energieplaceholders, agenda-placeholder.
+- Lokaal ingesloten Lucide-iconen; geen CDN.
+
+## 0.1.x
+- Eerste versies: backend met allowlist, Ingress, realtime statussen, bediening van verlichting.
