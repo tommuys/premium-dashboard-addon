@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.10
+- Voertuigtegel: BMW iX M70 staat bovenaan, Volvo EX40 eronder.
+- Batterijpercentage groot en gekleurd (groen/oranje/rood); rijbereik zichtbaar.
+- Laadlimiet verwijderd uit de tegel; alleen batterij, bereik, status en laadvermogen (kW tijdens laden).
+- Statussen vertaald naar Nederlands (bijv. "Niet aan het laden", "Klaar").
+- Snelbalk: label Woonkamer past nu volledig.
+- Persoonlijke entiteit-ID's (BMW) worden ingesteld in de add-on-opties in Home Assistant, niet in Git.
+
+
 ## 0.2.9
 - BMW iX M70 gekoppeld in de voertuigtegel (batterij, bereik, laadstatus, kabel, laadstroom).
 - Persoonlijke entiteit-ID's (BMW) worden ingesteld in de add-on-opties in Home Assistant, niet in Git.
