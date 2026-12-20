@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.8
+- Voertuigfoto's vervangen door uitgeknipte foto's op gelijke hoogte (BMW iX M70 en Volvo).
+
 ## 0.2.7
 - Verkleinen van voertuigfoto's werkt nu (inline stijl verwijderd).
 
