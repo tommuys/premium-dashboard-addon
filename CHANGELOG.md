@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.27
+- Afvalkalender: oorzaak van een mislukt ophalen wordt in het logboek gezet (zonder de link); bij een fout nieuwe poging na 10 minuten.
+
+
 ## 0.2.26
 - Gezinsagenda: tijdkolom smaller, zodat afspraaktitels meer ruimte krijgen.
 

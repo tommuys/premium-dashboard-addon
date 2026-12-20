@@ -132,16 +132,27 @@ const WASTE_URL = (() => {
 })();
 let wasteCache = [];
 function wasteState() { return { configured: !!WASTE_URL, events: wasteCache }; }
+let wasteRetryTimer = null;
 async function fetchWaste() {
   if (!WASTE_URL) return;
+  let ok = false;
   try {
     const r = await fetch(WASTE_URL, { redirect: 'follow', signal: AbortSignal.timeout(15000), headers: { 'User-Agent': 'PremiumDashboard' } });
-    if (r.ok) {
+    if (!r.ok) {
+      console.error('Afvalkalender: ophalen mislukt (HTTP ' + r.status + ').');
+    } else {
       const text = (await r.text()).slice(0, 600000);
       const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Brussels' });
       wasteCache = waste.upcoming(waste.parseEvents(text), today);
+      ok = true;
+      if (wasteCache.length === 0) console.error('Afvalkalender: geen ophaaldagen gevonden in de komende 60 dagen (controleer de link).');
+      else console.log('Afvalkalender: ' + wasteCache.length + ' ophaaldagen geladen.');
     }
-  } catch { /* later opnieuw proberen */ }
+  } catch (e) {
+    console.error('Afvalkalender: ophalen mislukt (' + (e && e.name ? e.name : 'fout') + '). Nieuwe poging over 10 minuten.');
+  }
+  // Bij een fout sneller opnieuw proberen dan elke 6 uur.
+  if (!ok) { clearTimeout(wasteRetryTimer); wasteRetryTimer = setTimeout(fetchWaste, 10 * 60 * 1000); }
   broadcast({ type: 'waste', ...wasteState() });
 }
 
