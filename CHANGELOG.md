@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.30
+- Gezinsagenda: scrollbar alleen zichtbaar tijdens het scrollen; vaste knop "Volledige agenda" onderaan.
+- Aftellingen: taarticoon voor verjaardagen, vliegtuigicoon voor reizen; titels iets groter; aantal dagen prominent.
+- Klimaat: min- en plusknop naast elkaar, modusknop erboven; grote aanraakvlakken.
+- Voertuigen: modelnamen en laadstatus iets groter.
+- Energie: één samenhangende balk zonder afzonderlijke kaders; alleen betrouwbare meterwaarden (netafname, teruglevering); geen automatische gelijkstelling van netafname en woningverbruik.
+- Afvalkalender: chronologisch, eerstvolgende ophaling bovenaan; afvaltypes op dezelfde dag gegroepeerd; geen herhaalde datums; accent voor vandaag en morgen.
+- Videodeurbel: laadtekst verschijnt niet meer over het camerabeeld.
+
 ## 0.2.29
 - Afvalkalender: de ophaaldag wordt uit de beschrijving van het evenement gelezen, niet uit de herinnering van de dag ervoor. Restafval, karton en PMD op de juiste dag; GFT op de juiste dag.
 

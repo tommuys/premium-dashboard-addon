@@ -254,7 +254,8 @@ function renderClimate(boxId, entityId, title) {
   minus.addEventListener('click', () => setTemp(entityId, tgt - 0.5));
   plus.addEventListener('click', () => setTemp(entityId, tgt + 0.5));
   pill.addEventListener('click', () => cycleMode(entityId, mode, available));
-  ctrl.appendChild(minus); ctrl.appendChild(pill); ctrl.appendChild(plus);
+  const ctrlRow = el('div', 'ctrlrow'); ctrlRow.appendChild(minus); ctrlRow.appendChild(plus);
+  ctrl.appendChild(pill); ctrl.appendChild(ctrlRow);
   box.appendChild(ctrl);
 }
 
@@ -282,7 +283,8 @@ function renderDoor() {
   box.appendChild(head);
   const frame = el('div', 'frame');
   frame.setAttribute('role', 'button');
-  const ph = el('div', 'ph', roles.camera_deurbel ? 'Beeld laden…' : 'Camerabeeld verschijnt zodra de videodeurbel-camera is gekoppeld. Tik om schermvullend te openen.');
+  const ph = el('div', 'ph', roles.camera_deurbel ? '' : 'Camerabeeld verschijnt zodra de videodeurbel-camera is gekoppeld. Tik om schermvullend te openen.');
+  ph.hidden = !!roles.camera_deurbel; // beeld verschijnt; tekst alleen bij een fout
   frame.appendChild(ph);
   if (roles.camera_deurbel) {
     const im = document.createElement('img'); im.className = 'cam'; im.alt = 'Videodeurbel';
@@ -319,41 +321,23 @@ function renderEnergy() {
   if (!box) return;
   box.replaceChildren();
   const v = (k) => { const s = st(k); return s && !unavailable(s) && num(s.state) !== null ? num(s.state) : null; };
-  const pwv = v(E.dsmrPower), prv = v(E.dsmrProd);
-  box.appendChild(el('span', pwv !== null ? 'tag' : 'tag warn', pwv !== null ? 'Live' : 'Niet gekoppeld'));
+  const imp = v(E.dsmrPower), exp = v(E.dsmrProd);
   const head = el('div', 'lbl'); head.appendChild(icon('zap')); head.appendChild(document.createTextNode('Energie'));
   box.appendChild(head);
-  // Netto-vermogen: verbruikt minus geproduceerd (kW)
-  let hero = '–', heroSub = 'geen gegevens';
-  if (pwv !== null) {
-    const net = pwv - (prv || 0);
-    hero = kwFmt(Math.abs(net), 2) + ' kW';
-    heroSub = net >= 0 ? 'afname van het net' : 'teruglevering naar het net';
+  // Alleen betrouwbare actuele meterwaarden. Netafname en teruglevering zijn elk hun eigen meting (geen afleiding).
+  // Zonneproductie en batterijpercentage komen erbij zodra die gekoppeld zijn.
+  const cells = [];
+  if (imp !== null) cells.push(['Netafname', kwFmt(imp, 2) + ' kW']);
+  if (exp !== null) cells.push(['Teruglevering', kwFmt(exp, 2) + ' kW']);
+  if (!cells.length) cells.push(['Status', 'Niet gekoppeld']);
+  const bar = el('div', 'ebar');
+  for (const [k, val] of cells) {
+    const c = el('div', 'ecell');
+    c.appendChild(el('div', 'ek', k));
+    c.appendChild(el('div', 'ev2', val));
+    bar.appendChild(c);
   }
-  const hb = el('div', 'ehero');
-  hb.appendChild(el('div', 'ev', hero));
-  hb.appendChild(el('div', 'esub', heroSub));
-  box.appendChild(hb);
-  // Details: actuele vermogens en cumulatieve meterstanden (totalen sinds installatie)
-  const u1 = v(E.dsmrUse1), u2 = v(E.dsmrUse2), p1 = v(E.dsmrProd1), p2 = v(E.dsmrProd2);
-  const g = v(E.gasTotal), w = v(E.waterTotal);
-  const rows = [
-    ['Verbruikt nu', pwv !== null ? kwFmt(pwv, 2) + ' kW' : '–'],
-    ['Geproduceerd nu', prv !== null ? kwFmt(prv, 2) + ' kW' : '–'],
-    ['Verbruik totaal', u1 !== null && u2 !== null ? kwFmt(u1 + u2, 0) + ' kWh' : '–'],
-    ['Teruggeleverd totaal', p1 !== null && p2 !== null ? kwFmt(p1 + p2, 0) + ' kWh' : '–'],
-    ['Gas', g !== null ? kwFmt(g, 0) + ' m³' : '–'],
-    ['Water', w !== null ? kwFmt(w, 0) + ' m³' : '–'],
-  ];
-  const list = el('div', 'elist');
-  for (const [k, val] of rows) {
-    const r = el('div', 'erow');
-    r.appendChild(el('span', 'ek', k));
-    r.appendChild(el('span', 'evv', val));
-    list.appendChild(r);
-  }
-  box.appendChild(list);
-  box.appendChild(el('div', 'note', 'Totalen zijn meterstanden sinds de installatie. Zonnepanelen en batterij: nog niet gekoppeld.'));
+  box.appendChild(bar);
 }
 
 function statusNl(s) {
@@ -434,6 +418,11 @@ function renderAgenda() {
   box.appendChild(el('h2', null, 'Gezinsagenda'));
   box.appendChild(el('div', 'sub', DAYS[now.getDay()] + ' ' + now.getDate() + ' ' + MONTHS[now.getMonth()]));
   const list = el('div', 'alist');
+  list.addEventListener('scroll', () => {
+    list.classList.add('scrolling');
+    clearTimeout(list._hideT);
+    list._hideT = setTimeout(() => list.classList.remove('scrolling'), 900);
+  }, { passive: true });
   if (!agenda.configured) {
     list.appendChild(el('div', 'empty', 'Nog geen agenda gekoppeld. Zodra een gezinsagenda beschikbaar is, verschijnen hier de afspraken.'));
   } else {
@@ -482,29 +471,43 @@ function renderWaste() {
   if (!box) return;
   box.replaceChildren();
   const now = new Date();
+  const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const head = el('div', 'lbl'); head.appendChild(icon('calendar-days')); head.appendChild(document.createTextNode('Afvalkalender'));
   box.appendChild(head);
   if (!waste.configured) { box.appendChild(el('div', 'wnote', 'Nog geen afvalkalender gekoppeld.')); return; }
-  const next = {};
-  for (const e of waste.events) if (!next[e.type]) next[e.type] = e;
-  if (!Object.keys(next).length) { box.appendChild(el('div', 'wnote', 'Geen ophaaldagen gevonden in de komende 60 dagen.')); return; }
+  // Per datum: afvaltypes die op dezelfde dag worden opgehaald, samen; chronologisch; geen herhaalde datums.
+  const order = ['rest', 'karton', 'pmd', 'gft'];
+  const byDate = new Map();
+  for (const e of waste.events) {
+    if (!byDate.has(e.date)) byDate.set(e.date, []);
+    if (!byDate.get(e.date).includes(e.type)) byDate.get(e.date).push(e.type);
+  }
+  const dates = [...byDate.keys()].sort().slice(0, 4);
+  if (!dates.length) { box.appendChild(el('div', 'wnote', 'Geen ophaaldagen gevonden in de komende 60 dagen.')); return; }
   const list = el('div', 'wlist');
-  for (const t of ['rest', 'karton', 'pmd', 'gft']) {
-    const e = next[t];
-    if (!e) continue;
-    const [y, m, d] = e.date.split('-').map(Number);
-    const dt = new Date(y, m - 1, d);
-    const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  for (const d of dates) {
+    const types = byDate.get(d).slice().sort((x, y) => order.indexOf(x) - order.indexOf(y));
+    const [y, m, dd] = d.split('-').map(Number);
+    const dt = new Date(y, m - 1, dd);
     const diff = Math.round((dt - t0) / 86400000);
     const row = el('div', 'wrow' + (diff === 0 ? ' hot' : diff <= 2 ? ' soon' : ''));
-    const dot = el('span', 'wdot'); dot.style.background = WASTE_COLOR[t]; row.appendChild(dot);
-    row.appendChild(el('span', 'wname', WASTE_LABEL[t]));
-    row.appendChild(el('span', 'wdate', diff === 2 ? 'Overmorgen' : dayLabel(dt, now)));
+    const dots = el('span', 'wdots');
+    for (const t of types) { const dot = el('span', 'wdot'); dot.style.background = WASTE_COLOR[t]; dots.appendChild(dot); }
+    const l1 = el('div', 'wline');
+    l1.appendChild(el('span', 'wdate', diff === 2 ? 'Overmorgen' : dayLabel(dt, now)));
+    row.appendChild(l1);
+    const l2 = el('div', 'wline wsub');
+    l2.appendChild(dots);
+    l2.appendChild(el('span', 'wname', types.map((t) => WASTE_LABEL[t]).join(' · ')));
+    row.appendChild(l2);
     list.appendChild(row);
   }
   box.appendChild(list);
 }
-// Aftellingen: de vier dichtstbijzijnde, als compacte chips in de koptekst. Verjaardagen tellen tot de volgende.
+function iconFor(c) {
+  if (c.kind === 'verjaardag') return 'cake';
+  return /reis|vlieg|vakantie|trip|lanzarote/i.test(c.title) ? 'plane' : 'calendar-days';
+}
 function renderCountdowns() {
   const box = document.getElementById('countdowns');
   if (!box) return;
@@ -522,12 +525,12 @@ function renderCountdowns() {
     }
     if (c.kind !== 'verjaardag' && target < t0) continue;   // afgelopen gebeurtenis weglaten
     const days = Math.round((target - t0) / 86400000);
-    items.push({ title: c.title, days });
+    items.push({ title: c.kind === 'verjaardag' ? String(c.title).split(' ')[0] : c.title, days, kind: c.kind, icon: iconFor(c) });
   }
   items.sort((a, b) => a.days - b.days);
   for (const it of items.slice(0, 4)) {
     const chip = el('div', 'cdchip' + (it.days === 0 ? ' today' : it.days <= 7 ? ' soon' : ''));
-    chip.appendChild(el('div', 'cdtitle', it.title));
+    const cdt = el('div', 'cdtitle'); cdt.appendChild(icon(it.icon)); cdt.appendChild(document.createTextNode(' ' + it.title)); chip.appendChild(cdt);
     const num = el('div', 'cdnum', it.days === 0 ? 'Vandaag' : String(it.days));
     if (it.days !== 0) num.appendChild(el('small', null, 'dagen'));
     chip.appendChild(num);
