@@ -330,7 +330,7 @@ function renderCars() {
   box.appendChild(v);
   // BMW iX M70 (nog niet gekoppeld)
   const bmw = el('div', 'veh');
-  const bpic = el('div', 'pic'); bpic.appendChild(icon('car')); bmw.appendChild(bpic);
+  const bpic = el('div', 'pic'); const bim = document.createElement('img'); bim.src = 'vehicles/bmw_ix_m70.png'; bim.alt = 'BMW iX M70'; bim.style.cssText = 'width:100%;height:100%;object-fit:contain'; bpic.appendChild(bim); bmw.appendChild(bpic);
   const binfo = el('div', 'info');
   binfo.appendChild(el('div', 'nm', 'BMW iX M70'));
   binfo.appendChild(el('div', 'st', 'Batterij – · rijbereik – km'));

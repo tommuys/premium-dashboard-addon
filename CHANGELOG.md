@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.5
+- Eigen foto van de BMW iX M70 (uitgeknipt) in de voertuigtegel.
+
 ## 0.2.4
 - Foto van de Volvo EX40 wordt nu getoond (PNG-bestanden toegestaan in de backend).
 
