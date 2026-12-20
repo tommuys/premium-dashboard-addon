@@ -128,6 +128,22 @@
     "sensor.volvo_ex40_oplaadlimiet": {
       "actions": [],
       "attributes": []
+    },
+    "sensor.electricity_meter_verbruikt_vermogen": {
+      "actions": [],
+      "attributes": []
+    },
+    "sensor.electricity_meter_geproduceerd_vermogen": {
+      "actions": [],
+      "attributes": []
+    },
+    "sensor.electricity_meter_energieverbruik_tarief_1": {
+      "actions": [],
+      "attributes": []
+    },
+    "sensor.electricity_meter_energieproductie_tarief_1": {
+      "actions": [],
+      "attributes": []
     }
   }
 }

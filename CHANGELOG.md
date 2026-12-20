@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.20
+- Energie-tegel: netto-verbruik (afname of teruglevering in kW) uit de DSMR-meter via de lokale Sparky-API.
+- Totalen (verbruik en teruggeleverd, tarief 1) onderaan de tegel.
+- Zonnepanelen en batterij blijven "Niet gekoppeld" tot die gegevens beschikbaar zijn.
+- Herstel: de allowlist met de DSMR-meter-sensoren is nu ook meegepubliceerd (in 0.2.19 ontbrak die).
+
+
 ## 0.2.19
 - Energie-tegel: netto-verbruik (afname of teruglevering in kW) uit de DSMR-meter via de lokale Sparky-API.
 - Totalen (verbruik en teruggeleverd, tarief 1) onderaan de tegel.
