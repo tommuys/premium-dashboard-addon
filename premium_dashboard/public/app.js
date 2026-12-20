@@ -37,6 +37,8 @@ const E = {
   mower: 'lawn_mower.garden_gratien',
   mowerBat: 'sensor.garden_gratien_batterij',
   laadpaal: 'sensor.laadpaal_status',
+  dsmrPower: 'sensor.electricity_meter_verbruikt_vermogen', dsmrProd: 'sensor.electricity_meter_geproduceerd_vermogen',
+  dsmrUse1: 'sensor.electricity_meter_energieverbruik_tarief_1', dsmrProd1: 'sensor.electricity_meter_energieproductie_tarief_1',
   bel: 'event.deurbel_deurbel',
   volvoBat: 'sensor.volvo_ex40_batterij',
   volvoRange: 'sensor.volvo_ex40_afstand_tot_lege_batterij',
@@ -297,10 +299,15 @@ function formatTime(v) {
   return d.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' });
 }
 
+function kwFmt(x, digits) {
+  return x.toLocaleString('nl-BE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
 function renderEnergy() {
   const box = document.getElementById('energy');
   box.replaceChildren();
-  box.appendChild(el('span', 'tag warn', 'Niet gekoppeld'));
+  const pw = st(E.dsmrPower), pr = st(E.dsmrProd);
+  const dsmrOk = !!(pw && !unavailable(pw));
+  box.appendChild(el('span', dsmrOk ? 'tag' : 'tag warn', dsmrOk ? 'Live' : 'Niet gekoppeld'));
   const head = el('div', 'lbl'); head.appendChild(icon('zap')); head.appendChild(document.createTextNode('Energie'));
   box.appendChild(head);
   const flow = el('div', 'flow');
@@ -321,9 +328,23 @@ function renderEnergy() {
     const node = el('div', 'fn'); node.style.left = n.x + 'px'; node.style.top = n.y + 'px';
     const c = el('div', 'c'); c.appendChild(icon(n.ic)); node.appendChild(c);
     node.appendChild(el('div', 'nm', n.nm));
+    if (n.nm === 'Net') {
+      // Netto = verbruikt minus geproduceerd (DSMR-meter, kW). Positief = afname, negatief = teruglevering.
+      const pwv = dsmrOk ? num(pw.state) : null;
+      const prv = pr && !unavailable(pr) ? (num(pr.state) || 0) : 0;
+      let txt = '–';
+      if (pwv !== null) { const net = pwv - prv; txt = net >= 0 ? kwFmt(net, 2) + ' kW afname' : kwFmt(-net, 2) + ' kW teruglevering'; }
+      node.appendChild(el('div', 'nv', txt));
+    }
     flow.appendChild(node);
   }
   box.appendChild(flow);
+  // Totalen uit de meterstanden (tarief 1); tarief 2 volgt zodra die sensoren gekoppeld zijn.
+  const u1 = st(E.dsmrUse1), p1 = st(E.dsmrProd1);
+  const parts = [];
+  if (u1 && !unavailable(u1) && num(u1.state) !== null) parts.push('Verbruik tarief 1: ' + kwFmt(num(u1.state), 2) + ' kWh');
+  if (p1 && !unavailable(p1) && num(p1.state) !== null) parts.push('Teruggeleverd tarief 1: ' + kwFmt(num(p1.state), 2) + ' kWh');
+  if (parts.length) box.appendChild(el('div', 'note', parts.join(' · ')));
 }
 
 function statusNl(s) {

@@ -167,3 +167,6 @@ body{font-family:'Segoe UI',Inter,Arial,sans-serif;color:#f4f7ff}
 .arow{display:flex;gap:12px;align-items:baseline;padding:2px 0}
 .atime{font-size:16px;color:#8fb4ff;min-width:66px}
 .atitle{font-size:17px;color:#e6edfb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+
+/* 0.2.19: netto-verbruik op de energie-tegel */
+.energy .fn .nv{font-size:16px;color:#e6edfb;margin-top:2px;white-space:nowrap}

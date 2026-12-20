@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.19
+- Energie-tegel: netto-verbruik (afname of teruglevering in kW) uit de DSMR-meter via de lokale Sparky-API.
+- Totalen (verbruik en teruggeleverd, tarief 1) onderaan de tegel.
+- Zonnepanelen en batterij blijven "Niet gekoppeld" tot die gegevens beschikbaar zijn.
+
+
 ## 0.2.18
 - Gezinsagenda: afspraken van de komende dagen uit de iCloud-agenda (via CalDAV in Home Assistant), per dag gegroepeerd, elke 5 minuten vernieuwd.
 - Agenda's worden ingesteld in de add-on-opties (agenda_calendars), alleen-lezen.
