@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.22
+- Energie-tegel toont onderaan ook de meterstanden van gas (m³) en water (m³).
+
+
 ## 0.2.21
 - Energie-tegel: totalen verbruik en teruggeleverd nu over beide tarieven (tarief 1 + 2), alleen als beide meterstanden beschikbaar zijn.
 

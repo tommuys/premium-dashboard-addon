@@ -40,6 +40,7 @@ const E = {
   dsmrPower: 'sensor.electricity_meter_verbruikt_vermogen', dsmrProd: 'sensor.electricity_meter_geproduceerd_vermogen',
   dsmrUse1: 'sensor.electricity_meter_energieverbruik_tarief_1', dsmrProd1: 'sensor.electricity_meter_energieproductie_tarief_1',
   dsmrUse2: 'sensor.electricity_meter_energieverbruik_tarief_2', dsmrProd2: 'sensor.electricity_meter_energieproductie_tarief_2',
+  gasTotal: 'sensor.gas_meter_gasverbruik', waterTotal: 'sensor.water_meter_waterverbruik',
   bel: 'event.deurbel_deurbel',
   volvoBat: 'sensor.volvo_ex40_batterij',
   volvoRange: 'sensor.volvo_ex40_afstand_tot_lege_batterij',
@@ -346,6 +347,9 @@ function renderEnergy() {
   const parts = [];
   if (u1 !== null && u2 !== null) parts.push('Verbruik totaal: ' + kwFmt(u1 + u2, 2) + ' kWh');
   if (p1 !== null && p2 !== null) parts.push('Teruggeleverd totaal: ' + kwFmt(p1 + p2, 2) + ' kWh');
+  const gas = valOf(E.gasTotal), water = valOf(E.waterTotal);
+  if (gas !== null) parts.push('Gas: ' + kwFmt(gas, 2) + ' m³');
+  if (water !== null) parts.push('Water: ' + kwFmt(water, 2) + ' m³');
   if (parts.length) box.appendChild(el('div', 'note', parts.join(' · ')));
 }
 

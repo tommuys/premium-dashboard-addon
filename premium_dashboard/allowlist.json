@@ -152,6 +152,14 @@
     "sensor.electricity_meter_energieproductie_tarief_2": {
       "actions": [],
       "attributes": []
+    },
+    "sensor.gas_meter_gasverbruik": {
+      "actions": [],
+      "attributes": []
+    },
+    "sensor.water_meter_waterverbruik": {
+      "actions": [],
+      "attributes": []
     }
   }
 }
