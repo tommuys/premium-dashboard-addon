@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.26
+- Gezinsagenda: tijdkolom smaller, zodat afspraaktitels meer ruimte krijgen.
+
+
 ## 0.2.25
 - Herstel: het bestand waste.js ontbrak in de image (Dockerfile), waardoor de add-on bij het starten faalde. Nu meegekopieerd.
 

@@ -315,3 +315,6 @@ body{font-family:'Segoe UI',Inter,Arial,sans-serif;color:#f4f7ff}
 .cars .pct{font-size:36px}
 .cars .rng{font-size:16px}
 .cars .row2{font-size:13px;white-space:nowrap}
+/* agenda: meer ruimte voor afspraaktitels (tijdkolom smaller) */
+.atime{min-width:56px;font-size:15px}
+.atitle{font-size:16px}
