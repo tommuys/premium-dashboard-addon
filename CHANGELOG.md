@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.4
+- Foto van de Volvo EX40 wordt nu getoond (PNG-bestanden toegestaan in de backend).
+
 ## 0.2.3
 - Volvo EX40 gekoppeld in de voertuigtegel: batterij, bereik, laadstatus, laadvermogen, laadlimiet (alleen-lezen sensoren; geen slot).
 - Eigen foto van de EX40 in de voertuigtegel.
