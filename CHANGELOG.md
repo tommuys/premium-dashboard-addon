@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.18
+- Gezinsagenda: afspraken van de komende dagen uit de iCloud-agenda (via CalDAV in Home Assistant), per dag gegroepeerd, elke 5 minuten vernieuwd.
+- Agenda's worden ingesteld in de add-on-opties (agenda_calendars), alleen-lezen.
+
+
 ## 0.2.17
 - Menu "Camera's" is nu een pagina met vier camera's in een raster (Videodeurbel, Voorgevel, Achtergevel, Zijgevel).
 - Elke camera ververst elke 10 seconden; tik op een camera voor het live beeld schermvullend.

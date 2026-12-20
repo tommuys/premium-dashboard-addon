@@ -107,6 +107,39 @@ function request(obj) {
 const FORECAST_ENTITY = 'weather.thuis';
 let forecastCache = [];
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+// ---------- Gezinsagenda (CalDAV/iCloud via Home Assistant, alleen-lezen) ----------
+const AGENDA_CALS = [];
+try {
+  const opts = JSON.parse(fs.readFileSync('/data/options.json', 'utf8'));
+  const raw = typeof opts.agenda_calendars === 'string' ? opts.agenda_calendars : '';
+  for (const part of raw.split(',')) {
+    const v = part.trim();
+    if (/^calendar\.[a-z0-9_]{1,160}$/.test(v) && AGENDA_CALS.length < 4) AGENDA_CALS.push(v);
+  }
+} catch { /* geen opties */ }
+let agendaEvents = [];
+function agendaState() { return { configured: AGENDA_CALS.length > 0, events: agendaEvents }; }
+async function fetchAgenda() {
+  if (!haReady || AGENDA_CALS.length === 0) return;
+  const start = new Date();
+  const end = new Date(start.getTime() + 8 * 24 * 3600 * 1000);
+  const out = [];
+  for (const ent of AGENDA_CALS) {
+    const res = await request({ type: 'call_service', domain: 'calendar', service: 'get_events',
+      service_data: { start_date_time: start.toISOString(), end_date_time: end.toISOString() },
+      target: { entity_id: ent }, return_response: true });
+    if (!res.success) continue;
+    const list = (res.result && res.result.response && res.result.response[ent] && res.result.response[ent].events) || [];
+    for (const e of list.slice(0, 60)) {
+      if (typeof e.start !== 'string' || typeof e.end !== 'string') continue;
+      out.push({ start: e.start.slice(0, 30), end: e.end.slice(0, 30), allDay: e.start.length === 10, title: String(e.summary || '').slice(0, 120) });
+    }
+  }
+  out.sort((a, b) => a.start.localeCompare(b.start));
+  agendaEvents = out.slice(0, 40);
+  broadcast({ type: 'agenda', ...agendaState() });
+}
+
 async function fetchForecast() {
   if (!haReady) return;
   const res = await request({ type: 'call_service', domain: 'weather', service: 'get_forecasts',
@@ -191,6 +224,7 @@ function connectHa(attempt = 0) {
       sendHa({ id: ++msgId, type: 'subscribe_events', event_type: 'state_changed' });
       setConnected(true);
       fetchForecast();
+      fetchAgenda();
       console.log('Verbonden met Home Assistant.');
     } else if (msg.type === 'auth_invalid') {
       console.error('Authenticatie mislukt (token ongeldig).');
@@ -239,7 +273,7 @@ function clean(s) {
   };
 }
 function broadcastSnapshot() {
-  broadcast({ type: 'snapshot', connected: haReady, states: [...states.values()].map(clean), forecast: forecastCache, roles: ROLES });
+  broadcast({ type: 'snapshot', connected: haReady, states: [...states.values()].map(clean), forecast: forecastCache, agenda: agendaState(), roles: ROLES });
 }
 
 // ---------- Bediening ----------
@@ -352,6 +386,7 @@ function broadcast(obj) {
 }
 
 setInterval(() => { fetchForecast(); }, 30 * 60 * 1000); // forecast elke 30 minuten vernieuwen
+setInterval(() => { fetchAgenda(); }, 5 * 60 * 1000);     // agenda elke 5 minuten vernieuwen
 
 // Samenvoegen van statusupdates: hoogstens één bericht per FLUSH_MS.
 setInterval(() => {
@@ -365,7 +400,7 @@ wss.on('connection', (client) => {
   browsers.add(client);
   let tokens = RATE_PER_SEC;
   const refill = setInterval(() => { tokens = RATE_PER_SEC; }, 1000);
-  client.send(JSON.stringify({ type: 'snapshot', connected: haReady, states: [...states.values()].map(clean), forecast: forecastCache, roles: ROLES }));
+  client.send(JSON.stringify({ type: 'snapshot', connected: haReady, states: [...states.values()].map(clean), forecast: forecastCache, agenda: agendaState(), roles: ROLES }));
   client.on('message', async (raw) => {
     let msg;
     try { msg = JSON.parse(raw); } catch { return; }

@@ -54,6 +54,7 @@ const LIGHTS = [
 
 const states = new Map();
 let forecast = [];
+let agenda = { configured: false, events: [] };
 let roles = {};
 let connected = null;   // null = verbinden, true = verbonden, false = verbroken
 let dirty = false;
@@ -385,14 +386,41 @@ function renderCars() {
   box.appendChild(el('div', 'row2 dim', 'Laadpaal: ' + (lp && !unavailable(lp) ? statusNl(lp.state) : 'geen gegevens')));
 }
 
+function dayLabel(d, now) {
+  const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const d0 = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const diff = Math.round((d0 - t0) / 86400000);
+  if (diff === 0) return 'Vandaag';
+  if (diff === 1) return 'Morgen';
+  const n = DAYS[d.getDay()];
+  return n.charAt(0).toUpperCase() + n.slice(1) + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
+}
 function renderAgenda() {
   const box = document.getElementById('agenda');
   box.replaceChildren();
   const now = new Date();
   box.appendChild(el('h2', null, 'Gezinsagenda'));
   box.appendChild(el('div', 'sub', DAYS[now.getDay()] + ' ' + now.getDate() + ' ' + MONTHS[now.getMonth()]));
-  box.appendChild(el('div', 'dhead', 'Vandaag'));
-  box.appendChild(el('div', 'empty', 'Nog geen agenda gekoppeld. Zodra een gezinsagenda beschikbaar is, verschijnen hier de afspraken.'));
+  const list = el('div', 'alist');
+  if (!agenda.configured) {
+    list.appendChild(el('div', 'empty', 'Nog geen agenda gekoppeld. Zodra een gezinsagenda beschikbaar is, verschijnen hier de afspraken.'));
+  } else {
+    let lastKey = null, count = 0;
+    for (const e of agenda.events) {
+      const d = e.allDay ? new Date(e.start + 'T00:00:00') : new Date(e.start);
+      const endD = e.allDay ? new Date(e.end + 'T00:00:00') : new Date(e.end);
+      if (isNaN(d.getTime()) || isNaN(endD.getTime()) || endD < now) continue;   // afgelopen afspraken weglaten
+      const key = d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
+      if (key !== lastKey) { list.appendChild(el('div', 'dhead', dayLabel(d, now))); lastKey = key; }
+      const row = el('div', 'arow');
+      row.appendChild(el('div', 'atime', e.allDay ? 'Hele dag' : d.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })));
+      row.appendChild(el('div', 'atitle', e.title || '(zonder titel)'));
+      list.appendChild(row);
+      if (++count >= 9) break;
+    }
+    if (!count) list.appendChild(el('div', 'empty', 'Geen afspraken de komende dagen.'));
+  }
+  box.appendChild(list);
   const b = el('div', 'abtn'); b.appendChild(document.createTextNode('Volledige agenda ')); b.appendChild(icon('arrow-right'));
   box.appendChild(b);
 }
@@ -643,6 +671,7 @@ function connect() {
       states.clear();
       for (const s of m.states || []) states.set(s.entity_id, s);
       forecast = Array.isArray(m.forecast) ? m.forecast : forecast;
+      agenda = m.agenda || agenda;
       roles = m.roles || roles;
       schedule();
     } else if (m.type === 'states') {
@@ -653,6 +682,9 @@ function connect() {
       schedule();
     } else if (m.type === 'forecast') {
       forecast = Array.isArray(m.days) ? m.days : [];
+      schedule();
+    } else if (m.type === 'agenda') {
+      agenda = { configured: !!m.configured, events: Array.isArray(m.events) ? m.events : [] };
       schedule();
     } else if (m.type === 'webrtc_event') {
       onRtcEvent(m);
