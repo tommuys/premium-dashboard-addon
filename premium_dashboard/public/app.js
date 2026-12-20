@@ -37,7 +37,14 @@ const E = {
   mower: 'lawn_mower.garden_gratien',
   mowerBat: 'sensor.garden_gratien_batterij',
   laadpaal: 'sensor.laadpaal_status',
-  bel: 'event.deurbel_deurbel'
+  bel: 'event.deurbel_deurbel',
+  volvoBat: 'sensor.volvo_ex40_batterij',
+  volvoRange: 'sensor.volvo_ex40_afstand_tot_lege_batterij',
+  volvoCharge: 'sensor.volvo_ex40_oplaadstatus_2',
+  volvoPower: 'sensor.volvo_ex40_oplaadvermogen',
+  volvoConn: 'sensor.volvo_ex40_verbindingsstatus_oplader',
+  volvoEta: 'sensor.volvo_ex40_verwachte_oplaadtijd',
+  volvoLimit: 'sensor.volvo_ex40_oplaadlimiet'
 };
 const LIGHTS = [
   { id: E.lampWoonkamer, label: 'Woonkamer' },
@@ -297,22 +304,49 @@ function renderEnergy() {
 function renderCars() {
   const box = document.getElementById('cars');
   box.replaceChildren();
-  box.appendChild(el('span', 'tag warn', 'Niet gekoppeld'));
+  const b = st(E.volvoBat), r = st(E.volvoRange);
+  const volvoOk = !!(b && !unavailable(b));
+  box.appendChild(el('span', volvoOk ? 'tag' : 'tag warn', volvoOk ? 'Volvo gekoppeld' : 'Niet gekoppeld'));
   const head = el('div', 'lbl'); head.appendChild(icon('car')); head.appendChild(document.createTextNode('Voertuigen en laden'));
   box.appendChild(head);
-  for (const name of ['BMW iX M70 (2025)', 'Volvo EX40 Long Range (2025)']) {
-    const v = el('div', 'veh');
-    const pic = el('div', 'pic'); pic.appendChild(icon('car')); v.appendChild(pic);
-    const info = el('div', 'info');
-    info.appendChild(el('div', 'nm', name));
-    info.appendChild(el('div', 'st', 'Batterij – · rijbereik – km'));
-    const bat = el('div', 'bat'); bat.appendChild(el('i')); info.appendChild(bat);
-    info.appendChild(el('div', 'row2', 'Laadstatus: niet gekoppeld'));
-    v.appendChild(info);
-    box.appendChild(v);
-  }
+  // Volvo EX40
+  const v = el('div', 'veh');
+  const pic = el('div', 'pic'); const im = document.createElement('img'); im.src = 'vehicles/volvo_ex40.png'; im.alt = 'Volvo EX40'; im.style.cssText = 'width:100%;height:100%;object-fit:contain'; pic.appendChild(im); v.appendChild(pic);
+  const info = el('div', 'info');
+  info.appendChild(el('div', 'nm', 'Volvo EX40 Long Range'));
+  const pct = volvoOk ? num(b.state) : null;
+  const km = r && !unavailable(r) ? num(r.state) : null;
+  info.appendChild(el('div', 'st', 'Batterij ' + (pct !== null ? fmt0(pct) + ' %' : '–') + ' · ' + (km !== null ? fmt0(km) + ' km' : '– km')));
+  const bat = el('div', 'bat'); const fill = document.createElement('i');
+  fill.style.width = (pct !== null ? Math.max(0, Math.min(100, pct)) : 0) + '%'; bat.appendChild(fill); info.appendChild(bat);
+  const cs = st(E.volvoCharge), pw = st(E.volvoPower), conn = st(E.volvoConn), eta = st(E.volvoEta), lim = st(E.volvoLimit);
+  const parts = [];
+  if (cs && !unavailable(cs)) parts.push(volvoState(cs.state));
+  if (pw && num(pw.state) !== null && num(pw.state) > 0) parts.push(fmt1(num(pw.state) / 1000) + ' kW');
+  if (eta && num(eta.state) !== null && num(eta.state) > 0) parts.push('klaar over ' + fmt0(num(eta.state)) + ' min');
+  info.appendChild(el('div', 'row2', parts.length ? parts.join(' · ') : (conn && !unavailable(conn) ? connState(conn.state) : 'Laadstatus: geen gegevens')));
+  if (lim && num(lim.state) !== null) info.appendChild(el('div', 'row2 dim', 'Laadlimiet ' + fmt0(num(lim.state)) + ' A'));
+  v.appendChild(info);
+  box.appendChild(v);
+  // BMW iX M70 (nog niet gekoppeld)
+  const bmw = el('div', 'veh');
+  const bpic = el('div', 'pic'); bpic.appendChild(icon('car')); bmw.appendChild(bpic);
+  const binfo = el('div', 'info');
+  binfo.appendChild(el('div', 'nm', 'BMW iX M70'));
+  binfo.appendChild(el('div', 'st', 'Batterij – · rijbereik – km'));
+  const bbat = el('div', 'bat'); bbat.appendChild(el('i')); binfo.appendChild(bbat);
+  binfo.appendChild(el('div', 'row2', 'Niet gekoppeld'));
+  bmw.appendChild(binfo);
+  box.appendChild(bmw);
   const lp = st(E.laadpaal);
   box.appendChild(el('div', 'row2 dim', 'Laadpaal: ' + (lp && !unavailable(lp) ? nl(lp.state) : 'geen gegevens')));
+}
+function volvoState(s) {
+  const map = { charging: 'Opladen', not_charging: 'Niet aan het laden', complete: 'Opgeladen', discharging: 'Levert stroom' };
+  return map[s] || nl(s);
+}
+function connState(s) {
+  return s === 'connected' ? 'Aangesloten' : s === 'disconnected' ? 'Niet aangesloten' : nl(s);
 }
 
 function renderAgenda() {

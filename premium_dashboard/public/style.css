@@ -81,15 +81,17 @@ body{font-family:'Segoe UI',Inter,Arial,sans-serif;color:#f4f7ff}
 .fn .v{font-size:15px;color:#8f9bbb}
 .energy .note{font-size:14px;color:#b7c2dc;line-height:1.35;margin-top:auto}
 /* voertuigen */
-.cars .veh{display:flex;gap:12px;align-items:center;flex:1;border-top:1px solid rgba(150,190,255,.1);margin-top:8px;padding-top:10px;min-height:0}
+.cars .veh{display:flex;gap:12px;align-items:center;flex:1;border-top:1px solid rgba(150,190,255,.1);margin-top:6px;padding-top:8px;padding-bottom:4px;min-height:0}
 .cars .veh:first-of-type{border-top:0;margin-top:8px;padding-top:0}
-.cars .pic{width:132px;height:86px;border-radius:16px;flex:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#17233f,#0a1024);border:1px solid rgba(150,190,255,.14);color:#6c7fa8}
+.cars .pic{width:150px;height:96px;background:none;border:0;border-radius:16px;flex:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#17233f,#0a1024);border:1px solid rgba(150,190,255,.14);color:#6c7fa8}
 .cars .pic .ico{width:44px;height:44px}
 .cars .nm{font-size:19px;font-weight:500}
-.cars .st{font-size:15px;color:#b7c2dc;margin-top:3px;white-space:nowrap}
+.cars .st{font-size:15px;color:#b7c2dc;margin-top:3px;line-height:1.3}
 .bat{height:8px;border-radius:6px;background:rgba(255,255,255,.08);margin-top:10px;overflow:hidden}
 .bat i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8fb4ff,#ffd98a)}
-.cars .row2{font-size:15px;color:#c3cde6;margin-top:4px;white-space:nowrap}
+.cars .row2{font-size:15px;color:#c3cde6;margin-top:4px;line-height:1.3}
+.cars .info{min-width:0;flex:1}
+.cars .nm{overflow-wrap:anywhere}
 /* agenda */
 .agenda{grid-column:4;grid-row:1 / span 4;padding:28px}
 .agenda h2{font-size:30px;font-weight:300;letter-spacing:-.4px}

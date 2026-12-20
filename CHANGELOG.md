@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3
+- Volvo EX40 gekoppeld in de voertuigtegel: batterij, bereik, laadstatus, laadvermogen, laadlimiet (alleen-lezen sensoren; geen slot).
+- Eigen foto van de EX40 in de voertuigtegel.
+
 ## 0.2.2
 - README bijgewerkt: installatie en bijwerken via de repository (oude lokale installatietekst verwijderd).
 - Testrelease voor de nieuwe updateprocedure. Geen wijziging in de werking.

@@ -100,6 +100,34 @@
     "event.deurbel_deurbel": {
       "actions": [],
       "attributes": []
+    },
+    "sensor.volvo_ex40_batterij": {
+      "actions": [],
+      "attributes": []
+    },
+    "sensor.volvo_ex40_afstand_tot_lege_batterij": {
+      "actions": [],
+      "attributes": []
+    },
+    "sensor.volvo_ex40_oplaadstatus_2": {
+      "actions": [],
+      "attributes": []
+    },
+    "sensor.volvo_ex40_oplaadvermogen": {
+      "actions": [],
+      "attributes": []
+    },
+    "sensor.volvo_ex40_verbindingsstatus_oplader": {
+      "actions": [],
+      "attributes": []
+    },
+    "sensor.volvo_ex40_verwachte_oplaadtijd": {
+      "actions": [],
+      "attributes": []
+    },
+    "sensor.volvo_ex40_oplaadlimiet": {
+      "actions": [],
+      "attributes": []
     }
   }
 }
