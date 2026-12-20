@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.6
+- Voertuigfoto's even groot (Volvo en BMW).
+
 ## 0.2.5
 - Eigen foto van de BMW iX M70 (uitgeknipt) in de voertuigtegel.
 
