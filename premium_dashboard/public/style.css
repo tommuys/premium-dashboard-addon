@@ -400,3 +400,27 @@ body{font-family:'Segoe UI',Inter,Arial,sans-serif;color:#f4f7ff}
 .wname{font-size:14px;color:#c3cde6;flex:none;white-space:nowrap;overflow:visible}
 .wdate{font-size:16px;color:#e6edfb;white-space:nowrap}
 .wrow.hot .wdate{display:inline-block}
+
+/* 0.2.31: fijnafwerking gezinsagenda, afvalkalender, energie, aftellingen, weer */
+.alist .aday .dhead{margin-top:18px;padding-top:11px;border-top:1px solid rgba(150,190,255,.08)}
+.alist .aday:first-child .dhead{margin-top:4px;padding-top:0;border-top:0}
+.dhead.orphan{visibility:hidden}
+.alist .arow{align-items:flex-start;padding:5px 0}
+.atime{white-space:nowrap;min-width:78px;font-size:15px;padding-top:1px}
+.atitle{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3;font-size:16px}
+/* Afvalkalender: ongeveer 20% compacter */
+.waste{padding:11px 15px}
+.wlist{gap:4px;margin-top:6px}
+.wrow{padding:5px 10px;gap:2px}
+.wline .wdate{font-size:15px}
+.wname{font-size:13px}
+.wdots .wdot{width:7px;height:7px}
+/* Energie: geen afzonderlijke kaders, één geheel met subtiele scheidingslijnen */
+.ecell{background:none;border-radius:0;border-top:0;border-right:0;border-bottom:0}
+/* Aftelkalenders: iets grotere iconen en titels, uniforme uitlijning */
+.cdchip{text-align:left}
+.cdtitle{font-size:17px}
+.cdtitle .ico{width:18px;height:18px}
+/* Weer: marge onderaan en rechts */
+.weather{padding-right:30px;padding-bottom:26px}
+.day .meta{padding-right:6px}

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.31
+- Gezinsagenda: ongeveer 70 px hoger; "Hele dag" altijd op één regel; lange titels over twee regels; dagtitel verborgen als de afspraken eronder niet in beeld zijn.
+- Afvalkalender: ongeveer 20% compacter; eerste drie ophalingen.
+- Energie: geen afzonderlijke kaders; één samenhangende balk met scheidingslijnen.
+- Aftelkalenders: iconen en titels iets groter; uniforme uitlijning.
+- Weer: meer marge onderaan en rechts.
+
 ## 0.2.30
 - Gezinsagenda: scrollbar alleen zichtbaar tijdens het scrollen; vaste knop "Volledige agenda" onderaan.
 - Aftellingen: taarticoon voor verjaardagen, vliegtuigicoon voor reizen; titels iets groter; aantal dagen prominent.

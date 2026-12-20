@@ -411,6 +411,18 @@ function dayLabel(d, now) {
   const n = DAYS[d.getDay()];
   return n.charAt(0).toUpperCase() + n.slice(1) + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
 }
+// Een dagtitel die onderaan in beeld staat terwijl zijn afspraken eronder vallen, verbergen we.
+function markOrphanHeaders(list) {
+  const lr = list.getBoundingClientRect();
+  list.querySelectorAll('.aday').forEach((g) => {
+    const h = g.querySelector('.dhead'), first = g.querySelector('.arow');
+    if (!h || !first) return;
+    const hb = h.getBoundingClientRect().bottom, fb = first.getBoundingClientRect().top;
+    h.classList.toggle('orphan', hb <= lr.bottom && fb > lr.bottom - 2);
+  });
+}
+// Controle op losse dagtitels: ook periodiek, omdat de meting pas klopt zodra de pagina op schaal staat.
+setInterval(() => { const l = document.querySelector('.alist'); if (l) markOrphanHeaders(l); }, 1000);
 function renderAgenda() {
   const box = document.getElementById('agenda');
   box.replaceChildren();
@@ -419,6 +431,7 @@ function renderAgenda() {
   box.appendChild(el('div', 'sub', DAYS[now.getDay()] + ' ' + now.getDate() + ' ' + MONTHS[now.getMonth()]));
   const list = el('div', 'alist');
   list.addEventListener('scroll', () => {
+    markOrphanHeaders(list);
     list.classList.add('scrolling');
     clearTimeout(list._hideT);
     list._hideT = setTimeout(() => list.classList.remove('scrolling'), 900);
@@ -426,22 +439,29 @@ function renderAgenda() {
   if (!agenda.configured) {
     list.appendChild(el('div', 'empty', 'Nog geen agenda gekoppeld. Zodra een gezinsagenda beschikbaar is, verschijnen hier de afspraken.'));
   } else {
-    let lastKey = null, count = 0;
+    let lastKey = null, count = 0, group = null;
     for (const e of agenda.events) {
       const d = e.allDay ? new Date(e.start + 'T00:00:00') : new Date(e.start);
       const endD = e.allDay ? new Date(e.end + 'T00:00:00') : new Date(e.end);
       if (isNaN(d.getTime()) || isNaN(endD.getTime()) || endD < now) continue;   // afgelopen afspraken weglaten
       const key = d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
-      if (key !== lastKey) { list.appendChild(el('div', 'dhead', dayLabel(d, now))); lastKey = key; }
+      if (key !== lastKey) {
+        // Elke dag is een groep: de dagtitel staat nooit alleen (zie markOrphanHeaders).
+        group = el('div', 'aday');
+        group.appendChild(el('div', 'dhead', dayLabel(d, now)));
+        list.appendChild(group);
+        lastKey = key;
+      }
       const row = el('div', 'arow');
       row.appendChild(el('div', 'atime', e.allDay ? 'Hele dag' : d.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })));
       row.appendChild(el('div', 'atitle', e.title || '(zonder titel)'));
-      list.appendChild(row);
+      group.appendChild(row);
       if (++count >= 9) break;
     }
     if (!count) list.appendChild(el('div', 'empty', 'Geen afspraken de komende dagen.'));
   }
   box.appendChild(list);
+  markOrphanHeaders(list); // direct na opbouw: forceert de layout en verbergt losse dagtitels
   const b = el('div', 'abtn'); b.appendChild(document.createTextNode('Volledige agenda ')); b.appendChild(icon('arrow-right'));
   box.appendChild(b);
 }
@@ -482,7 +502,7 @@ function renderWaste() {
     if (!byDate.has(e.date)) byDate.set(e.date, []);
     if (!byDate.get(e.date).includes(e.type)) byDate.get(e.date).push(e.type);
   }
-  const dates = [...byDate.keys()].sort().slice(0, 4);
+  const dates = [...byDate.keys()].sort().slice(0, 3);
   if (!dates.length) { box.appendChild(el('div', 'wnote', 'Geen ophaaldagen gevonden in de komende 60 dagen.')); return; }
   const list = el('div', 'wlist');
   for (const d of dates) {
