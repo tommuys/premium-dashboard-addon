@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.13
+- Schermvullend camerabeeld herstelt zich automatisch; tijdelijke fout wordt niet meer blijvend getoond.
+- Bij een tijdelijke camerafout toont de server het laatst bekende beeld.
+
+
 ## 0.2.12
 - Videodeurbel: live camerabeeld in de tegel, elke 10 seconden ververst (via de server; de token blijft op de server).
 - Tik op de deurbel-tegel: beeld schermvullend.

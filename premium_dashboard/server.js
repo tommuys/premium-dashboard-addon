@@ -250,11 +250,12 @@ async function serveCamera(name, res) {
   try {
     const r = await fetch('http://supervisor/core/api/camera_proxy/' + ent, { headers: { Authorization: 'Bearer ' + TOKEN }, signal: AbortSignal.timeout(8000) });
     const type = r.headers.get('content-type') || '';
-    if (!r.ok || !type.startsWith('image/')) { res.writeHead(503); return res.end(); }
+    if (!r.ok || !type.startsWith('image/')) { if (c) return sendImg(res, c); res.writeHead(503); return res.end(); }
     const img = { at: Date.now(), buf: Buffer.from(await r.arrayBuffer()), type };
     camCache.set(name, img);
     return sendImg(res, img);
   } catch {
+    if (c) return sendImg(res, c); // tijdelijke fout: laatst bekende beeld tonen
     res.writeHead(503); return res.end();
   }
 }

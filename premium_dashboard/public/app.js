@@ -442,9 +442,12 @@ function openOverlay(name) {
     f.appendChild(el('div', null, 'Koppel de camera in de add-on-opties (Configuratie) om het beeld te tonen.'));
   } else {
     const im = document.createElement('img'); im.alt = name;
-    im.onerror = () => { im.hidden = true; f.appendChild(el('div', null, 'Beeld tijdelijk niet beschikbaar')); };
+    const msg = el('div', null, 'Beeld tijdelijk niet beschikbaar'); msg.hidden = true;
+    im.onload = () => { im.hidden = false; msg.hidden = true; };
+    im.onerror = () => { im.hidden = true; msg.hidden = false; };
     im.src = camUrl(name);
     f.appendChild(im);
+    f.appendChild(msg);
     camImgs.set('overlay', im);
   }
   document.getElementById('overlay').hidden = false;
