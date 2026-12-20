@@ -41,6 +41,17 @@ try {
     if (typeof v === 'string' && ENTITY_RE.test(v)) { ROLES[k] = v; ALLOW.entities[v] = { actions: [], attributes: [] }; }
   }
 } catch { /* geen opties (lokaal of test): geen extra entiteiten */ }
+// Camera's (UniFi Protect): alleen als snapshot via de server; nooit op de allowlist of in de browser-snapshot als entiteit.
+const CAMERA_KEYS = { deurbel: 'camera_deurbel', voorgevel: 'camera_voorgevel', achtergevel: 'camera_achtergevel', zijgevel: 'camera_zijgevel' };
+const CAMERA_RE = /^camera\.[a-z0-9_]{1,160}$/;
+const CAMERAS = {};
+try {
+  const opts = JSON.parse(fs.readFileSync('/data/options.json', 'utf8'));
+  for (const [name, key] of Object.entries(CAMERA_KEYS)) {
+    const v = opts[key];
+    if (typeof v === 'string' && CAMERA_RE.test(v)) { CAMERAS[name] = v; ROLES[key] = v; }
+  }
+} catch { /* geen opties */ }
 const ENTITY_IDS = new Set(Object.keys(ALLOW.entities));
 const DOMAINS = new Set([...ENTITY_IDS].map((e) => e.split('.')[0]));
 
@@ -225,6 +236,29 @@ function validateCommandPayload(msg) {
 
 // ---------- Browser-kant ----------
 const publicDir = path.resolve(__dirname, 'public');
+// Snapshot van een camera via de Home Assistant-API (token blijft op de server). Cache: 4 s.
+const camCache = new Map();
+function sendImg(res, img) {
+  res.writeHead(200, { 'Content-Type': img.type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
+  res.end(img.buf);
+}
+async function serveCamera(name, res) {
+  const ent = CAMERAS[name];
+  if (!ent) { res.writeHead(404); return res.end(); }
+  const c = camCache.get(name);
+  if (c && Date.now() - c.at < 4000) return sendImg(res, c);
+  try {
+    const r = await fetch('http://supervisor/core/api/camera_proxy/' + ent, { headers: { Authorization: 'Bearer ' + TOKEN }, signal: AbortSignal.timeout(8000) });
+    const type = r.headers.get('content-type') || '';
+    if (!r.ok || !type.startsWith('image/')) { res.writeHead(503); return res.end(); }
+    const img = { at: Date.now(), buf: Buffer.from(await r.arrayBuffer()), type };
+    camCache.set(name, img);
+    return sendImg(res, img);
+  } catch {
+    res.writeHead(503); return res.end();
+  }
+}
+
 const ALLOWED_EXT = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' , '.png': 'image/png' };
 
 function isIngress(req) {
@@ -234,6 +268,8 @@ function isIngress(req) {
 
 const server = http.createServer((req, res) => {
   if (!isIngress(req)) { res.writeHead(403); return res.end('Alleen via Home Assistant (Ingress).'); }
+  const camMatch = /^\/camera\/([a-z]+)\.jpg$/.exec((req.url || '').split('?')[0]);
+  if (camMatch) { serveCamera(camMatch[1], res); return; }
   let urlPath;
   try { urlPath = decodeURIComponent((req.url || '/').split('?')[0]); } catch { res.writeHead(400); return res.end(); }
   if (urlPath.includes('\0')) { res.writeHead(400); return res.end(); }

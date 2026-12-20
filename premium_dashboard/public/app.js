@@ -256,8 +256,17 @@ function renderDoor() {
   box.appendChild(head);
   const frame = el('div', 'frame');
   frame.setAttribute('role', 'button');
-  frame.appendChild(el('div', 'ph', 'Camerabeeld verschijnt zodra de videodeurbel-camera is gekoppeld. Tik om schermvullend te openen.'));
-  frame.addEventListener('click', openOverlay);
+  const ph = el('div', 'ph', roles.camera_deurbel ? 'Beeld laden…' : 'Camerabeeld verschijnt zodra de videodeurbel-camera is gekoppeld. Tik om schermvullend te openen.');
+  frame.appendChild(ph);
+  if (roles.camera_deurbel) {
+    const im = document.createElement('img'); im.className = 'cam'; im.alt = 'Videodeurbel';
+    im.onload = () => { im.hidden = false; ph.hidden = true; };
+    im.onerror = () => { im.hidden = true; ph.hidden = false; ph.textContent = 'Beeld tijdelijk niet beschikbaar'; };
+    im.src = camUrl('deurbel');
+    frame.appendChild(im);
+    camImgs.set('deurbel', im);
+  }
+  frame.addEventListener('click', () => openOverlay('deurbel'));
   box.appendChild(frame);
   const bel = st(E.bel);
   const foot = el('div', 'foot');
@@ -416,13 +425,34 @@ function cycleMode(entityId, current, modes) {
   const next = modes[(i + 1) % modes.length];
   send({ type: 'call_service', entity_id: entityId, service: 'climate.set_hvac_mode', data: { hvac_mode: next } });
 }
-function openOverlay() {
+// Camerabeelden: snapshot via de server, elke CAMERA_REFRESH_SECONDS ververst.
+const camImgs = new Map();
+function camUrl(name) {
+  const dir = location.pathname.slice(0, location.pathname.lastIndexOf('/') + 1);
+  return dir + 'camera/' + name + '.jpg?t=' + Date.now();
+}
+setInterval(() => {
+  for (const [k, im] of camImgs) { if (im.isConnected) im.src = camUrl(k); else camImgs.delete(k); }
+}, CAMERA_REFRESH_SECONDS * 1000);
+function openOverlay(name) {
   const f = document.getElementById('ov-frame');
   f.replaceChildren();
-  f.appendChild(el('div', null, 'Schermvullend camerabeeld. Het live-beeld wordt pas getoond zodra de videodeurbel-camera is gekoppeld.'));
+  const key = roles['camera_' + name];
+  if (!key) {
+    f.appendChild(el('div', null, 'Koppel de camera in de add-on-opties (Configuratie) om het beeld te tonen.'));
+  } else {
+    const im = document.createElement('img'); im.alt = name;
+    im.onerror = () => { im.hidden = true; f.appendChild(el('div', null, 'Beeld tijdelijk niet beschikbaar')); };
+    im.src = camUrl(name);
+    f.appendChild(im);
+    camImgs.set('overlay', im);
+  }
   document.getElementById('overlay').hidden = false;
 }
-document.getElementById('ov-close').addEventListener('click', () => { document.getElementById('overlay').hidden = true; });
+document.getElementById('ov-close').addEventListener('click', () => {
+  document.getElementById('overlay').hidden = true;
+  camImgs.delete('overlay');
+});
 
 // ---------- Batching ----------
 function schedule() { if (dirty) return; dirty = true; requestAnimationFrame(render); }

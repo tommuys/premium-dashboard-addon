@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.12
+- Videodeurbel: live camerabeeld in de tegel, elke 10 seconden ververst (via de server; de token blijft op de server).
+- Tik op de deurbel-tegel: beeld schermvullend.
+- Camera-entiteiten worden ingesteld in de add-on-opties (camera_deurbel, camera_voorgevel, camera_achtergevel, camera_zijgevel), niet in Git.
+
+
 ## 0.2.11
 - Klimaat: temperatuur in de cirkels iets kleiner; actuele en gewenste temperatuur in betere balans.
 - Voertuigen: "Long Range" verwijderd, nu "Volvo EX40"; voertuigafbeeldingen ongeveer 20% groter.
