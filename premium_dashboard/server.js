@@ -142,7 +142,9 @@ async function fetchWaste() {
       console.error('Afvalkalender: ophalen mislukt (HTTP ' + r.status + ').');
     } else {
       const text = (await r.text()).slice(0, 600000);
-      const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Brussels' });
+      // Lokale datum van de server (geen tijdzone-naam: die kan in de add-on-runtime ontbreken en een RangeError geven).
+      const nowD = new Date();
+      const today = nowD.getFullYear() + '-' + String(nowD.getMonth() + 1).padStart(2, '0') + '-' + String(nowD.getDate()).padStart(2, '0');
       wasteCache = waste.upcoming(waste.parseEvents(text), today);
       ok = true;
       if (wasteCache.length === 0) console.error('Afvalkalender: geen ophaaldagen gevonden in de komende 60 dagen (controleer de link).');

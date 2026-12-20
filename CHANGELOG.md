@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.28
+- Herstel afvalkalender: de datumberekening gebruikt geen tijdzone-naam meer (gaf een RangeError in de add-on).
+
+
 ## 0.2.27
 - Afvalkalender: oorzaak van een mislukt ophalen wordt in het logboek gezet (zonder de link); bij een fout nieuwe poging na 10 minuten.
 
