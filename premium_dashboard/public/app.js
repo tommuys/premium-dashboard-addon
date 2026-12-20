@@ -258,7 +258,7 @@ function renderDoor() {
   if (belVal !== null && belVal !== lastBelSeen) {
     if (lastBelSeen !== null) {
       const t = new Date(belVal).getTime();
-      if (!isNaN(t) && Date.now() - t < 30000) { ringUntil = Date.now() + 10000; setTimeout(schedule, 10100); }
+      if (!isNaN(t) && Date.now() - t < 30000) { ringUntil = Date.now() + 10000; setTimeout(schedule, 10100); if (roles.camera_deurbel) openOverlay('deurbel', 60); }
     }
     lastBelSeen = belVal;
   }
@@ -448,7 +448,8 @@ function camUrl(name) {
 setInterval(() => {
   for (const [k, im] of camImgs) { if (im.isConnected) im.src = camUrl(k); else camImgs.delete(k); }
 }, CAMERA_REFRESH_SECONDS * 1000);
-function openOverlay(name) {
+let liveTimer = null, liveStop = null;
+function openOverlay(name, seconds) {
   const f = document.getElementById('ov-frame');
   f.replaceChildren();
   const key = roles['camera_' + name];
@@ -457,19 +458,31 @@ function openOverlay(name) {
   } else {
     const im = document.createElement('img'); im.alt = name;
     const msg = el('div', null, 'Beeld tijdelijk niet beschikbaar'); msg.hidden = true;
-    im.onload = () => { im.hidden = false; msg.hidden = true; };
-    im.onerror = () => { im.hidden = true; msg.hidden = false; };
+    im.onload = () => { im.dataset.busy = ''; im.hidden = false; msg.hidden = true; };
+    im.onerror = () => { im.dataset.busy = ''; im.hidden = true; msg.hidden = false; };
+    im.dataset.busy = '1';
     im.src = camUrl(name);
     f.appendChild(im);
     f.appendChild(msg);
     camImgs.set('overlay', im);
   }
   document.getElementById('overlay').hidden = false;
+  clearInterval(liveTimer); clearTimeout(liveStop); liveTimer = null; liveStop = null;
+  // Live-modus: ververs snel, maar vraag pas een nieuw beeld als het vorige geladen is.
+  if (seconds && key) {
+    liveTimer = setInterval(() => {
+      const o = camImgs.get('overlay');
+      if (o && o.isConnected && !o.dataset.busy) { o.dataset.busy = '1'; o.src = camUrl(name); }
+    }, 1500);
+    liveStop = setTimeout(closeOverlay, seconds * 1000);
+  }
 }
-document.getElementById('ov-close').addEventListener('click', () => {
+function closeOverlay() {
   document.getElementById('overlay').hidden = true;
   camImgs.delete('overlay');
-});
+  clearInterval(liveTimer); clearTimeout(liveStop); liveTimer = null; liveStop = null;
+}
+document.getElementById('ov-close').addEventListener('click', closeOverlay);
 
 // ---------- Batching ----------
 function schedule() { if (dirty) return; dirty = true; requestAnimationFrame(render); }

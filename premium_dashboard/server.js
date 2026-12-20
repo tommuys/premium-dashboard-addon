@@ -236,7 +236,7 @@ function validateCommandPayload(msg) {
 
 // ---------- Browser-kant ----------
 const publicDir = path.resolve(__dirname, 'public');
-// Snapshot van een camera via de Home Assistant-API (token blijft op de server). Cache: 4 s.
+// Snapshot van een camera via de Home Assistant-API (token blijft op de server). Cache: 1 s.
 const camCache = new Map();
 function sendImg(res, img) {
   res.writeHead(200, { 'Content-Type': img.type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
@@ -246,7 +246,7 @@ async function serveCamera(name, res) {
   const ent = CAMERAS[name];
   if (!ent) { res.writeHead(404); return res.end(); }
   const c = camCache.get(name);
-  if (c && Date.now() - c.at < 4000) return sendImg(res, c);
+  if (c && Date.now() - c.at < 1000) return sendImg(res, c);
   try {
     const r = await fetch('http://supervisor/core/api/camera_proxy/' + ent, { headers: { Authorization: 'Bearer ' + TOKEN }, signal: AbortSignal.timeout(8000) });
     const type = r.headers.get('content-type') || '';

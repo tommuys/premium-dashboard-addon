@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.15
+- Bij een aanbel opent het deurbelbeeld direct schermvullend en blijft 60 seconden live (beeld ongeveer elke 1,5 seconde ververst).
+- Schermvullend sluit na 60 seconden automatisch; tik op Sluiten om eerder te sluiten.
+- Live-beeld wordt niet meer opnieuw aangevraagd voordat het vorige beeld geladen is.
+
+
 ## 0.2.14
 - Deurbel-tegel licht 10 seconden op (amber) bij een nieuwe aanbel; label "Aanbel!".
 - Tegel toont "Live" zodra de deurbel-camera is gekoppeld.
