@@ -59,6 +59,8 @@ const LIGHTS = [
 const states = new Map();
 let forecast = [];
 let agenda = { configured: false, events: [] };
+let waste = { configured: false, events: [] };
+let countdowns = [];
 let roles = {};
 let connected = null;   // null = verbinden, true = verbonden, false = verbroken
 let dirty = false;
@@ -160,9 +162,12 @@ function render() {
   renderDoor();
   
   renderCars();
+  renderEnergy();
   renderAgenda();
   renderQuick();
   renderMower();
+  renderWaste();
+  renderCountdowns();
   const status = document.getElementById('status');
   status.textContent = connected === false ? 'Verbinding met Home Assistant verbroken. Opnieuw verbinden…'
     : connected === null ? 'Verbinden…' : '';
@@ -311,51 +316,44 @@ function kwFmt(x, digits) {
 }
 function renderEnergy() {
   const box = document.getElementById('energy');
+  if (!box) return;
   box.replaceChildren();
-  const pw = st(E.dsmrPower), pr = st(E.dsmrProd);
-  const dsmrOk = !!(pw && !unavailable(pw));
-  box.appendChild(el('span', dsmrOk ? 'tag' : 'tag warn', dsmrOk ? 'Live' : 'Niet gekoppeld'));
+  const v = (k) => { const s = st(k); return s && !unavailable(s) && num(s.state) !== null ? num(s.state) : null; };
+  const pwv = v(E.dsmrPower), prv = v(E.dsmrProd);
+  box.appendChild(el('span', pwv !== null ? 'tag' : 'tag warn', pwv !== null ? 'Live' : 'Niet gekoppeld'));
   const head = el('div', 'lbl'); head.appendChild(icon('zap')); head.appendChild(document.createTextNode('Energie'));
   box.appendChild(head);
-  const flow = el('div', 'flow');
-  const NS = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 341 290');
-  // Verbindingslijnen: zichtbaar, nog zonder animatie tot er echte stroomwaarden zijn.
-  for (const d of ['M82 132 H134', 'M202 132 H255']) {
-    const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); svg.appendChild(p);
+  // Netto-vermogen: verbruikt minus geproduceerd (kW)
+  let hero = '–', heroSub = 'geen gegevens';
+  if (pwv !== null) {
+    const net = pwv - (prv || 0);
+    hero = kwFmt(Math.abs(net), 2) + ' kW';
+    heroSub = net >= 0 ? 'afname van het net' : 'teruglevering naar het net';
   }
-  flow.appendChild(svg);
-  const nodes = [
-    { x: 120, y: 0, ic: 'sun', nm: 'Zonnepanelen' }, { x: 120, y: 100, ic: 'house', nm: 'Woning' },
-    { x: 0, y: 100, ic: 'plug', nm: 'Net' }, { x: 241, y: 100, ic: 'battery-charging', nm: 'Batterij' },
-    { x: 120, y: 200, ic: 'car', nm: 'Wagen' }
+  const hb = el('div', 'ehero');
+  hb.appendChild(el('div', 'ev', hero));
+  hb.appendChild(el('div', 'esub', heroSub));
+  box.appendChild(hb);
+  // Details: actuele vermogens en cumulatieve meterstanden (totalen sinds installatie)
+  const u1 = v(E.dsmrUse1), u2 = v(E.dsmrUse2), p1 = v(E.dsmrProd1), p2 = v(E.dsmrProd2);
+  const g = v(E.gasTotal), w = v(E.waterTotal);
+  const rows = [
+    ['Verbruikt nu', pwv !== null ? kwFmt(pwv, 2) + ' kW' : '–'],
+    ['Geproduceerd nu', prv !== null ? kwFmt(prv, 2) + ' kW' : '–'],
+    ['Verbruik totaal', u1 !== null && u2 !== null ? kwFmt(u1 + u2, 0) + ' kWh' : '–'],
+    ['Teruggeleverd totaal', p1 !== null && p2 !== null ? kwFmt(p1 + p2, 0) + ' kWh' : '–'],
+    ['Gas', g !== null ? kwFmt(g, 0) + ' m³' : '–'],
+    ['Water', w !== null ? kwFmt(w, 0) + ' m³' : '–'],
   ];
-  for (const n of nodes) {
-    const node = el('div', 'fn'); node.style.left = n.x + 'px'; node.style.top = n.y + 'px';
-    const c = el('div', 'c'); c.appendChild(icon(n.ic)); node.appendChild(c);
-    node.appendChild(el('div', 'nm', n.nm));
-    if (n.nm === 'Net') {
-      // Netto = verbruikt minus geproduceerd (DSMR-meter, kW). Positief = afname, negatief = teruglevering.
-      const pwv = dsmrOk ? num(pw.state) : null;
-      const prv = pr && !unavailable(pr) ? (num(pr.state) || 0) : 0;
-      let txt = '–';
-      if (pwv !== null) { const net = pwv - prv; txt = net >= 0 ? kwFmt(net, 2) + ' kW afname' : kwFmt(-net, 2) + ' kW teruglevering'; }
-      node.appendChild(el('div', 'nv', txt));
-    }
-    flow.appendChild(node);
+  const list = el('div', 'elist');
+  for (const [k, val] of rows) {
+    const r = el('div', 'erow');
+    r.appendChild(el('span', 'ek', k));
+    r.appendChild(el('span', 'evv', val));
+    list.appendChild(r);
   }
-  box.appendChild(flow);
-  // Totalen uit de meterstanden: som van tarief 1 en 2 (alleen als beide sensoren beschikbaar zijn).
-  const valOf = (k) => { const x = st(k); return x && !unavailable(x) ? num(x.state) : null; };
-  const u1 = valOf(E.dsmrUse1), u2 = valOf(E.dsmrUse2), p1 = valOf(E.dsmrProd1), p2 = valOf(E.dsmrProd2);
-  const parts = [];
-  if (u1 !== null && u2 !== null) parts.push('Verbruik totaal: ' + kwFmt(u1 + u2, 2) + ' kWh');
-  if (p1 !== null && p2 !== null) parts.push('Teruggeleverd totaal: ' + kwFmt(p1 + p2, 2) + ' kWh');
-  const gas = valOf(E.gasTotal), water = valOf(E.waterTotal);
-  if (gas !== null) parts.push('Gas: ' + kwFmt(gas, 2) + ' m³');
-  if (water !== null) parts.push('Water: ' + kwFmt(water, 2) + ' m³');
-  if (parts.length) box.appendChild(el('div', 'note', parts.join(' · ')));
+  box.appendChild(list);
+  box.appendChild(el('div', 'note', 'Totalen zijn meterstanden sinds de installatie. Zonnepanelen en batterij: nog niet gekoppeld.'));
 }
 
 function statusNl(s) {
@@ -476,6 +474,66 @@ function renderQuick() {
   box.appendChild(tile(playing ? 'qb play' : 'qb off', 'speaker', 'Sonos', playing ? 'Speelt' : 'Stil', null));
 }
 // Grasrobot: eigen tegel met batterij, status en bediening (alleen toegestane acties via de backend).
+// Afvalkalender: eerstvolgende ophaaldag per afvalsoort; morgen en overmorgen worden geaccentueerd.
+const WASTE_LABEL = { rest: 'Restafval', karton: 'Karton', pmd: 'PMD', gft: 'GFT' };
+const WASTE_COLOR = { rest: '#9aa7c2', karton: '#d9b382', pmd: '#ffd66b', gft: '#7fd39a' };
+function renderWaste() {
+  const box = document.getElementById('waste');
+  if (!box) return;
+  box.replaceChildren();
+  const now = new Date();
+  const head = el('div', 'lbl'); head.appendChild(icon('calendar-days')); head.appendChild(document.createTextNode('Afvalkalender'));
+  box.appendChild(head);
+  if (!waste.configured) { box.appendChild(el('div', 'wnote', 'Nog geen afvalkalender gekoppeld.')); return; }
+  const next = {};
+  for (const e of waste.events) if (!next[e.type]) next[e.type] = e;
+  if (!Object.keys(next).length) { box.appendChild(el('div', 'wnote', 'Geen ophaaldagen gevonden in de komende 60 dagen.')); return; }
+  const list = el('div', 'wlist');
+  for (const t of ['rest', 'karton', 'pmd', 'gft']) {
+    const e = next[t];
+    if (!e) continue;
+    const [y, m, d] = e.date.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const diff = Math.round((dt - t0) / 86400000);
+    const row = el('div', 'wrow' + (diff === 0 ? ' hot' : diff <= 2 ? ' soon' : ''));
+    const dot = el('span', 'wdot'); dot.style.background = WASTE_COLOR[t]; row.appendChild(dot);
+    row.appendChild(el('span', 'wname', WASTE_LABEL[t]));
+    row.appendChild(el('span', 'wdate', diff === 2 ? 'Overmorgen' : dayLabel(dt, now)));
+    list.appendChild(row);
+  }
+  box.appendChild(list);
+}
+// Aftellingen: de vier dichtstbijzijnde, als compacte chips in de koptekst. Verjaardagen tellen tot de volgende.
+function renderCountdowns() {
+  const box = document.getElementById('countdowns');
+  if (!box) return;
+  box.replaceChildren();
+  const now = new Date();
+  const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const items = [];
+  for (const c of countdowns) {
+    const [y, m, d] = String(c.date).split('-').map(Number);
+    if (!y || !m || !d) continue;
+    let target = new Date(y, m - 1, d);
+    if (c.kind === 'verjaardag') {
+      target = new Date(now.getFullYear(), m - 1, d);
+      if (target < t0) target = new Date(now.getFullYear() + 1, m - 1, d);
+    }
+    if (c.kind !== 'verjaardag' && target < t0) continue;   // afgelopen gebeurtenis weglaten
+    const days = Math.round((target - t0) / 86400000);
+    items.push({ title: c.title, days });
+  }
+  items.sort((a, b) => a.days - b.days);
+  for (const it of items.slice(0, 4)) {
+    const chip = el('div', 'cdchip' + (it.days === 0 ? ' today' : it.days <= 7 ? ' soon' : ''));
+    chip.appendChild(el('div', 'cdtitle', it.title));
+    const num = el('div', 'cdnum', it.days === 0 ? 'Vandaag' : String(it.days));
+    if (it.days !== 0) num.appendChild(el('small', null, 'dagen'));
+    chip.appendChild(num);
+    box.appendChild(chip);
+  }
+}
 function renderMower() {
   const box = document.getElementById('mower');
   if (!box) return;
@@ -729,6 +787,8 @@ function connect() {
       for (const s of m.states || []) states.set(s.entity_id, s);
       forecast = Array.isArray(m.forecast) ? m.forecast : forecast;
       agenda = m.agenda || agenda;
+      waste = m.waste || waste;
+      countdowns = Array.isArray(m.countdowns) ? m.countdowns : countdowns;
       roles = m.roles || roles;
       schedule();
     } else if (m.type === 'states') {
@@ -739,6 +799,9 @@ function connect() {
       schedule();
     } else if (m.type === 'forecast') {
       forecast = Array.isArray(m.days) ? m.days : [];
+      schedule();
+    } else if (m.type === 'waste') {
+      waste = { configured: !!m.configured, events: Array.isArray(m.events) ? m.events : [] };
       schedule();
     } else if (m.type === 'agenda') {
       agenda = { configured: !!m.configured, events: Array.isArray(m.events) ? m.events : [] };

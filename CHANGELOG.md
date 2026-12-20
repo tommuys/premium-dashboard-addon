@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.24
+- Afvalkalender (ICS-link via de add-on-optie afval_ics_url): restafval, karton, PMD en GFT; vandaag, morgen en overmorgen geaccentueerd.
+- Aftellingen (verjaardagen en gebeurtenissen via de add-on-optie aftellingen) in de koptekst; dagen tot de volgende verjaardag of gebeurtenis.
+- Energiekaart naast de voertuigen: netto-vermogen, actuele vermogens, totalen, gas en water (meterstanden).
+- Energietegel en voertuigtegel even groot; voertuigen en camera iets kleiner.
+- Persoonlijke gegevens (aftellingen, afval-link) staan alleen in de add-on-opties, niet in Git.
+
+
 ## 0.2.23
 - Definitieve indeling van het hoofdscherm (goedgekeurd voorstel v4): centrale kolom met weer, klimaat, videodeurbel, voertuigen en snelbalk; rechterkolom met gezinsagenda en grasrobot.
 - Energietegel verwijderd uit het overzicht. De energiegegevens (DSMR via Sparky) blijven beschikbaar voor de latere energiepagina.

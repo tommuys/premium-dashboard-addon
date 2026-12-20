@@ -256,3 +256,62 @@ body{font-family:'Segoe UI',Inter,Arial,sans-serif;color:#f4f7ff}
 .mbtn{flex:1;height:52px;border-radius:14px;font-size:18px;color:#fff;cursor:pointer;background:linear-gradient(90deg,rgba(91,140,255,.32),rgba(91,140,255,.12));border:1px solid rgba(150,190,255,.28)}
 .mbtn.sec{background:rgba(255,255,255,.05);border-color:rgba(150,190,255,.18)}
 .mbtn:disabled{opacity:.4;cursor:default}
+
+/* Afvalkalender (0.2.24): eerstvolgende ophaaldag per afvalsoort; morgen en overmorgen geaccentueerd */
+.waste{flex:none;padding:16px 20px}
+.wlist{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.wrow{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid transparent}
+.wdot{width:10px;height:10px;border-radius:50%;flex:none}
+.wname{font-size:17px;color:#e6edfb;flex:1;min-width:0}
+.wdate{font-size:17px;color:#c3cde6;white-space:nowrap}
+.wrow.soon{background:rgba(255,200,110,.10);border-color:rgba(255,200,110,.30)}
+.wrow.soon .wdate{color:#ffd98a;font-weight:600}
+.wrow.hot{background:rgba(255,200,110,.22);border-color:rgba(255,200,110,.6)}
+.wrow.hot .wdate{color:#1a1206;background:#ffc86b;padding:2px 10px;border-radius:999px;font-weight:600}
+.wnote{font-size:16px;color:#b7c2dc;margin-top:10px;line-height:1.4}
+
+/* Aftellingen (0.2.25): compacte chips in de koptekst */
+.hello{justify-content:space-between;gap:24px}
+.cdchips{display:flex;gap:12px;flex:none}
+.cdchip{min-width:150px;padding:9px 14px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(150,190,255,.14)}
+.cdtitle{font-size:15px;color:#c3cde6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cdnum{font-size:28px;font-weight:300;color:#fff;white-space:nowrap;line-height:1.1;font-variant-numeric:tabular-nums}
+.cdnum small{font-size:13px;color:#b7c2dc;margin-left:5px}
+.cdchip.soon{background:rgba(255,200,110,.10);border-color:rgba(255,200,110,.30)}
+.cdchip.soon .cdnum{color:#ffd98a}
+.cdchip.today{background:rgba(255,200,110,.22);border-color:rgba(255,200,110,.6)}
+.cdchip.today .cdnum{color:#1a1206;background:#ffc86b;padding:0 10px;border-radius:999px;font-size:20px;font-weight:600;display:inline-block}
+
+/* 0.2.26: voertuigen en camera iets kleiner (rustiger overzicht; indeling ongewijzigd) */
+.cars .pic{width:176px;height:116px}
+.door .frame img.cam{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:auto;height:84%;max-width:94%;object-fit:contain}
+
+/* 0.2.27: energiekaart naast de voertuigen (gelijke breedte); snelbalk weer 4 tegels */
+.quick{grid-template-columns:repeat(4,minmax(0,1fr))}
+.door{grid-column:1 / span 6}
+.cars{grid-column:7 / span 3}
+.energy{grid-column:10 / span 3;grid-row:3;min-height:0}
+.ehero{margin-top:12px}
+.ev{font-size:44px;font-weight:300;line-height:1;font-variant-numeric:tabular-nums}
+.esub{font-size:16px;color:#b7c2dc;margin-top:6px}
+.elist{margin-top:16px;display:flex;flex-direction:column}
+.erow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:9px 0;border-bottom:1px solid rgba(150,190,255,.08)}
+.ek{font-size:16px;color:#c3cde6}
+.evv{font-size:17px;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}
+.energy .note{font-size:13px;color:#8fa3c9;margin-top:auto;line-height:1.4}
+.cars .pic{width:144px;height:96px}
+.cars .pct{font-size:42px}
+.cars .nm{font-size:18px}
+.cars .rng{font-size:18px}
+/* 0.2.27: snelbalk past alle namen in de smallere tegels */
+.quick .qb{padding:0 12px;gap:10px}
+.quick .qb .qi{width:44px;height:44px;flex:none}
+.quick .qn{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quick .qs{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 0.2.27: voertuigtegel past in de smallere kolom (gelijk aan de energiekaart) */
+.cars .veh{gap:10px}
+.cars .pic{width:128px;height:88px}
+.cars .nm{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cars .pct{font-size:36px}
+.cars .rng{font-size:16px}
+.cars .row2{font-size:13px;white-space:nowrap}

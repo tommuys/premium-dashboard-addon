@@ -9,6 +9,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const WebSocket = require('ws');
+const waste = require('./waste.js');
 
 const PORT = 8099;
 const TOKEN = process.env.SUPERVISOR_TOKEN;
@@ -107,6 +108,43 @@ function request(obj) {
 const FORECAST_ENTITY = 'weather.thuis';
 let forecastCache = [];
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+// ---------- Aftellingen (verjaardagen en gebeurtenissen; alleen in de add-on-opties, niet in Git) ----------
+// Formaat per item, gescheiden door ';': Titel|dd/mm/jjjj|verjaardag  of  Titel|dd/mm/jjjj|event
+const COUNTDOWNS = (() => {
+  try {
+    const raw = JSON.parse(fs.readFileSync('/data/options.json', 'utf8')).aftellingen;
+    if (typeof raw !== 'string') return [];
+    const out = [];
+    for (const part of raw.split(';')) {
+      const m = /^\s*([^|]{1,60})\|\s*(\d{2})\/(\d{2})\/(\d{4})\s*\|\s*(verjaardag|event)\s*$/.exec(part);
+      if (m && out.length < 12) out.push({ title: m[1].trim(), date: `${m[4]}-${m[3]}-${m[2]}`, kind: m[5] });
+    }
+    return out;
+  } catch { return []; }
+})();
+
+// ---------- Afvalkalender (ICS-link uit de add-on-opties; alleen https) ----------
+const WASTE_URL = (() => {
+  try {
+    const v = JSON.parse(fs.readFileSync('/data/options.json', 'utf8')).afval_ics_url;
+    return typeof v === 'string' && /^https:\/\/[^\s]{8,800}$/.test(v) ? v : '';
+  } catch { return ''; }
+})();
+let wasteCache = [];
+function wasteState() { return { configured: !!WASTE_URL, events: wasteCache }; }
+async function fetchWaste() {
+  if (!WASTE_URL) return;
+  try {
+    const r = await fetch(WASTE_URL, { redirect: 'follow', signal: AbortSignal.timeout(15000), headers: { 'User-Agent': 'PremiumDashboard' } });
+    if (r.ok) {
+      const text = (await r.text()).slice(0, 600000);
+      const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Brussels' });
+      wasteCache = waste.upcoming(waste.parseEvents(text), today);
+    }
+  } catch { /* later opnieuw proberen */ }
+  broadcast({ type: 'waste', ...wasteState() });
+}
+
 // ---------- Gezinsagenda (CalDAV/iCloud via Home Assistant, alleen-lezen) ----------
 const AGENDA_CALS = [];
 try {
@@ -225,6 +263,7 @@ function connectHa(attempt = 0) {
       setConnected(true);
       fetchForecast();
       fetchAgenda();
+      fetchWaste();
       console.log('Verbonden met Home Assistant.');
     } else if (msg.type === 'auth_invalid') {
       console.error('Authenticatie mislukt (token ongeldig).');
@@ -273,7 +312,7 @@ function clean(s) {
   };
 }
 function broadcastSnapshot() {
-  broadcast({ type: 'snapshot', connected: haReady, states: [...states.values()].map(clean), forecast: forecastCache, agenda: agendaState(), roles: ROLES });
+  broadcast({ type: 'snapshot', connected: haReady, states: [...states.values()].map(clean), forecast: forecastCache, agenda: agendaState(), waste: wasteState(), countdowns: COUNTDOWNS, roles: ROLES });
 }
 
 // ---------- Bediening ----------
@@ -387,6 +426,7 @@ function broadcast(obj) {
 
 setInterval(() => { fetchForecast(); }, 30 * 60 * 1000); // forecast elke 30 minuten vernieuwen
 setInterval(() => { fetchAgenda(); }, 5 * 60 * 1000);     // agenda elke 5 minuten vernieuwen
+setInterval(() => { fetchWaste(); }, 6 * 60 * 60 * 1000); // afvalkalender elke 6 uur vernieuwen
 
 // Samenvoegen van statusupdates: hoogstens één bericht per FLUSH_MS.
 setInterval(() => {
@@ -400,7 +440,7 @@ wss.on('connection', (client) => {
   browsers.add(client);
   let tokens = RATE_PER_SEC;
   const refill = setInterval(() => { tokens = RATE_PER_SEC; }, 1000);
-  client.send(JSON.stringify({ type: 'snapshot', connected: haReady, states: [...states.values()].map(clean), forecast: forecastCache, agenda: agendaState(), roles: ROLES }));
+  client.send(JSON.stringify({ type: 'snapshot', connected: haReady, states: [...states.values()].map(clean), forecast: forecastCache, agenda: agendaState(), waste: wasteState(), countdowns: COUNTDOWNS, roles: ROLES }));
   client.on('message', async (raw) => {
     let msg;
     try { msg = JSON.parse(raw); } catch { return; }
