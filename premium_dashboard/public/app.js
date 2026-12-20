@@ -448,39 +448,101 @@ function camUrl(name) {
 setInterval(() => {
   for (const [k, im] of camImgs) { if (im.isConnected) im.src = camUrl(k); else camImgs.delete(k); }
 }, CAMERA_REFRESH_SECONDS * 1000);
-let liveTimer = null, liveStop = null;
-function openOverlay(name, seconds) {
-  const f = document.getElementById('ov-frame');
-  f.replaceChildren();
-  const key = roles['camera_' + name];
-  if (!key) {
-    f.appendChild(el('div', null, 'Koppel de camera in de add-on-opties (Configuratie) om het beeld te tonen.'));
-  } else {
-    const im = document.createElement('img'); im.alt = name;
-    const msg = el('div', null, 'Beeld tijdelijk niet beschikbaar'); msg.hidden = true;
-    im.onload = () => { im.dataset.busy = ''; im.hidden = false; msg.hidden = true; };
-    im.onerror = () => { im.dataset.busy = ''; im.hidden = true; msg.hidden = false; };
-    im.dataset.busy = '1';
-    im.src = camUrl(name);
-    f.appendChild(im);
-    f.appendChild(msg);
-    camImgs.set('overlay', im);
-  }
-  document.getElementById('overlay').hidden = false;
+let liveTimer = null, liveStop = null, rtc = null;
+function stopLive() {
   clearInterval(liveTimer); clearTimeout(liveStop); liveTimer = null; liveStop = null;
-  // Live-modus: ververs snel, maar vraag pas een nieuw beeld als het vorige geladen is.
-  if (seconds && key) {
-    liveTimer = setInterval(() => {
-      const o = camImgs.get('overlay');
-      if (o && o.isConnected && !o.dataset.busy) { o.dataset.busy = '1'; o.src = camUrl(name); }
-    }, 1500);
-    liveStop = setTimeout(closeOverlay, seconds * 1000);
+  if (rtc) {
+    const r = rtc; rtc = null;
+    clearTimeout(r.timeout);
+    send({ type: 'webrtc_stop', rid: r.rid });
+    try { r.pc.close(); } catch (e) { /* al gesloten */ }
   }
 }
 function closeOverlay() {
   document.getElementById('overlay').hidden = true;
   camImgs.delete('overlay');
-  clearInterval(liveTimer); clearTimeout(liveStop); liveTimer = null; liveStop = null;
+  stopLive();
+  document.getElementById('ov-frame').replaceChildren();
+}
+// Terugval: snapshot-beeld ongeveer elke 1,5 seconde; pas opnieuw aanvragen als het vorige geladen is.
+function startSnapshot(name, f) {
+  const im = document.createElement('img'); im.alt = name;
+  const msg = el('div', null, 'Beeld tijdelijk niet beschikbaar'); msg.hidden = true;
+  im.onload = () => { im.dataset.busy = ''; im.hidden = false; msg.hidden = true; };
+  im.onerror = () => { im.dataset.busy = ''; im.hidden = true; msg.hidden = false; };
+  im.dataset.busy = '1';
+  im.src = camUrl(name);
+  f.appendChild(im); f.appendChild(msg);
+  camImgs.set('overlay', im);
+  liveTimer = setInterval(() => {
+    const o = camImgs.get('overlay');
+    if (o && o.isConnected && !o.dataset.busy) { o.dataset.busy = '1'; o.src = camUrl(name); }
+  }, 1500);
+}
+// Live-video via WebRTC: de browser maakt de verbinding, de server stuurt het signaal door naar Home Assistant.
+function startWebrtc(name, f) {
+  if (!window.RTCPeerConnection) return false;
+  const rid = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const pc = new RTCPeerConnection({ iceServers: [] });
+  const r = { rid, name, pc, sid: null, queue: [], timeout: null };
+  rtc = r;
+  const vid = document.createElement('video');
+  vid.autoplay = true; vid.muted = true; vid.playsInline = true; vid.className = 'cam';
+  f.appendChild(vid);
+  pc.ontrack = (e) => { vid.srcObject = e.streams[0] || new MediaStream([e.track]); clearTimeout(r.timeout); };
+  pc.onicecandidate = (e) => {
+    if (!e.candidate || rtc !== r) return;
+    const c = e.candidate.toJSON();
+    if (r.sid) send({ type: 'webrtc_candidate', cam: name, rid, session_id: r.sid, candidate: c });
+    else r.queue.push(c);
+  };
+  pc.onconnectionstatechange = () => { if (rtc === r && pc.connectionState === 'failed') toSnapshot(); };
+  r.timeout = setTimeout(() => { if (rtc === r) toSnapshot(); }, 10000);
+  pc.addTransceiver('video', { direction: 'recvonly' });
+  pc.createOffer()
+    .then((offer) => pc.setLocalDescription(offer))
+    .then(() => send({ type: 'webrtc_offer', cam: name, rid, offer: pc.localDescription.sdp }))
+    .catch(() => toSnapshot());
+  return true;
+}
+function toSnapshot() {
+  const r = rtc; if (!r) return;
+  rtc = null;
+  clearTimeout(r.timeout);
+  send({ type: 'webrtc_stop', rid: r.rid });
+  try { r.pc.close(); } catch (e) { /* al gesloten */ }
+  if (document.getElementById('overlay').hidden) return;
+  const f = document.getElementById('ov-frame');
+  f.replaceChildren();
+  startSnapshot(r.name, f);
+}
+function onRtcEvent(m) {
+  const r = rtc; if (!r || m.rid !== r.rid) return;
+  if (m.error) return toSnapshot();
+  const ev = m.event || {};
+  if (ev.type === 'session' && ev.session_id) {
+    r.sid = ev.session_id;
+    for (const c of r.queue) send({ type: 'webrtc_candidate', cam: r.name, rid: r.rid, session_id: r.sid, candidate: c });
+    r.queue = [];
+  } else if (ev.type === 'answer' && ev.answer) {
+    r.pc.setRemoteDescription({ type: 'answer', sdp: ev.answer }).catch(() => toSnapshot());
+  } else if (ev.type === 'candidate' && ev.candidate) {
+    r.pc.addIceCandidate(ev.candidate).catch(() => {});
+  }
+}
+// seconds: automatisch sluiten (bij aanbel 60 s); zonder seconds blijft het open tot "Sluiten".
+function openOverlay(name, seconds) {
+  stopLive();
+  const f = document.getElementById('ov-frame');
+  f.replaceChildren();
+  const key = roles['camera_' + name];
+  if (!key) {
+    f.appendChild(el('div', null, 'Koppel de camera in de add-on-opties (Configuratie) om het beeld te tonen.'));
+  } else if (!startWebrtc(name, f)) {
+    startSnapshot(name, f);
+  }
+  document.getElementById('overlay').hidden = false;
+  if (seconds && key) liveStop = setTimeout(closeOverlay, seconds * 1000);
 }
 document.getElementById('ov-close').addEventListener('click', closeOverlay);
 
@@ -552,6 +614,8 @@ function connect() {
     } else if (m.type === 'forecast') {
       forecast = Array.isArray(m.days) ? m.days : [];
       schedule();
+    } else if (m.type === 'webrtc_event') {
+      onRtcEvent(m);
     } else if (m.type === 'error') {
       const status = document.getElementById('status');
       status.textContent = String(m.message || 'Fout');

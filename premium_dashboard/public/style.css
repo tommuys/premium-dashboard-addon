@@ -149,3 +149,5 @@ body{font-family:'Segoe UI',Inter,Arial,sans-serif;color:#f4f7ff}
 .door{transition:box-shadow .3s}
 .door.ringing{box-shadow:0 0 0 3px rgba(255,200,110,.8),0 0 48px rgba(255,200,110,.45)}
 .door .tag.ring{color:#1a1206;background:#ffc86b;border-color:#ffc86b;font-weight:600}
+
+.ov-frame video.cam{width:100%;height:100%;object-fit:contain;border-radius:24px;background:#000}

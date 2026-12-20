@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.16
+- Videodeurbel: live video via de WebRTC-stream van Home Assistant (de browser maakt de verbinding, de server geeft alleen het signaal door).
+- Bij terugval (geen stream mogelijk) toont het scherm automatisch het snapshot-beeld.
+- Tik op de deurbel-tegel: live beeld tot je op Sluiten tikt. Bij een aanbel: 60 seconden en dan vanzelf dicht.
+
+
 ## 0.2.15
 - Bij een aanbel opent het deurbelbeeld direct schermvullend en blijft 60 seconden live (beeld ongeveer elke 1,5 seconde ververst).
 - Schermvullend sluit na 60 seconden automatisch; tik op Sluiten om eerder te sluiten.

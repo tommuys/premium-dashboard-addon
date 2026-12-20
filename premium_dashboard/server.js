@@ -80,6 +80,7 @@ const pending = new Map();   // id -> { resolve, timer }
 const states = new Map();    // entity_id -> ruwe state (alleen allowlist)
 const changed = new Map();   // entity_id -> state wachtend op doorsturen
 const browsers = new Set();
+const streamRoutes = new Map();  // HA-command-id -> { client, rid } voor WebRTC-camerastreams
 
 function sendHa(obj) {
   if (ha && ha.readyState === WebSocket.OPEN) { ha.send(JSON.stringify(obj)); return true; }
@@ -131,11 +132,55 @@ function setConnected(v) {
   broadcast({ type: 'connection', connected: v });
 }
 
+// ---------- WebRTC-camerastream (relay: browser <-> server <-> Home Assistant) ----------
+function routeStream(msg) {
+  const r = streamRoutes.get(msg.id);
+  if (!r) return;
+  const out = (o) => { if (r.client.readyState === WebSocket.OPEN) r.client.send(JSON.stringify({ type: 'webrtc_event', rid: r.rid, ...o })); };
+  if (msg.type === 'result') {
+    if (msg.success) return; // bevestiging van de abonnering; daarna volgen de events
+    streamRoutes.delete(msg.id);
+    out({ error: (msg.error && msg.error.message) || 'stream mislukt' });
+    return;
+  }
+  out({ event: msg.event });
+}
+function handleStream(client, msg) {
+  if (typeof msg.rid !== 'string' || msg.rid.length > 40) return;
+  if (!client.streams) client.streams = new Map();
+  if (msg.type === 'webrtc_stop') {
+    const hid = client.streams.get(msg.rid);
+    if (hid) { sendHa({ id: ++msgId, type: 'unsubscribe_events', subscription: hid }); streamRoutes.delete(hid); client.streams.delete(msg.rid); }
+    return;
+  }
+  const ent = Object.prototype.hasOwnProperty.call(CAMERAS, msg.cam) ? CAMERAS[msg.cam] : null;
+  if (!ent) return;
+  if (msg.type === 'webrtc_offer') {
+    if (typeof msg.offer !== 'string' || msg.offer.length > 20000) return;
+    if (client.streams.size >= 2) return; // max. 2 gelijktijdige streams per scherm
+    const hid = ++msgId;
+    streamRoutes.set(hid, { client, rid: msg.rid });
+    client.streams.set(msg.rid, hid);
+    if (!sendHa({ id: hid, type: 'camera/webrtc/offer', entity_id: ent, offer: msg.offer })) {
+      streamRoutes.delete(hid); client.streams.delete(msg.rid);
+      client.send(JSON.stringify({ type: 'webrtc_event', rid: msg.rid, error: 'Geen verbinding met Home Assistant.' }));
+    }
+    return;
+  }
+  if (msg.type === 'webrtc_candidate') {
+    const c = msg.candidate;
+    if (!c || typeof c.candidate !== 'string' || c.candidate.length > 500 || typeof msg.session_id !== 'string' || msg.session_id.length > 200) return;
+    sendHa({ id: ++msgId, type: 'camera/webrtc/candidate', entity_id: ent, session_id: msg.session_id,
+      candidate: { candidate: c.candidate, sdpMid: c.sdpMid, sdpMLineIndex: c.sdpMLineIndex } });
+  }
+}
+
 function connectHa(attempt = 0) {
   ha = new WebSocket(HA_WS);
   ha.on('message', (raw) => {
     let msg;
     try { msg = JSON.parse(raw); } catch { return; }
+    if ((msg.type === 'event' || msg.type === 'result') && streamRoutes.has(msg.id)) { routeStream(msg); return; }
     if (msg.type === 'auth_required') {
       sendHa({ type: 'auth', access_token: TOKEN });
     } else if (msg.type === 'auth_ok') {
@@ -243,7 +288,7 @@ function sendImg(res, img) {
   res.end(img.buf);
 }
 async function serveCamera(name, res) {
-  const ent = CAMERAS[name];
+  const ent = Object.prototype.hasOwnProperty.call(CAMERAS, name) ? CAMERAS[name] : null;
   if (!ent) { res.writeHead(404); return res.end(); }
   const c = camCache.get(name);
   if (c && Date.now() - c.at < 1000) return sendImg(res, c);
@@ -324,13 +369,17 @@ wss.on('connection', (client) => {
   client.on('message', async (raw) => {
     let msg;
     try { msg = JSON.parse(raw); } catch { return; }
+    if (typeof msg.type === 'string' && msg.type.startsWith('webrtc_')) { handleStream(client, msg); return; }
     if (msg.type !== 'call_service') return;
     if (tokens <= 0) { client.send(JSON.stringify({ type: 'error', message: 'Te veel opdrachten, probeer het zo opnieuw.' })); return; }
     tokens--;
     const res = await callService(msg);
     if (!res.ok) client.send(JSON.stringify({ type: 'error', message: res.message }));
   });
-  client.on('close', () => { browsers.delete(client); clearInterval(refill); });
+  client.on('close', () => {
+    browsers.delete(client); clearInterval(refill);
+    for (const hid of (client.streams ? client.streams.values() : [])) { sendHa({ id: ++msgId, type: 'unsubscribe_events', subscription: hid }); streamRoutes.delete(hid); }
+  });
   client.on('error', () => {});
 });
 
