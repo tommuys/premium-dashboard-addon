@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.23
+- Definitieve indeling van het hoofdscherm (goedgekeurd voorstel v4): centrale kolom met weer, klimaat, videodeurbel, voertuigen en snelbalk; rechterkolom met gezinsagenda en grasrobot.
+- Energietegel verwijderd uit het overzicht. De energiegegevens (DSMR via Sparky) blijven beschikbaar voor de latere energiepagina.
+- Grasrobot: eigen tegel rechts onder de agenda, met batterij, status en knoppen (starten, naar lader).
+- Snelbalk: vier tegels (Woonkamer, Bureau, Kerstlicht, Sonos) gelijk verdeeld; onderkant uitgelijnd met de grasrobot.
+- Videodeurbel: geen zwarte balken meer (vervaagde achtergrond); beeld niet vervormd en niet afgesneden. "Beeld elke 10 s" verwijderd.
+- Label "Live" alleen bij een echte livestream; bij een gekoppelde camera zonder stream geen label.
+- Voertuigen: transparante afbeeldingen zonder kader, groter (220 x 140 px).
+- Laadpaalstatus volgt de laadstatus van de Volvo ("laden (Volvo EX40)" tijdens het laden).
+- Gezinsagenda: duidelijke scheiding tussen dagen; datum, tijd en afspraak zijn herkenbaar.
+- Weer: grotere symbolen en temperaturen; melding "Met.no" van het hoofdscherm verwijderd.
+- Klimaat: temperatuurcijfers in de cirkels ongeveer 10 % kleiner.
+- Begroeting groter en lichter; titels van de tegels iets groter.
+- Zijbalk: klok met ruimte rechts, binnen de zijbalk.
+- Achtergrond: langzaam bewegende lichtvelden (alleen transform; uit bij "beweging verminderen").
+
+
 ## 0.2.22
 - Energie-tegel toont onderaan ook de meterstanden van gas (m³) en water (m³).
 

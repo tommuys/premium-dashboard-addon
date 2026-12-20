@@ -158,10 +158,11 @@ function render() {
   renderClimate('clim-beneden', E.climBeneden, 'Beneden');
   renderClimate('clim-boven', E.climBoven, 'Boven');
   renderDoor();
-  renderEnergy();
+  
   renderCars();
   renderAgenda();
   renderQuick();
+  renderMower();
   const status = document.getElementById('status');
   status.textContent = connected === false ? 'Verbinding met Home Assistant verbroken. Opnieuw verbinden…'
     : connected === null ? 'Verbinden…' : '';
@@ -170,7 +171,6 @@ function render() {
 function renderWeather() {
   const box = document.getElementById('weather');
   box.replaceChildren();
-  box.appendChild(el('span', 'tag', forecast.length ? 'Met.no' : 'Voorspelling laden…'));
   const head = el('div', 'lbl');
   head.appendChild(icon('cloud-sun'));
   head.appendChild(document.createTextNode('Weer'));
@@ -270,7 +270,9 @@ function renderDoor() {
   const ringing = Date.now() < ringUntil;
   box.replaceChildren();
   box.classList.toggle('ringing', ringing);
-  box.appendChild(el('span', ringing ? 'tag ring' : (roles.camera_deurbel ? 'tag' : 'tag warn'), ringing ? 'Aanbel!' : (roles.camera_deurbel ? 'Live' : 'Niet gekoppeld')));
+  // Label: 'Aanbel!' bij een aanbel; 'Niet gekoppeld' zolang de camera ontbreekt; geen label bij een gekoppelde camera (geen 'Live' zonder livestream).
+  if (ringing) box.appendChild(el('span', 'tag ring', 'Aanbel!'));
+  else if (!roles.camera_deurbel) box.appendChild(el('span', 'tag warn', 'Niet gekoppeld'));
   const head = el('div', 'lbl'); head.appendChild(icon('bell')); head.appendChild(document.createTextNode('Videodeurbel'));
   box.appendChild(head);
   const frame = el('div', 'frame');
@@ -284,6 +286,9 @@ function renderDoor() {
     im.src = camUrl('deurbel');
     frame.appendChild(im);
     camImgs.set('deurbel', im);
+    const bg = document.createElement('img'); bg.className = 'cam-bg'; bg.alt = ''; bg.src = camUrl('deurbel');
+    frame.insertBefore(bg, frame.firstChild);
+    camImgs.set('deurbel-bg', bg);
   }
   frame.addEventListener('click', () => openOverlay('deurbel'));
   box.appendChild(frame);
@@ -291,7 +296,7 @@ function renderDoor() {
   const foot = el('div', 'foot');
   const left = el('span'); left.appendChild(document.createTextNode('Laatst aangebeld: '));
   left.appendChild(el('b', null, bel && !unavailable(bel) ? formatTime(bel.state) : 'geen gegevens'));
-  const right = el('span', null, 'Beeld elke ' + CAMERA_REFRESH_SECONDS + ' s');
+  const right = el('span');
   foot.appendChild(left); foot.appendChild(right);
   box.appendChild(foot);
 }
@@ -410,7 +415,9 @@ function renderCars() {
   const vKw = vPow && !unavailable(vPow) && num(vPow.state) !== null ? num(vPow.state) / 1000 : null;
   box.appendChild(vehicleBlock('Volvo EX40', 'vehicles/volvo_ex40.png', vPct, vKm, vStatus, vKw));
   const lp = st(E.laadpaal);
-  box.appendChild(el('div', 'row2 dim', 'Laadpaal: ' + (lp && !unavailable(lp) ? statusNl(lp.state) : 'geen gegevens')));
+  // Laadpaalstatus volgt de werkelijke laadstatus van de voertuigen.
+  const vCharging = !!(vCh && !unavailable(vCh) && /charg/i.test(String(vCh.state)) && !/nocharg|notcharg/i.test(String(vCh.state)));
+  box.appendChild(el('div', 'row2 dim', 'Laadpaal: ' + (vCharging ? 'laden (Volvo EX40)' : (lp && !unavailable(lp) ? statusNl(lp.state) : 'geen gegevens'))));
 }
 
 function dayLabel(d, now) {
@@ -467,10 +474,33 @@ function renderQuick() {
   const sn = st(E.sonos), sp = st(E.spotify);
   const playing = (sn && sn.state === 'playing') || (sp && sp.state === 'playing');
   box.appendChild(tile(playing ? 'qb play' : 'qb off', 'speaker', 'Sonos', playing ? 'Speelt' : 'Stil', null));
-  const mw = st(E.mower);
-  const mowOk = mw && !unavailable(mw);
-  box.appendChild(tile(mowOk && mw.state === 'docked' ? 'qb ok' : 'qb off', 'sprout', 'Grasrobot',
-    mowOk ? nl(mw.state) : 'Niet beschikbaar', null));
+}
+// Grasrobot: eigen tegel met batterij, status en bediening (alleen toegestane acties via de backend).
+function renderMower() {
+  const box = document.getElementById('mower');
+  if (!box) return;
+  box.replaceChildren();
+  const mw = st(E.mower), bat = st(E.mowerBat);
+  const ok = !!(mw && !unavailable(mw));
+  const pct = bat && !unavailable(bat) ? num(bat.state) : null;
+  const head = el('div', 'lbl'); head.appendChild(icon('sprout')); head.appendChild(document.createTextNode('Grasrobot'));
+  box.appendChild(head);
+  const row = el('div', 'mhead');
+  row.appendChild(el('span', 'mstate', ok ? nl(mw.state) : 'Niet beschikbaar'));
+  row.appendChild(el('span', 'mpct ' + batClass(pct), pct !== null ? fmt0(pct) + '%' : '–'));
+  box.appendChild(row);
+  const bar = el('div', 'bat ' + batClass(pct)); const fill = document.createElement('i');
+  fill.style.width = (pct !== null ? Math.max(0, Math.min(100, pct)) : 0) + '%'; bar.appendChild(fill);
+  box.appendChild(bar);
+  const btns = el('div', 'mbtns');
+  const go = el('button', 'mbtn', 'Start maaien'); go.type = 'button';
+  go.disabled = !ok || mw.state === 'mowing';
+  go.addEventListener('click', () => send({ type: 'call_service', entity_id: E.mower, service: 'lawn_mower.start_mowing' }));
+  const dock = el('button', 'mbtn sec', 'Naar lader'); dock.type = 'button';
+  dock.disabled = !ok || mw.state === 'docked';
+  dock.addEventListener('click', () => send({ type: 'call_service', entity_id: E.mower, service: 'lawn_mower.dock' }));
+  btns.appendChild(go); btns.appendChild(dock);
+  box.appendChild(btns);
 }
 function tile(cls, iconName, name, sub, onClick) {
   const t = el('div', cls);
@@ -501,7 +531,7 @@ function camUrl(name) {
   return dir + 'camera/' + name + '.jpg?t=' + Date.now();
 }
 setInterval(() => {
-  for (const [k, im] of camImgs) { if (im.isConnected) im.src = camUrl(k.replace(/^grid-/, '')); else camImgs.delete(k); }
+  for (const [k, im] of camImgs) { if (im.isConnected) im.src = camUrl(k.replace(/^grid-/, '').replace(/-bg$/, '')); else camImgs.delete(k); }
 }, CAMERA_REFRESH_SECONDS * 1000);
 let liveTimer = null, liveStop = null, rtc = null;
 function stopLive() {

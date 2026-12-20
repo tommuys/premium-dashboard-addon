@@ -170,3 +170,89 @@ body{font-family:'Segoe UI',Inter,Arial,sans-serif;color:#f4f7ff}
 
 /* 0.2.19: netto-verbruik op de energie-tegel */
 .energy .fn .nv{font-size:16px;color:#e6edfb;margin-top:2px;white-space:nowrap}
+
+/* ===== 0.2.23: definitieve layout (goedgekeurd voorstel v4) en grafische afwerking ===== */
+/* Dynamische achtergrond: drie langzaam bewegende lichtvelden (alleen transform, geen filters). */
+#stage::before,#stage::after{content:"";position:absolute;pointer-events:none;will-change:transform;border-radius:50%;z-index:0}
+#stage::before{width:1100px;height:900px;left:-260px;top:-240px;background:radial-gradient(closest-side,rgba(92,140,255,.34),rgba(92,140,255,0));animation:bgDrift1 48s ease-in-out infinite alternate}
+#stage::after{width:1000px;height:820px;right:-300px;bottom:-260px;background:radial-gradient(closest-side,rgba(60,96,200,.32),rgba(60,96,200,0));animation:bgDrift2 60s ease-in-out infinite alternate}
+.main::before{content:"";position:absolute;width:820px;height:720px;left:38%;top:6%;pointer-events:none;will-change:transform;border-radius:50%;background:radial-gradient(closest-side,rgba(130,176,255,.12),rgba(130,176,255,0));animation:bgDrift3 72s ease-in-out infinite alternate;z-index:0}
+.side,.main{position:relative;z-index:1}
+@keyframes bgDrift1{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(300px,160px,0) scale(1.14)}}
+@keyframes bgDrift2{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-240px,-130px,0) scale(1.1)}}
+@keyframes bgDrift3{from{transform:translate3d(0,0,0)}to{transform:translate3d(-180px,140px,0)}}
+@media (prefers-reduced-motion: reduce){#stage::before,#stage::after,.main::before{animation:none}}
+
+/* Zijbalk: klok met ruimte rechts, binnen de zijbalk */
+.side{width:268px;padding-right:28px}
+.clock{font-size:92px}
+.date{font-size:21px}
+
+/* Hoofdgebied: centrale kolom en rechterkolom */
+.main{display:grid;grid-template-columns:1fr 330px;grid-template-rows:minmax(0,1fr);gap:18px;padding:36px 36px 32px 32px}
+.central{grid-row:1;height:100%;min-height:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:88px 300px minmax(0,1fr) 96px;gap:18px}
+.rightcol{grid-row:1;height:100%;min-height:0;display:flex;flex-direction:column;gap:18px}
+.hello{grid-column:1 / span 12;grid-row:1}
+.hello h1{font-size:54px;font-weight:250;letter-spacing:-.6px}
+.hello p{font-size:21px}
+.weather{grid-column:1 / span 4;grid-row:2}
+#clim-beneden{grid-column:5 / span 4;grid-row:2}
+#clim-boven{grid-column:9 / span 4;grid-row:2}
+.door{grid-column:1 / span 6;grid-row:3;min-height:0}
+.cars{grid-column:7 / span 6;grid-row:3;min-height:0}
+.quick{grid-column:1 / span 12;grid-row:4;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;align-self:end}
+.quick .qb{height:96px;padding:0 16px}
+.agenda{flex:1;min-height:0;padding:22px 24px;overflow:hidden}
+.mower{flex:none;height:170px;display:flex;flex-direction:column;padding:16px 20px}
+
+/* Titels en klimaat */
+.lbl{font-size:21px}
+.lbl .ico{width:24px;height:24px}
+.ring .cur{font-size:45px}
+.ring .cur sup{font-size:22px}
+
+/* Weer: meer gebruik van de ruimte */
+.weather .days{align-content:center;gap:18px}
+.dayrow{gap:6px}
+.dayrow .ico{width:70px;height:70px}
+.day .t{font-size:50px}
+.day .dn{font-size:22px}
+.day .mm{font-size:20px}
+.day .meta{font-size:17px;margin-top:14px}
+
+/* Videodeurbel: geen zwarte balken; achtergrond is een vervaagde kopie van het beeld */
+.door .frame{background:#0a1024}
+.door .frame img.cam{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:1}
+.door .frame img.cam-bg{position:absolute;inset:-6%;width:112%;height:112%;object-fit:cover;filter:blur(22px) brightness(.55);z-index:0;pointer-events:none}
+.door .frame .ph{position:relative;z-index:2}
+
+/* Voertuigen: transparante afbeeldingen zonder kader */
+.cars .pic{width:220px;height:140px;background:none;border:0;border-radius:0;box-shadow:none}
+.cars .pic img{width:100%;height:100%;object-fit:contain}
+.cars .pct{font-size:50px}
+.cars .rng{font-size:20px}
+.cars .nm{font-size:20px}
+.cars .row2{font-size:16px}
+
+/* Gezinsagenda: duidelijke scheiding tussen dagen en afspraken */
+.dhead{font-size:19px}
+.alist .dhead{margin-top:20px;padding-top:12px;border-top:1px solid rgba(150,190,255,.08)}
+.alist .dhead:first-child{margin-top:4px;padding-top:0;border-top:0}
+.arow{padding:6px 0}
+.atime{font-size:16px;color:#8fb4ff;min-width:70px;font-variant-numeric:tabular-nums}
+.atitle{font-size:17px;color:#fff}
+
+/* Grasrobot: grotere bedieningsknoppen */
+.mstate{font-size:24px;font-weight:300}
+.mhead{display:flex;align-items:baseline;justify-content:space-between;margin-top:8px}
+.mpct{font-size:30px;font-weight:300}
+.mpct.ok{color:#7fe0a0}.mpct.warn{color:#ffb86b}.mpct.crit{color:#ff6b6b}
+.mower .bat{height:8px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:8px}
+.mower .bat i{display:block;height:100%;border-radius:999px}
+.mower .bat.ok i{background:linear-gradient(90deg,#7fe0a0,#3fb384)}
+.mower .bat.warn i{background:linear-gradient(90deg,#ffb86b,#e08a3c)}
+.mower .bat.crit i{background:linear-gradient(90deg,#ff6b6b,#d63c3c)}
+.mbtns{display:flex;gap:12px;margin-top:auto}
+.mbtn{flex:1;height:52px;border-radius:14px;font-size:18px;color:#fff;cursor:pointer;background:linear-gradient(90deg,rgba(91,140,255,.32),rgba(91,140,255,.12));border:1px solid rgba(150,190,255,.28)}
+.mbtn.sec{background:rgba(255,255,255,.05);border-color:rgba(150,190,255,.18)}
+.mbtn:disabled{opacity:.4;cursor:default}
