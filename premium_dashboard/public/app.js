@@ -446,7 +446,7 @@ function camUrl(name) {
   return dir + 'camera/' + name + '.jpg?t=' + Date.now();
 }
 setInterval(() => {
-  for (const [k, im] of camImgs) { if (im.isConnected) im.src = camUrl(k); else camImgs.delete(k); }
+  for (const [k, im] of camImgs) { if (im.isConnected) im.src = camUrl(k.replace(/^grid-/, '')); else camImgs.delete(k); }
 }, CAMERA_REFRESH_SECONDS * 1000);
 let liveTimer = null, liveStop = null, rtc = null;
 function stopLive() {
@@ -559,9 +559,49 @@ function buildNav() {
   const nav = document.getElementById('nav');
   for (const [ic, label, on] of NAV) {
     const item = el('div', on ? 'on' : null);
+    item.dataset.label = label;
     item.appendChild(icon(ic));
     item.appendChild(document.createTextNode(label));
+    item.addEventListener('click', () => {
+      if (label === "Camera's") showPage('cams');
+      else if (label === 'Overzicht') showPage('home');
+    });
     nav.appendChild(item);
+  }
+}
+// Pagina's: 'home' = overzicht, 'cams' = camera-raster. Andere menu-items zijn nog niet gebouwd.
+const CAM_NAMES = { deurbel: 'Videodeurbel', voorgevel: 'Voorgevel', achtergevel: 'Achtergevel', zijgevel: 'Zijgevel' };
+function showPage(page) {
+  const main = document.querySelector('.main');
+  main.classList.toggle('cams-on', page === 'cams');
+  const active = page === 'cams' ? "Camera's" : 'Overzicht';
+  for (const item of document.getElementById('nav').children) item.classList.toggle('on', item.dataset.label === active);
+  for (const k of [...camImgs.keys()]) if (k.startsWith('grid-') && page !== 'cams') camImgs.delete(k);
+  if (page === 'cams') renderCams();
+}
+function renderCams() {
+  const box = document.getElementById('cams');
+  box.replaceChildren();
+  for (const k of Object.keys(CAM_NAMES)) {
+    const configured = !!roles['camera_' + k];
+    const tile = el('section', 'card camtile');
+    const head = el('div', 'lbl'); head.appendChild(icon('cctv')); head.appendChild(document.createTextNode(CAM_NAMES[k]));
+    tile.appendChild(head);
+    const frame = el('div', 'frame');
+    const ph = el('div', 'ph', configured ? 'Beeld laden…' : 'Niet gekoppeld: vul de camera in de add-on-opties in.');
+    frame.appendChild(ph);
+    if (configured) {
+      const im = document.createElement('img'); im.className = 'cam'; im.alt = CAM_NAMES[k];
+      im.onload = () => { im.dataset.busy = ''; im.hidden = false; ph.hidden = true; };
+      im.onerror = () => { im.dataset.busy = ''; im.hidden = true; ph.hidden = false; ph.textContent = 'Beeld tijdelijk niet beschikbaar'; };
+      im.dataset.busy = '1';
+      im.src = camUrl(k);
+      frame.appendChild(im);
+      camImgs.set('grid-' + k, im);
+      tile.addEventListener('click', () => openOverlay(k));
+    }
+    tile.appendChild(frame);
+    box.appendChild(tile);
   }
 }
 function tick() {

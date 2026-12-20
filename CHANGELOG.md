@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.17
+- Menu "Camera's" is nu een pagina met vier camera's in een raster (Videodeurbel, Voorgevel, Achtergevel, Zijgevel).
+- Elke camera ververst elke 10 seconden; tik op een camera voor het live beeld schermvullend.
+- Menu "Overzicht" keert terug naar het hoofdscherm.
+
+
 ## 0.2.16
 - Videodeurbel: live video via de WebRTC-stream van Home Assistant (de browser maakt de verbinding, de server geeft alleen het signaal door).
 - Bij terugval (geen stream mogelijk) toont het scherm automatisch het snapshot-beeld.
