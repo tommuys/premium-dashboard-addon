@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+- README bijgewerkt: installatie en bijwerken via de repository (oude lokale installatietekst verwijderd).
+- Testrelease voor de nieuwe updateprocedure. Geen wijziging in de werking.
+
 ## 0.2.1
 - Klok horizontaal in de zijbalk, navigatie op één regel.
 - Grotere klimaatwaarden en bedieningsknoppen.
