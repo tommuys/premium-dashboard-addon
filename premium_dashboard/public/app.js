@@ -39,6 +39,7 @@ const E = {
   laadpaal: 'sensor.laadpaal_status',
   dsmrPower: 'sensor.electricity_meter_verbruikt_vermogen', dsmrProd: 'sensor.electricity_meter_geproduceerd_vermogen',
   dsmrUse1: 'sensor.electricity_meter_energieverbruik_tarief_1', dsmrProd1: 'sensor.electricity_meter_energieproductie_tarief_1',
+  dsmrUse2: 'sensor.electricity_meter_energieverbruik_tarief_2', dsmrProd2: 'sensor.electricity_meter_energieproductie_tarief_2',
   bel: 'event.deurbel_deurbel',
   volvoBat: 'sensor.volvo_ex40_batterij',
   volvoRange: 'sensor.volvo_ex40_afstand_tot_lege_batterij',
@@ -339,11 +340,12 @@ function renderEnergy() {
     flow.appendChild(node);
   }
   box.appendChild(flow);
-  // Totalen uit de meterstanden (tarief 1); tarief 2 volgt zodra die sensoren gekoppeld zijn.
-  const u1 = st(E.dsmrUse1), p1 = st(E.dsmrProd1);
+  // Totalen uit de meterstanden: som van tarief 1 en 2 (alleen als beide sensoren beschikbaar zijn).
+  const valOf = (k) => { const x = st(k); return x && !unavailable(x) ? num(x.state) : null; };
+  const u1 = valOf(E.dsmrUse1), u2 = valOf(E.dsmrUse2), p1 = valOf(E.dsmrProd1), p2 = valOf(E.dsmrProd2);
   const parts = [];
-  if (u1 && !unavailable(u1) && num(u1.state) !== null) parts.push('Verbruik tarief 1: ' + kwFmt(num(u1.state), 2) + ' kWh');
-  if (p1 && !unavailable(p1) && num(p1.state) !== null) parts.push('Teruggeleverd tarief 1: ' + kwFmt(num(p1.state), 2) + ' kWh');
+  if (u1 !== null && u2 !== null) parts.push('Verbruik totaal: ' + kwFmt(u1 + u2, 2) + ' kWh');
+  if (p1 !== null && p2 !== null) parts.push('Teruggeleverd totaal: ' + kwFmt(p1 + p2, 2) + ' kWh');
   if (parts.length) box.appendChild(el('div', 'note', parts.join(' · ')));
 }
 

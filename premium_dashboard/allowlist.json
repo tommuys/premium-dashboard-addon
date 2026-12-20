@@ -144,6 +144,14 @@
     "sensor.electricity_meter_energieproductie_tarief_1": {
       "actions": [],
       "attributes": []
+    },
+    "sensor.electricity_meter_energieverbruik_tarief_2": {
+      "actions": [],
+      "attributes": []
+    },
+    "sensor.electricity_meter_energieproductie_tarief_2": {
+      "actions": [],
+      "attributes": []
     }
   }
 }
