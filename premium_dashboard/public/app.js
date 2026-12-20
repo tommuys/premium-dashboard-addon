@@ -311,7 +311,7 @@ function renderCars() {
   box.appendChild(head);
   // Volvo EX40
   const v = el('div', 'veh');
-  const pic = el('div', 'pic'); const im = document.createElement('img'); im.src = 'vehicles/volvo_ex40.png'; im.alt = 'Volvo EX40'; im.style.cssText = 'width:100%;height:100%;object-fit:contain'; pic.appendChild(im); v.appendChild(pic);
+  const pic = el('div', 'pic'); const im = document.createElement('img'); im.src = 'vehicles/volvo_ex40.png'; im.alt = 'Volvo EX40'; pic.appendChild(im); v.appendChild(pic);
   const info = el('div', 'info');
   info.appendChild(el('div', 'nm', 'Volvo EX40 Long Range'));
   const pct = volvoOk ? num(b.state) : null;
@@ -330,7 +330,7 @@ function renderCars() {
   box.appendChild(v);
   // BMW iX M70 (nog niet gekoppeld)
   const bmw = el('div', 'veh');
-  const bpic = el('div', 'pic'); const bim = document.createElement('img'); bim.src = 'vehicles/bmw_ix_m70.png'; bim.alt = 'BMW iX M70'; bim.style.cssText = 'width:100%;height:100%;object-fit:contain'; bpic.appendChild(bim); bmw.appendChild(bpic);
+  const bpic = el('div', 'pic'); const bim = document.createElement('img'); bim.src = 'vehicles/bmw_ix_m70.png'; bim.alt = 'BMW iX M70'; bpic.appendChild(bim); bmw.appendChild(bpic);
   const binfo = el('div', 'info');
   binfo.appendChild(el('div', 'nm', 'BMW iX M70'));
   binfo.appendChild(el('div', 'st', 'Batterij – · rijbereik – km'));

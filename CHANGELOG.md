@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.7
+- Verkleinen van voertuigfoto's werkt nu (inline stijl verwijderd).
+
 ## 0.2.6
 - Voertuigfoto's even groot (Volvo en BMW).
 
