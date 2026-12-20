@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.14
+- Deurbel-tegel licht 10 seconden op (amber) bij een nieuwe aanbel; label "Aanbel!".
+- Tegel toont "Live" zodra de deurbel-camera is gekoppeld.
+
+
 ## 0.2.13
 - Schermvullend camerabeeld herstelt zich automatisch; tijdelijke fout wordt niet meer blijvend getoond.
 - Bij een tijdelijke camerafout toont de server het laatst bekende beeld.

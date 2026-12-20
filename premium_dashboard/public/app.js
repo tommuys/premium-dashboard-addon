@@ -248,10 +248,24 @@ function renderClimate(boxId, entityId, title) {
   box.appendChild(ctrl);
 }
 
+// Aanbel-signaal: de tegel licht 10 seconden op als event.deurbel_deurbel net is veranderd.
+let lastBelSeen = null;
+let ringUntil = 0;
 function renderDoor() {
   const box = document.getElementById('door');
+  const belNow = st(E.bel);
+  const belVal = belNow && !unavailable(belNow) ? belNow.state : null;
+  if (belVal !== null && belVal !== lastBelSeen) {
+    if (lastBelSeen !== null) {
+      const t = new Date(belVal).getTime();
+      if (!isNaN(t) && Date.now() - t < 30000) { ringUntil = Date.now() + 10000; setTimeout(schedule, 10100); }
+    }
+    lastBelSeen = belVal;
+  }
+  const ringing = Date.now() < ringUntil;
   box.replaceChildren();
-  box.appendChild(el('span', 'tag warn', 'Niet gekoppeld'));
+  box.classList.toggle('ringing', ringing);
+  box.appendChild(el('span', ringing ? 'tag ring' : (roles.camera_deurbel ? 'tag' : 'tag warn'), ringing ? 'Aanbel!' : (roles.camera_deurbel ? 'Live' : 'Niet gekoppeld')));
   const head = el('div', 'lbl'); head.appendChild(icon('bell')); head.appendChild(document.createTextNode('Videodeurbel'));
   box.appendChild(head);
   const frame = el('div', 'frame');
