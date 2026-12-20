@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.25
+- Herstel: het bestand waste.js ontbrak in de image (Dockerfile), waardoor de add-on bij het starten faalde. Nu meegekopieerd.
+
+
 ## 0.2.24
 - Afvalkalender (ICS-link via de add-on-optie afval_ics_url): restafval, karton, PMD en GFT; vandaag, morgen en overmorgen geaccentueerd.
 - Aftellingen (verjaardagen en gebeurtenissen via de add-on-optie aftellingen) in de koptekst; dagen tot de volgende verjaardag of gebeurtenis.
