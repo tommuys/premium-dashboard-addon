@@ -1,0 +1,59 @@
+# Changelog
+
+## 0.2.11
+- Klimaat: temperatuur in de cirkels iets kleiner; actuele en gewenste temperatuur in betere balans.
+- Voertuigen: "Long Range" verwijderd, nu "Volvo EX40"; voertuigafbeeldingen ongeveer 20% groter.
+- Voertuigen: status "idle" vertaald naar "Niet aan het laden".
+- Voertuigen: melding "2 voertuigen gekoppeld" verwijderd.
+- Weer: weersymbolen en temperaturen iets groter, beter gebruik van de tegelruimte.
+
+
+## 0.2.10
+- Voertuigtegel: BMW iX M70 staat bovenaan, Volvo EX40 eronder.
+- Batterijpercentage groot en gekleurd (groen/oranje/rood); rijbereik zichtbaar.
+- Laadlimiet verwijderd uit de tegel; alleen batterij, bereik, status en laadvermogen (kW tijdens laden).
+- Statussen vertaald naar Nederlands (bijv. "Niet aan het laden", "Klaar").
+- Snelbalk: label Woonkamer past nu volledig.
+- Persoonlijke entiteit-ID's (BMW) worden ingesteld in de add-on-opties in Home Assistant, niet in Git.
+
+
+## 0.2.9
+- BMW iX M70 gekoppeld in de voertuigtegel (batterij, bereik, laadstatus, kabel, laadstroom).
+- Persoonlijke entiteit-ID's (BMW) worden ingesteld in de add-on-opties in Home Assistant, niet in Git.
+
+## 0.2.8
+- Voertuigfoto's vervangen door uitgeknipte foto's op gelijke hoogte (BMW iX M70 en Volvo).
+
+## 0.2.7
+- Verkleinen van voertuigfoto's werkt nu (inline stijl verwijderd).
+
+## 0.2.6
+- Voertuigfoto's even groot (Volvo en BMW).
+
+## 0.2.5
+- Eigen foto van de BMW iX M70 (uitgeknipt) in de voertuigtegel.
+
+## 0.2.4
+- Foto van de Volvo EX40 wordt nu getoond (PNG-bestanden toegestaan in de backend).
+
+## 0.2.3
+- Volvo EX40 gekoppeld in de voertuigtegel: batterij, bereik, laadstatus, laadvermogen, laadlimiet (alleen-lezen sensoren; geen slot).
+- Eigen foto van de EX40 in de voertuigtegel.
+
+## 0.2.2
+- README bijgewerkt: installatie en bijwerken via de repository (oude lokale installatietekst verwijderd).
+- Testrelease voor de nieuwe updateprocedure. Geen wijziging in de werking.
+
+## 0.2.1
+- Klok horizontaal in de zijbalk, navigatie op één regel.
+- Grotere klimaatwaarden en bedieningsknoppen.
+- Energietegel met grotere iconen; geen fictieve waarden.
+- Snelbediening iets groter.
+- Neerslag: kans, of bij ontbreken de hoeveelheid in mm.
+
+## 0.2.0
+- Nieuw hoofdscherm (fase 3): weer-forecast (alleen-lezen), klimaat met bediening, deurbel-tegel, voertuig- en energieplaceholders, agenda-placeholder.
+- Lokaal ingesloten Lucide-iconen; geen CDN.
+
+## 0.1.x
+- Eerste versies: backend met allowlist, Ingress, realtime statussen, bediening van verlichting.

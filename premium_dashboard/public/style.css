@@ -38,21 +38,21 @@ body{font-family:'Segoe UI',Inter,Arial,sans-serif;color:#f4f7ff}
 /* weer */
 .weather .days{display:grid;grid-template-columns:1fr 1fr;gap:18px;flex:1;margin-top:12px}
 .day{display:flex;flex-direction:column;gap:6px;padding-left:4px}
-.day .dn{font-size:19px;color:#c3cde6}
-.dayrow{display:flex;align-items:center;gap:10px}
-.dayrow .ico{width:60px;height:60px;color:#ffd98a;filter:drop-shadow(0 0 16px rgba(255,200,110,.35))}
-.day .t{font-size:44px;font-weight:300;letter-spacing:-1px;line-height:1}
-.day .mm{font-size:17px;color:#e6edfb}
-.day .meta{font-size:15px;color:#b7c2dc;display:flex;gap:8px;white-space:nowrap;margin-top:auto}
+.day .dn{font-size:21px;color:#c3cde6}
+.dayrow{display:flex;align-items:center;gap:8px}
+.dayrow .ico{width:70px;height:70px;color:#ffd98a;filter:drop-shadow(0 0 16px rgba(255,200,110,.35))}
+.day .t{font-size:48px;font-weight:300;letter-spacing:-1px;line-height:1}
+.day .mm{font-size:19px;color:#e6edfb}
+.day .meta{font-size:17px;color:#b7c2dc;display:flex;gap:8px;white-space:nowrap;margin-top:auto}
 .day .meta span{display:inline-flex;align-items:center;gap:5px}
-.day .meta .ico{width:18px;height:18px;color:#8fb4ff}
+.day .meta .ico{width:20px;height:20px;color:#8fb4ff}
 /* klimaat */
 .ring{position:relative;width:160px;height:160px;margin:0 auto}
 .ring svg{width:160px;height:160px;transform:rotate(-90deg)}
 .ring .val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.ring .cur{font-size:62px;font-weight:300;letter-spacing:-2px;line-height:1}
-.ring .cur sup{font-size:32px;vertical-align:top;margin-left:2px}
-.ring .tgt{font-size:19px;color:#e6edfb;margin-top:6px}
+.ring .cur{font-size:50px;font-weight:300;letter-spacing:-1.5px;line-height:1}
+.ring .cur sup{font-size:24px;vertical-align:top;margin-left:2px}
+.ring .tgt{font-size:16px;color:#c3cde6;margin-top:6px}
 .ctrl{display:flex;align-items:center;justify-content:space-between;margin-top:auto;gap:10px}
 .btn{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,rgba(90,130,230,.35),rgba(30,46,96,.7));border:1px solid rgba(150,190,255,.25);color:#fff;cursor:pointer;flex:none}
 .btn .ico{width:30px;height:30px}
@@ -83,8 +83,8 @@ body{font-family:'Segoe UI',Inter,Arial,sans-serif;color:#f4f7ff}
 /* voertuigen */
 .cars .veh{display:flex;gap:12px;align-items:center;flex:1;border-top:1px solid rgba(150,190,255,.1);margin-top:6px;padding-top:8px;padding-bottom:4px;min-height:0}
 .cars .veh:first-of-type{border-top:0;margin-top:8px;padding-top:0}
-.cars .pic{width:124px;height:88px;background:none;border:0;border-radius:16px;flex:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#17233f,#0a1024);border:1px solid rgba(150,190,255,.14);color:#6c7fa8}
-.cars .pic .ico{width:44px;height:44px}
+.cars .pic{width:148px;height:106px;background:none;border:0;border-radius:16px;flex:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#17233f,#0a1024);border:1px solid rgba(150,190,255,.14);color:#6c7fa8}
+.cars .pic .ico{width:52px;height:52px}
 .cars .nm{font-size:19px;font-weight:500}
 .cars .st{font-size:15px;color:#b7c2dc;margin-top:3px;line-height:1.3}
 .bat{height:8px;border-radius:6px;background:rgba(255,255,255,.08);margin-top:10px;overflow:hidden}
@@ -140,4 +140,3 @@ body{font-family:'Segoe UI',Inter,Arial,sans-serif;color:#f4f7ff}
 .cars .pct{font-size:40px}
 .cars .rng{font-size:17px;white-space:nowrap}
 .cars .info{min-width:0}
-.cars .tag{top:auto;bottom:14px;right:18px}

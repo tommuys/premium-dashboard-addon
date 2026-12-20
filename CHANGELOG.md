@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.11
+- Klimaat: temperatuur in de cirkels iets kleiner; actuele en gewenste temperatuur in betere balans.
+- Voertuigen: "Long Range" verwijderd, nu "Volvo EX40"; voertuigafbeeldingen ongeveer 20% groter.
+- Voertuigen: status "idle" vertaald naar "Niet aan het laden".
+- Voertuigen: melding "2 voertuigen gekoppeld" verwijderd.
+- Weer: weersymbolen en temperaturen iets groter, beter gebruik van de tegelruimte.
+
+
 ## 0.2.10
 - Voertuigtegel: BMW iX M70 staat bovenaan, Volvo EX40 eronder.
 - Batterijpercentage groot en gekleurd (groen/oranje/rood); rijbereik zichtbaar.

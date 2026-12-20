@@ -307,7 +307,7 @@ function statusNl(s) {
   const map = {
     charging: 'Laadt', connected: 'Aangesloten', disconnected: 'Niet aangesloten', plugged: 'Aangesloten', unplugged: 'Niet aangesloten', chargingactive: 'Laadt', nocharging: 'Niet aan het laden', notcharging: 'Niet aan het laden',
     complete: 'Opgeladen', chargingended: 'Opgeladen', chargingpaused: 'Laden gepauzeerd', chargingerror: 'Laadfout',
-    initialization: 'Laden voorbereiden', discharging: 'Levert stroom', connected: 'Aangesloten', disconnected: 'Niet aangesloten',
+    initialization: 'Laden voorbereiden', discharging: 'Levert stroom', idle: 'Niet aan het laden',
     on: 'Aan', off: 'Uit', available: 'Klaar', unavailable: 'Niet beschikbaar', unknown: 'Onbekend'
   };
   return map[k] || String(s);
@@ -347,7 +347,6 @@ function renderCars() {
   const vBat = st(E.volvoBat), vRange = st(E.volvoRange), vCh = st(E.volvoCharge), vPow = st(E.volvoPower);
   const vOk = !!(vBat && !unavailable(vBat));
   const n = (bOk ? 1 : 0) + (vOk ? 1 : 0);
-  box.appendChild(el('span', n ? 'tag' : 'tag warn', n ? n + (n === 1 ? ' voertuig gekoppeld' : ' voertuigen gekoppeld') : 'Niet gekoppeld'));
   const head = el('div', 'lbl'); head.appendChild(icon('car')); head.appendChild(document.createTextNode('Voertuigen en laden'));
   box.appendChild(head);
   const bmwPct = bOk ? num(bBat.state) : null;
@@ -358,7 +357,7 @@ function renderCars() {
   const vKm = vRange && !unavailable(vRange) ? num(vRange.state) : null;
   const vStatus = vCh && !unavailable(vCh) ? statusNl(vCh.state) : (vOk ? 'Status onbekend' : 'Niet gekoppeld');
   const vKw = vPow && !unavailable(vPow) && num(vPow.state) !== null ? num(vPow.state) / 1000 : null;
-  box.appendChild(vehicleBlock('Volvo EX40 Long Range', 'vehicles/volvo_ex40.png', vPct, vKm, vStatus, vKw));
+  box.appendChild(vehicleBlock('Volvo EX40', 'vehicles/volvo_ex40.png', vPct, vKm, vStatus, vKw));
   const lp = st(E.laadpaal);
   box.appendChild(el('div', 'row2 dim', 'Laadpaal: ' + (lp && !unavailable(lp) ? statusNl(lp.state) : 'geen gegevens')));
 }
