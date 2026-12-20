@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.29
+- Afvalkalender: de ophaaldag wordt uit de beschrijving van het evenement gelezen, niet uit de herinnering van de dag ervoor. Restafval, karton en PMD op de juiste dag; GFT op de juiste dag.
+
+
 ## 0.2.28
 - Herstel afvalkalender: de datumberekening gebruikt geen tijdzone-naam meer (gaf een RangeError in de add-on).
 

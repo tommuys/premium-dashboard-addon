@@ -26,10 +26,13 @@ const CAT_KEY = { hv: 'rest', rest: 'rest', pk: 'karton', papier: 'karton', pmd:
 function parseEvents(text) {
   const out = [];
   let cur = null;
+  let inAlarm = false;   // DESCRIPTION binnen VALARM (herinnering) is niet de beschrijving van het evenement
   for (const line of unfold(text)) {
-    if (line === 'BEGIN:VEVENT') { cur = {}; continue; }
-    if (line === 'END:VEVENT') { if (cur && cur.start) out.push(finish(cur)); cur = null; continue; }
+    if (line === 'BEGIN:VEVENT') { cur = {}; inAlarm = false; continue; }
+    if (line === 'END:VEVENT') { if (cur && cur.start) out.push(finish(cur)); cur = null; inAlarm = false; continue; }
     if (!cur) continue;
+    if (line === 'BEGIN:VALARM') { inAlarm = true; continue; }
+    if (line === 'END:VALARM') { inAlarm = false; continue; }
     const idx = line.indexOf(':');
     if (idx < 0) continue;
     const head = line.slice(0, idx);
@@ -40,7 +43,7 @@ function parseEvents(text) {
       if (m) cur.start = { y: +m[1], m: +m[2], d: +m[3] };
     } else if (name === 'SUMMARY') {
       cur.summary = unescapeIcs(val).trim().slice(0, 120);
-    } else if (name === 'DESCRIPTION') {
+    } else if (name === 'DESCRIPTION' && !inAlarm) {
       cur.description = unescapeIcs(val);
     } else if (name === 'CATEGORIES') {
       cur.categories = unescapeIcs(val).split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
