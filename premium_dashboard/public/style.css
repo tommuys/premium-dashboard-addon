@@ -1951,3 +1951,8 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .top3 .ring svg{width:128px;height:128px}
 .top3 .ring .cur{font-size:34px}
 .top3 .ctrlrow .btn{height:56px}
+
+/* Overzicht (0.2.103): werkelijke werking van de airco onder de temperatuur (verwarmen, koelen, standby) */
+.top3 .cc-act{font-size:14px;margin-top:3px;color:#9fb0cf}
+.top3 .cc-act.heat{color:#f0a862}
+.top3 .cc-act.cool{color:#7fb6f0}

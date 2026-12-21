@@ -277,6 +277,9 @@ function renderClimateTile(boxId, entityId, title) {
   val.appendChild(c);
   const tline = 'doel ' + (tgt !== null ? fmt1(tgt) + '°' : '–');
   val.appendChild(el('div', 'tgt', tline));
+  // Wat het toestel werkelijk doet (hvac_action), niet alleen de ingestelde modus.
+  const actLab = mode === 'off' ? 'Uit' : (action && ACTION_NL[action]) ? ACTION_NL[action] : '';
+  if (actLab) val.appendChild(el('div', 'cc-act ' + (action === 'heating' ? 'heat' : action === 'cooling' ? 'cool' : 'idle'), '● ' + actLab));
   ring.appendChild(val);
   box.appendChild(ring);
   const ctrl = el('div', 'ctrl');

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.103
+- Overzicht: onder de temperatuur van elke airco staat nu of het toestel verwarmt, koelt of in standby is ("Verwarmt", "Koelt", "Standby", "Uit"). Dat is de werkelijke werking, los van de gekozen modus. Zonder die gegevens van Home Assistant wordt niets getoond.
+- Verificatie: syntaxiscontrole. Nog niet gecontroleerd op het echte scherm.
+
+
 ## 0.2.102
 - Overzicht: de tegels weer en klimaat zijn 30 px hoger, zodat de airco-ring en de knoppen groter kunnen. De tegels videodeurbel en voertuigen en laden zijn 30 px lager.
 - Verificatie: syntaxiscontrole. Nog niet gecontroleerd op het echte scherm.
