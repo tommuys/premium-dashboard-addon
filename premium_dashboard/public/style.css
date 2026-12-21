@@ -1032,3 +1032,9 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .cc-scope.centraal{color:#8fb4ff;border-color:rgba(143,180,255,.45)}
 .cc-title{font-size:28px;font-weight:500}
 .cc-sub{font-size:17px;color:#b9c6e0;line-height:1.35}
+/* Hotfix 0.2.48: iconen in keuzeknoppen begrensd; lampregels in Ruimte-indeling leesbaar */
+.set-card .cl-segb .ico,.set-card .cl-modeb .ico{width:22px;height:22px;flex:none;display:inline-flex}
+.set-card .cl-segb .ico svg{width:22px;height:22px}
+.set-item .lp-chip{height:44px;padding:0 14px;min-width:116px;white-space:nowrap;font-size:16px;color:#c3cde6;background:rgba(255,255,255,.06);border:1px solid rgba(150,190,255,.25);border-radius:999px;cursor:pointer}
+.set-item .set-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:150px}
+.set-item .set-input{min-width:200px}

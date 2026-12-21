@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.48
+- Hotfix: iconen in de keuzeknoppen (Iconen kamers, Verlichting) hadden een onbegrensde maat; nu 22 pixels.
+- Hotfix: lampregels in Ruimte-indeling: naam, knop Verbergen en kamerkeuze staan op één regel en worden niet meer afgebroken.
+
+
 ## 0.2.47
 - Overzicht: de knop "Volledige agenda" opent nu de gezinsagenda.
 - Verlichting: lampen kun je op dit dashboard verbergen en weer tonen (Instellingen, Verlichting, Ruimte-indeling). Een lamp wordt niet uit Home Assistant verwijderd.
