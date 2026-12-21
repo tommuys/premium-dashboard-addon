@@ -75,7 +75,7 @@ try {
     }
   }
 } catch { /* geen opties */ }
-const MEDIA_ATTRS = ['volume_level', 'is_volume_muted', 'media_title', 'media_artist', 'media_album_name', 'media_duration', 'media_position', 'source', 'source_list', 'group_members', 'shuffle', 'repeat', 'friendly_name'];
+const MEDIA_ATTRS = ['volume_level', 'is_volume_muted', 'media_title', 'media_artist', 'media_content_type', 'media_album_name', 'media_duration', 'media_position', 'source', 'source_list', 'group_members', 'shuffle', 'repeat', 'friendly_name'];
 // Mediaspelers (Sonos-kamers) uit de add-on-opties: "media_player.x=Badkamer;media_player.y=Gang". Bediening: afspelen, volume, groeperen.
 const SPEAKERS = [];
 try {

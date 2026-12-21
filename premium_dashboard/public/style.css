@@ -1868,3 +1868,18 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 /* Opslaan opvallend, annuleren rustig */
 .cal-form .cal-save{min-width:260px;min-height:66px;font-size:21px;font-weight:600;color:#06210f;border:none;background:linear-gradient(180deg,#a6f2c4,#4fbf8f);box-shadow:0 10px 26px rgba(79,191,143,.38);cursor:pointer}
 .cal-form .cal-cancel{min-width:220px;min-height:66px;font-size:19px}
+
+/* Overzicht (0.2.97): weer-iconen, grotere weerinfo, status videodeurbel, waarschuwing batterij, contrast agenda, afval, aftellingen */
+.dayrow .ico.wx-sun,.day .meta .ico.wx-sun{color:#ffd54a;filter:drop-shadow(0 0 10px rgba(255,213,74,.35))}
+.dayrow .ico.wx-rain,.day .meta .ico.wx-rain{color:#5fb3ff}
+.day .meta{font-size:21px}
+.day .meta .ico{width:26px;height:26px}
+.door-status{font-size:15px;color:#b9c6e0;white-space:nowrap}
+.door-status.ok{color:#9ff0c0}
+.door-status.off{color:#ffb4b4}
+.veh-low{margin-top:6px;align-self:flex-start;font-size:15px;color:#ffd7a8;padding:4px 10px;border-radius:999px;background:rgba(255,160,90,.14);border:1px solid rgba(255,160,90,.5)}
+.abtn{background:linear-gradient(90deg,rgba(91,140,255,.5),rgba(120,160,255,.4));border:1px solid rgba(170,200,255,.6);color:#fff;font-weight:500}
+.wdots .wdot{width:12px;height:12px}
+.wdots{gap:4px}
+.cdchip.clickable{cursor:pointer}
+.cdchip.clickable:hover{border-color:rgba(127,224,160,.45)}

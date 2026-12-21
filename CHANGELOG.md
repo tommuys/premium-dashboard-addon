@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.97
+- Overzicht: regeniconen zijn blauw en zoniconen geel. Neerslag en wind zijn iets groter.
+- Overzicht: de temperatuurcirkel van klimaat krijgt een subtiele kleur per modus: oranje bij verwarmen, blauw bij koelen en grijs bij uit.
+- Overzicht: de videodeurbel toont de status "Actueel" met het tijdstip van de laatste geslaagde beeldverversing, of "Offline".
+- Overzicht: bij een voertuigbatterij onder 20% verschijnt de waarschuwing "Batterij bijna leeg".
+- Overzicht: de grasrobot toont "In laadstation" in plaats van "Gedockt".
+- Overzicht: de Sonos-tegel toont de actieve ruimte en, indien beschikbaar, artiest en nummer. Tv-, video-, web- en andere niet-muziekbronnen worden niet getoond.
+- Overzicht: aftelkalenders openen de agenda op de bijbehorende datum.
+- Overzicht: de knop "Volledige agenda" heeft meer contrast en de afvalbolletjes zijn groter.
+- Verificatie: automatische tests en de Sonos-metadatafilter. Nog niet gecontroleerd op het echte scherm en op de echte speakers.
+
+
 ## 0.2.96
 - Gezinsagenda: dag- en weekweergave tonen 07:00 tot 22:00 op het scherm. Er wordt niet meer automatisch naar het huidige uur gescrold. Afspraken buiten die uren staan in de lijst "Hele dag".
 - Gezinsagenda: de actuele tijd is een subtiele lijn. Dagnamen zijn leesbaarder.

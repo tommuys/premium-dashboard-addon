@@ -5,7 +5,7 @@
 const NL = {
   on: 'Aan', off: 'Uit', unavailable: 'Niet beschikbaar', unknown: 'Onbekend',
   playing: 'Speelt', paused: 'Gepauzeerd', idle: 'Inactief', standby: 'Stand-by',
-  docked: 'Gedockt', mowing: 'Maait', returning: 'Keert terug', error: 'Storing',
+  docked: 'In laadstation', mowing: 'Maait', returning: 'Keert terug', error: 'Storing',
   Available: 'Beschikbaar', Charging: 'Laadt', Preparing: 'Bereidt voor', Finishing: 'Afronden', Faulted: 'Storing',
   heat: 'Verwarmen', cool: 'Koelen', auto: 'Automatisch', heat_cool: 'Automatisch', dry: 'Ontvochtigen', fan_only: 'Ventilator',
   heating: 'Verwarmt', cooling: 'Koelt', idle_action: 'Inactief',
@@ -207,6 +207,7 @@ function render() {
     : connected === null ? 'Verbinden…' : '';
 }
 
+function wxIcon(name) { const i = icon(name); i.classList.add(/sun/.test(name) ? 'wx-sun' : /rain|lightning|snow/.test(name) ? 'wx-rain' : 'wx-cloud'); return i; }
 function renderWeather() {
   const box = document.getElementById('weather');
   box.replaceChildren();
@@ -221,12 +222,12 @@ function renderWeather() {
     const d = el('div', 'day');
     d.appendChild(el('div', 'dn', labels[i]));
     const row = el('div', 'dayrow');
-    row.appendChild(icon(f ? (WEATHER_ICON[f.condition] || 'cloud') : 'cloud'));
+    row.appendChild(wxIcon(f ? (WEATHER_ICON[f.condition] || 'cloud') : 'cloud'));
     row.appendChild(el('div', 't', f && f.temperature !== null ? fmt0(f.temperature) + '°' : '–°'));
     d.appendChild(row);
     d.appendChild(el('div', 'mm', f && f.templow !== null ? 'min ' + fmt0(f.templow) + '° · max ' + fmt0(f.temperature) + '°' : 'min – · max –'));
     const meta = el('div', 'meta');
-    const p = el('span'); p.appendChild(icon('cloud-rain')); p.appendChild(document.createTextNode(f && f.precipitation_probability !== null ? fmt0(f.precipitation_probability) + ' %' : '– %'));
+    const p = el('span'); p.appendChild(wxIcon('cloud-rain')); p.appendChild(document.createTextNode(f && f.precipitation_probability !== null ? fmt0(f.precipitation_probability) + ' %' : '– %'));
     const precip = f && f.precipitation_probability !== null ? fmt0(f.precipitation_probability) + ' %' : (f && f.precipitation !== null ? fmt1(f.precipitation) + ' mm' : '– %');
     p.lastChild.textContent = precip;
     const wd = el('span'); wd.appendChild(icon('wind')); wd.appendChild(document.createTextNode(f && f.wind_speed !== null ? fmt0(f.wind_speed) + ' km/u' : '– km/u'));
@@ -251,7 +252,7 @@ function renderClimateTile(boxId, entityId, title) {
   const cur = num(a.current_temperature), tgt = num(a.temperature);
   const mode = s.state;
   const action = a.hvac_action || '';
-  const color = action === 'heating' ? '#ffb86b' : action === 'cooling' ? '#7fb6ff' : '#50607f';
+  const color = mode === 'off' ? '#5d6b86' : (action === 'heating' || (!action && mode === 'heat')) ? '#e89a4c' : (action === 'cooling' || (!action && mode === 'cool')) ? '#6fa6e6' : '#5d6b86';
   const frac = cur !== null ? Math.max(0, Math.min(1, (cur - 5) / 25)) : 0;
   const C = 2 * Math.PI * 74;
   const ring = el('div', 'ring');
@@ -297,6 +298,14 @@ function renderClimateTile(boxId, entityId, title) {
 let lastBelSeen = null;
 let ringUntil = 0;
 let saverAfterRing = false;
+let doorOkAt = 0;
+function setDoorStatus(node, ok) {
+  node.replaceChildren();
+  const t = doorOkAt ? new Date(doorOkAt).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+  if (ok === true) { node.className = 'door-status ok'; node.appendChild(document.createTextNode('● Actueel · ' + t)); }
+  else if (ok === false) { node.className = 'door-status off'; node.appendChild(document.createTextNode('● Offline' + (t ? ' · laatst ' + t : ''))); }
+  else { node.className = 'door-status'; node.appendChild(document.createTextNode('Laden…')); }
+}
 function renderDoor() {
   const box = document.getElementById('door');
   const belNow = st(E.bel);
@@ -323,8 +332,8 @@ function renderDoor() {
   frame.appendChild(ph);
   if (roles.camera_deurbel) {
     const im = document.createElement('img'); im.className = 'cam'; im.alt = 'Videodeurbel';
-    im.onload = () => { im.hidden = false; ph.hidden = true; };
-    im.onerror = () => { im.hidden = true; ph.hidden = false; ph.textContent = 'Beeld tijdelijk niet beschikbaar'; };
+    im.onload = () => { im.hidden = false; ph.hidden = true; doorOkAt = Date.now(); setDoorStatus(right, true); };
+    im.onerror = () => { im.hidden = true; ph.hidden = false; ph.textContent = 'Beeld tijdelijk niet beschikbaar'; setDoorStatus(right, false); };
     im.src = camUrl('deurbel');
     frame.appendChild(im);
     camImgs.set('deurbel', im);
@@ -338,7 +347,8 @@ function renderDoor() {
   const foot = el('div', 'foot');
   const left = el('span'); left.appendChild(document.createTextNode('Laatst aangebeld: '));
   left.appendChild(el('b', null, bel && !unavailable(bel) ? formatTime(bel.state) : 'geen gegevens'));
-  const right = el('span');
+  const right = el('span', 'door-status');
+  setDoorStatus(right, doorOkAt ? true : null);
   foot.appendChild(left); foot.appendChild(right);
   box.appendChild(foot);
 }
@@ -351,6 +361,7 @@ function formatTime(v) {
 function kwFmt(x, digits) {
   return x.toLocaleString('nl-BE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
+// Uitbreidingspunt: zonnepanelen en thuisbatterij komen in deze balk zodra de entiteiten gekoppeld zijn.
 function renderEnergy() {
   const box = document.getElementById('energy');
   if (!box) return;
@@ -422,6 +433,7 @@ function vehicleBlock(name, img, pct, range, statusText, powerKw) {
   info.appendChild(row);
   const bat = el('div', 'bat ' + batClass(pct)); const fill = document.createElement('i');
   fill.style.width = (pct !== null ? Math.max(0, Math.min(100, pct)) : 0) + '%'; bat.appendChild(fill); info.appendChild(bat);
+  if (pct !== null && pct < 20) info.appendChild(el('div', 'veh-low', 'Batterij bijna leeg'));
   let line = statusText || 'Geen gegevens';
   if (powerKw !== null && powerKw > 0) line += ' · ' + fmtKw(powerKw) + ' kW';
   info.appendChild(el('div', 'row2', line));
@@ -541,7 +553,30 @@ function renderAgenda() {
   box.appendChild(b);
 }
 
+// Overzicht: de speaker die nu speelt, met ruimte en muziekmetadata. Geen tv-, video-, web- of andere bronnen.
+const MU_TYPE_OK = /music|track|album|artist|playlist|radio|song/i;
+const MU_SRC_BAD = /tv|youtube|netflix|hdmi|line|aux|bluetooth|web|browser|video|disney|prime|input/i;
+function muSafe(a) {
+  if (!a.media_title || !a.media_artist) return false;
+  const type = String(a.media_content_type || '');
+  if (type && !MU_TYPE_OK.test(type)) return false;
+  if (!type && MU_SRC_BAD.test(String(a.source || ''))) return false;
+  if (/https?:|www\./i.test(String(a.media_title) + String(a.media_artist))) return false;
+  return true;
+}
+function overviewMusic() {
+  for (const s of speakerList()) {
+    const st1 = st(s.id);
+    if (!st1 || st1.state !== 'playing') continue;
+    const a = st1.attrs || {};
+    return { room: s.room || roomName(s.id), sub: muSafe(a) ? a.media_artist + ' – ' + a.media_title : 'Speelt' };
+  }
+  const spot = st(E.spotify);
+  if (spot && spot.state === 'playing') return { room: 'Spotify', sub: 'Speelt' };
+  return null;
+}
 function renderQuick() {
+
   const box = document.getElementById('quick');
   box.replaceChildren();
   for (const l of quickPicks()) {
@@ -559,9 +594,8 @@ function renderQuick() {
       na ? 'Niet beschikbaar' : (on ? 'Aan' + (pct ? ' · ' + pct : '') : 'Uit'),
       na ? null : () => send({ type: 'call_service', entity_id: l.id, service: 'light.toggle' })));
   }
-  const sn = st(E.sonos), sp = st(E.spotify);
-  const playing = (sn && sn.state === 'playing') || (sp && sp.state === 'playing');
-  box.appendChild(tile(playing ? 'qb play' : 'qb off', 'speaker', 'Sonos', playing ? 'Speelt' : 'Stil', null));
+  const mu = overviewMusic();
+  box.appendChild(tile(mu ? 'qb play' : 'qb off', 'speaker', mu ? mu.room : 'Sonos', mu ? mu.sub : 'Stil', null));
 }
 // Grasrobot: eigen tegel met batterij, status en bediening (alleen toegestane acties via de backend).
 // Afvalkalender: eerstvolgende ophaaldag per afvalsoort; morgen en overmorgen worden geaccentueerd.
@@ -609,6 +643,8 @@ function iconFor(c) {
   if (c.kind === 'verjaardag') return 'cake';
   return /reis|vlieg|vakantie|trip|lanzarote/i.test(c.title) ? 'plane' : 'calendar-days';
 }
+// Opent de agenda in de dagweergave op de datum van de aftelling of verjaardag.
+function openCountdownDay(d) { showPage('calendar'); calView = 'day'; calAnchor = new Date(d.getFullYear(), d.getMonth(), d.getDate()); calDetail = null; calNew = null; calRequest(); renderCalendar(); }
 function renderCountdowns() {
   const box = document.getElementById('countdowns');
   if (!box) return;
@@ -626,7 +662,7 @@ function renderCountdowns() {
     }
     if (c.kind !== 'verjaardag' && target < t0) continue;   // afgelopen gebeurtenis weglaten
     const days = Math.round((target - t0) / 86400000);
-    items.push({ title: c.kind === 'verjaardag' ? String(c.title).split(' ')[0] : c.title, days, kind: c.kind, icon: iconFor(c) });
+    items.push({ title: c.kind === 'verjaardag' ? String(c.title).split(' ')[0] : c.title, days, kind: c.kind, icon: iconFor(c), date: target });
   }
   items.sort((a, b) => a.days - b.days);
   for (const it of items.slice(0, 4)) {
@@ -635,6 +671,8 @@ function renderCountdowns() {
     const num = el('div', 'cdnum', it.days === 0 ? 'Vandaag' : String(it.days));
     if (it.days !== 0) num.appendChild(el('small', null, 'dagen'));
     chip.appendChild(num);
+    chip.classList.add('clickable');
+    chip.addEventListener('click', () => openCountdownDay(it.date));
     box.appendChild(chip);
   }
 }
