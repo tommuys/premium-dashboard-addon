@@ -191,7 +191,7 @@ function render() {
   wNow.appendChild(wt);
   // Begroeting
   document.getElementById('greet').textContent = greetingFor(now) + '!';
-  document.getElementById('subline').textContent = sublineFor(now, w && w.state);
+  document.getElementById('subline').textContent = boodschapFor(now, w && w.state);
   renderWeather();
   renderClimateTile('clim-beneden', E.climBeneden, 'Beneden');
   renderClimateTile('clim-boven', E.climBoven, 'Boven');
@@ -3566,4 +3566,51 @@ function renderShop() {
   foot.appendChild(clrDone); foot.appendChild(clrAll);
   card.appendChild(foot);
   box.appendChild(card);
+}
+
+// Persoonlijke begroeting: prioriteit verjaardag > feestdag > afval > aftelling; daarna wisselende berichten; anders het standaardadvies.
+const BOODSCHAP_NL = { rainy: 'regenachtig', pouring: 'regenachtig', sunny: 'zonnig', clear: 'helder', 'clear-night': 'helder', cloudy: 'bewolkt', partlycloudy: 'wisselend bewolkt', snowy: 'sneeuwachtig', 'snowy-rainy': 'nat en sneeuwachtig', windy: 'winderig', fog: 'mistig' };
+function boodschapFor(d, cond) {
+  const key = calDayKey(d);
+  const tomKey = calDayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1));
+  const cds = allCountdowns().map((c) => ({ c, p: String(c.date).split('-').map(Number) })).filter((x) => x.p[1] && x.p[2]);
+  // 1. Verjaardag van vandaag
+  for (const { c, p } of cds) {
+    if (c.kind === 'verjaardag' && p[1] === d.getMonth() + 1 && p[2] === d.getDate()) {
+      const name = String(c.title).split(' ')[0];
+      return 'Gefeliciteerd' + (name ? ', ' + name : '') + '!';
+    }
+  }
+  // 2. Feestdag
+  const hol = holidayName(d);
+  if (hol) return 'Fijne ' + hol.toLowerCase() + '!';
+  // 3. Afval vandaag of morgen
+  const typesOn = (k) => [...new Set(((waste && waste.events) || []).filter((e) => e.date === k).map((e) => WASTE_LABEL[e.type] || e.type))];
+  const wToday = typesOn(key), wTom = typesOn(tomKey);
+  if (wToday.length) return 'Vandaag wordt opgehaald: ' + wToday.join(' en ').toLowerCase() + '.';
+  if (wTom.length) return 'Vergeet morgen het ' + wTom.join(' en ').toLowerCase() + ' niet.';
+  // 4. Aftelling vandaag, morgen of binnen een week
+  for (const { c, p } of cds) {
+    if (c.kind === 'verjaardag') continue;
+    const target = new Date(p[0], p[1] - 1, p[2]);
+    const days = Math.round((target - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+    if (days === 0) return 'Vandaag: ' + c.title + '!';
+    if (days === 1) return 'Morgen: ' + c.title + '!';
+  }
+  // 5. Wisselende berichten (ververst elke 10 minuten)
+  const others = [];
+  for (const { c, p } of cds) {
+    if (c.kind === 'verjaardag') continue;
+    const target = new Date(p[0], p[1] - 1, p[2]);
+    const days = Math.round((target - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+    if (days > 1 && days <= 7) others.push('Nog ' + days + ' dagen tot ' + c.title + '!');
+  }
+  const vBat = st(E.volvoBat), vCh = st(E.volvoCharge);
+  const vPct = vBat && !unavailable(vBat) ? num(vBat.state) : null;
+  if (vPct !== null && vPct >= 80 && vCh && /charg/i.test(String(vCh.state)) && !/nocharg|notcharg/i.test(String(vCh.state))) others.push('De Volvo is bijna opgeladen.');
+  const tomF = Array.isArray(forecast) ? forecast[1] : null;
+  if (tomF && tomF.condition && BOODSCHAP_NL[tomF.condition]) others.push('Morgen wordt het ' + BOODSCHAP_NL[tomF.condition] + (tomF.temperature !== null ? ', tot ' + fmt0(tomF.temperature) + '°.' : '.'));
+  if (others.length) return others[Math.floor(Date.now() / 600000) % others.length];
+  // 6. Standaardadvies (incl. avond- en nachtregels)
+  return sublineFor(d, cond);
 }
