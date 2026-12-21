@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.64
+- Klimaat: de gewenste temperatuur stel je in door over de ring te slepen. De opdracht wordt verstuurd bij loslaten.
+- Klimaat: de kracht (Auto, Stil, 1–5) per airco staat zichtbaar onder de modusknoppen.
+- Klimaat: bij een modus zonder temperatuurinstelling (bijvoorbeeld ventileren) verschijnt een streepje. Kies Verwarmen of Koelen om de temperatuur in te stellen.
+- Verificatie: getest met synthetische data en de automatische tests. Nog niet gecontroleerd op de echte airco's.
+
+
 ## 0.2.63
 - Energiestromen: vermogens-sensoren tonen nu de juiste waarde. De eenheid (kW of W) wordt meegestuurd, zodat netafname, laadpaal en airco's niet meer op 0,00 kW blijven staan.
 - Energie: periodetotalen (Week, Maand, Jaar) komen uit de langetermijnstatistieken van Home Assistant (alleen lezen). Tegels en grafieken gebruiken dezelfde bron. Zonder statistieken valt de app terug op de historiek.

@@ -1267,6 +1267,34 @@ function climateUnitCard(u) {
   arc.setAttribute('stroke-dasharray', (2 * Math.PI * 104).toFixed(1)); arc.setAttribute('stroke-dashoffset', (2 * Math.PI * 104 * (1 - frac)).toFixed(1));
   arc.setAttribute('transform', 'rotate(-90 120 120)'); svg.appendChild(arc);
   dial.appendChild(svg);
+  // Wieltje: slepen over de ring stelt de gewenste temperatuur in; pas bij loslaten wordt het verstuurd.
+  if (on && tgt !== null) {
+    const step = Number(a.target_temp_step) || 0.5;
+    const lo = Math.max(10, Number(a.min_temp) || 10), hi = Math.min(30, Number(a.max_temp) || 30);
+    const valueAt = (ev) => {
+      const r = svg.getBoundingClientRect();
+      let ang = Math.atan2(ev.clientY - (r.top + r.height / 2), ev.clientX - (r.left + r.width / 2)) * 180 / Math.PI + 90;
+      if (ang < 0) ang += 360;
+      let v = 10 + (ang / 360) * 20;
+      v = Math.round(v / step) * step;
+      return Math.min(hi, Math.max(lo, v));
+    };
+    let drag = null;
+    svg.style.touchAction = 'none'; svg.style.cursor = 'pointer';
+    svg.addEventListener('pointerdown', (ev) => { drag = { v: tgt }; svg.setPointerCapture(ev.pointerId); });
+    svg.addEventListener('pointermove', (ev) => {
+      if (!drag) return;
+      const v = valueAt(ev);
+      if (v !== drag.v) { drag.v = v; const tvEl = card.querySelector('.cl-tval'); if (tvEl) tvEl.textContent = v.toFixed(1).replace('.', ',') + '°'; }
+    });
+    const endDrag = () => {
+      if (!drag) return;
+      const v = drag.v; const changed = v !== tgt; drag = null;
+      if (changed) send({ type: 'call_service', entity_id: u.climate, service: 'climate.set_temperature', data: { temperature: v } });
+    };
+    svg.addEventListener('pointerup', endDrag);
+    svg.addEventListener('pointercancel', () => { drag = null; });
+  }
   const center = el('div', 'cl-center');
   const curRow = el('div', 'cl-cur'); curRow.appendChild(document.createTextNode(cur !== null ? cur.toFixed(1).replace('.', ',') : '–'));
   if (cur !== null) curRow.appendChild(el('span', 'cl-cur-u', ' °C'));
@@ -1298,11 +1326,13 @@ function climateUnitCard(u) {
     row5.appendChild(b);
   }
   left.appendChild(row5);
+  // Kracht per toestel (ventilatorstand), zichtbaar onder de modi.
+  const fansK = Array.isArray(a.fan_modes) ? a.fan_modes : [];
+  if (fansK.length) left.appendChild(segmented(fansK.map((f) => [f, FAN_NL[f] || FAN_NL[String(f).toLowerCase()] || capFirst(String(f))]), a.fan_mode, (f) => send({ type: 'call_service', entity_id: u.climate, service: 'climate.set_fan_mode', data: { fan_mode: f } }), 'Kracht'));
   // Geavanceerd: ventilator, luchtstroom en streamer, standaard ingeklapt.
   const adv = el('details', 'cl-adv'); adv.appendChild(el('summary', 'cl-advs', 'Geavanceerde instellingen'));
   left.appendChild(adv);
   const fans = Array.isArray(a.fan_modes) ? a.fan_modes : [];
-  if (fans.length) adv.appendChild(segmented(fans.map((f) => [f, FAN_NL[f] || capFirst(f)]), a.fan_mode, (f) => send({ type: 'call_service', entity_id: u.climate, service: 'climate.set_fan_mode', data: { fan_mode: f } }), 'Ventilator'));
   const swings = Array.isArray(a.swing_modes) ? a.swing_modes : [];
   if (swings.length) adv.appendChild(segmented(swings.map((f) => [f, SWING_NL[f] || capFirst(f)]), a.swing_mode, (f) => send({ type: 'call_service', entity_id: u.climate, service: 'climate.set_swing_mode', data: { swing_mode: f } }), 'Luchtstroom'));
   const str = st(u.streamer);
