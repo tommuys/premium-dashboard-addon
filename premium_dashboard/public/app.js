@@ -1355,7 +1355,7 @@ function climateUnitCard(u) {
   const binPts = ptsOf(histSeries(u.binnen));
   const liveT = s && s.last_updated ? Date.parse(s.last_updated) : NaN;
   if (cur !== null && !isNaN(liveT) && (!binPts.length || liveT > binPts[binPts.length - 1][0])) binPts.push([liveT, cur]);
-  right.appendChild(lineChart([{ pts: binPts, cls: 'gold', name: 'Binnen' }, { pts: ptsOf(histSeries(u.buiten)), cls: 'blue', name: 'Buiten' }], climateRange, { step: true, endLabel: true, h: 292, target: tgt, unit: '°', range: climateSharedRange() }));
+  right.appendChild(lineChart([{ pts: binPts, cls: 'gold', name: 'Binnen' }, { pts: ptsOf(histSeries(u.buiten)), cls: 'blue', name: 'Buiten' }], climateRange, { step: false, endLabel: true, h: 250, target: tgt, unit: '°', range: climateSharedRange() }));
   const legend = el('div', 'cl-legend');
   legend.appendChild(el('span', 'cl-lg gold', 'Binnen')); legend.appendChild(el('span', 'cl-lg blue', 'Buiten')); legend.appendChild(el('span', 'cl-lg target', 'Gewenste temperatuur'));
   right.appendChild(legend);

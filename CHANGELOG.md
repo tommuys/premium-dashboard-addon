@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.65
+- Klimaat: de pagina is rustiger en scrolt. Beneden en Boven staan onder elkaar, met bediening links en grafiek rechts.
+- Klimaat: de temperatuurgrafiek is vloeiend in plaats van trapvormig.
+- Klimaat: de cijfers (temperatuur, gewenste temperatuur, buiten, luchtvochtigheid, energie en vermogen) zijn groter en staan in gelijke vakjes.
+- Klimaat: modi en kracht zijn hoger en makkelijker aan te tippen.
+- Verificatie: getest met synthetische data en de automatische tests. Nog niet gecontroleerd op het echte scherm.
+
+
 ## 0.2.64
 - Klimaat: de gewenste temperatuur stel je in door over de ring te slepen. De opdracht wordt verstuurd bij loslaten.
 - Klimaat: de kracht (Auto, Stil, 1–5) per airco staat zichtbaar onder de modusknoppen.

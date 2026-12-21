@@ -1424,3 +1424,37 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .energypage .en-node .en-v.sm{font-size:27px}
 .energypage .en-node .en-s{font-size:18px}
 .energypage .en-node .en-s2{font-size:16px}
+
+/* 0.2.65: klimaatpagina rustig en scrollbaar; vloeiende grafiek; cijfers in verhouding tot hun vakje */
+.main.climate-on .climatepage{overflow-y:auto;overflow-x:hidden;justify-content:flex-start;gap:22px;padding-right:10px;scrollbar-width:thin;scrollbar-color:rgba(150,190,255,.35) transparent}
+.main.climate-on .cl-top{flex:none}
+.main.climate-on .cl-unit{flex:none;height:auto;min-height:0;display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:34px;padding:28px 32px;border-radius:28px}
+.main.climate-on .cl-left{gap:18px;min-width:0}
+.main.climate-on .cl-right{gap:14px;min-width:0}
+.main.climate-on .cl-head{gap:14px;align-items:center}
+.main.climate-on .cl-name{font-size:30px}
+.main.climate-on .cl-chip{font-size:16px;padding:6px 16px}
+.main.climate-on .cl-dial{width:260px;height:260px;margin:4px auto 0}
+.main.climate-on .cl-ring{width:260px;height:260px}
+.main.climate-on .cl-ring-trk,.main.climate-on .cl-ring-arc{stroke-width:12}
+.main.climate-on .cl-cur{font-size:64px;font-weight:300}
+.main.climate-on .cl-cur-u{font-size:30px}
+.main.climate-on .cl-target{gap:16px;align-items:center}
+.main.climate-on .cl-step{width:68px;height:68px;font-size:34px}
+.main.climate-on .cl-tv{min-width:0}
+.main.climate-on .cl-tlab{font-size:16px}
+.main.climate-on .cl-tval{font-size:44px;font-weight:400}
+.main.climate-on .cl-modes5{gap:12px}
+.main.climate-on .cl-m5{height:78px;font-size:18px;gap:6px;border-radius:20px}
+.main.climate-on .cl-m5 .ico svg{width:28px;height:28px}
+.main.climate-on .cl-seg{gap:10px}
+.main.climate-on .cl-segb{height:58px;font-size:19px;padding:0 18px}
+.main.climate-on .cl-rhead{margin-bottom:4px}
+.main.climate-on .cl-rtitle{font-size:24px}
+.main.climate-on .cl-svg{height:auto;flex:none;min-height:0}
+.main.climate-on .cl-line{stroke-width:2.6}
+.main.climate-on .cl-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:6px}
+.main.climate-on .cl-stat{padding:14px 16px;border-radius:18px;min-width:0}
+.main.climate-on .cl-stat .cl-slab{font-size:15px}
+.main.climate-on .cl-stat .cl-sval{font-size:30px;white-space:nowrap}
+.main.climate-on .cl-stat .cl-su{font-size:17px}
