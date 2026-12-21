@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.83
+- Muziek: een artiest speelt af in radiomodus. Music Assistant start dan sneller, in plaats van eerst de volledige lijst van de artiest te laden.
+- Verificatie: getest in Home Assistant en met de automatische tests. Nog niet gecontroleerd op het echte afspelen vanuit het dashboard.
+
+
 ## 0.2.82
 - Muziek: zoeken op artiest, nummer of album. Nummers en albums spelen af in de gekozen ruimte.
 - Verificatie: zoeken in Home Assistant is getest. Het zoeken en afspelen van nummers vanuit het dashboard is nog niet gecontroleerd op het echte scherm.
