@@ -256,6 +256,7 @@ function renderClimateTile(boxId, entityId, title) {
   const color = mode === 'off' ? '#5d6b86' : (action === 'heating' || (!action && mode === 'heat')) ? '#e89a4c' : (action === 'cooling' || (!action && mode === 'cool')) ? '#6fa6e6' : '#5d6b86';
   const frac = cur !== null ? Math.max(0, Math.min(1, (cur - 5) / 25)) : 0;
   const C = 2 * Math.PI * 74;
+  box.appendChild(el('div', 'cc-name', title));
   const ring = el('div', 'ring');
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');
@@ -270,14 +271,10 @@ function renderClimateTile(boxId, entityId, title) {
   svg.appendChild(bg); svg.appendChild(fg);
   ring.appendChild(svg);
   const val = el('div', 'val');
-  val.appendChild(el('div', 'cc-name', title));
   const c = el('div', 'cur');
   c.appendChild(document.createTextNode(fmt1(cur)));
   c.appendChild(el('sup', null, '°'));
   val.appendChild(c);
-  // Wat het toestel werkelijk doet (hvac_action), niet alleen de ingestelde modus.
-  const actLab = mode === 'off' ? 'Uit' : (action && ACTION_NL[action]) ? ACTION_NL[action] : '';
-  if (actLab) val.appendChild(el('div', 'cc-act ' + (action === 'heating' ? 'heat' : action === 'cooling' ? 'cool' : 'idle'), '● ' + actLab));
   ring.appendChild(val);
   box.appendChild(ring);
   const ctrl = el('div', 'ctrl');

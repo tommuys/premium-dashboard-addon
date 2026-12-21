@@ -1964,3 +1964,7 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .top3 .mode-btn.cool.on{background:rgba(111,166,230,.22);border-color:rgba(111,166,230,.75);color:#d6e8ff}
 .top3 .mode-btn.off.on{background:rgba(255,255,255,.14);border-color:rgba(200,210,230,.6);color:#fff}
 .top3 .mode-btn:disabled{opacity:.35;cursor:default}
+
+/* Overzicht (0.2.105): naam linksboven in de tegel, temperatuur midden in de cirkel, min/plus 10 % kleiner */
+.top3 .climate .cc-name{position:absolute;top:12px;left:16px;margin:0;font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:#9fb0cf}
+.top3 .ctrlrow > .btn{transform:scale(.9)}
