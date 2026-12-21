@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.86
+- Muziek: premium-uitstraling met subtiele Spotify-groene accenten.
+- Muziek: ruimtekaarten tonen wat er speelt. Compacte groepsknop (Groeperen / Ontkoppelen) en groepsvolume.
+- Muziek: zoekresultaten met cover (via de server, alleen Spotify-beeldservers). Zoeken op playlists en radio.
+- Muziek: artiesten spelen af in radiomodus, zodat het sneller start.
+- Muziek: afspelen wacht tot 75 seconden op Music Assistant.
+- Verificatie: getest met synthetische data en de automatische tests. Nog niet gecontroleerd op de echte luidsprekers en covers.
+
+
 ## 0.2.85
 - Muziek: ruimte kiezen via een dropdown; dubbele volumeregeling weg.
 - Muziek: "Nu speelt" met albumnaam, willekeurig en herhalen. Bij TV een TV-icoon.

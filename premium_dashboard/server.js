@@ -446,7 +446,7 @@ async function maEntry() {
   if (e) MA_ENTRY = e.entry_id;
   return MA_ENTRY;
 }
-const MA_KINDS = { artist: 'artists', track: 'tracks', album: 'albums' };
+const MA_KINDS = { artist: 'artists', track: 'tracks', album: 'albums', playlist: 'playlists', radio: 'radio' };
 const MA_URI_RE = /^[A-Za-z0-9_-]{1,40}:\/\/[A-Za-z0-9_:\/.-]{1,200}$/;
 async function handleMaSearch(client, msg) {
   const reply = (o) => { if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(Object.assign({ type: 'ma_search' }, o))); };
@@ -466,7 +466,10 @@ async function handleMaSearch(client, msg) {
   let arts = await tryQ(cap);
   if (arts === null) return reply({ error: 'Zoeken mislukt.' });
   if (!arts.length && cap !== q) { const alt = await tryQ(q); if (alt) arts = alt; }
-  reply({ query: q, kind, results: arts.slice(0, 10).map((a) => ({ name: String(a.name || '').slice(0, 80), uri: String(a.uri || '') })).filter((a) => MA_URI_RE.test(a.uri)) });
+  reply({ query: q, kind, results: arts.slice(0, 10).map((a) => ({ name: String(a.name || '').slice(0, 80), uri: String(a.uri || ''), image: maImageOk(a.image) })).filter((a) => MA_URI_RE.test(a.uri)) });
+}
+function maImageOk(u) {
+  try { const x = new URL(String(u || '')); return x.protocol === 'https:' && MA_IMG_HOSTS.includes(x.hostname) ? x.href : null; } catch { return null; }
 }
 async function handleMaPlay(client, msg) {
   const reply = (o) => { if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(Object.assign({ type: 'ma_play' }, o))); };
@@ -681,6 +684,21 @@ function validateCommandPayload(msg) {
 const publicDir = path.resolve(__dirname, 'public');
 // Albumhoes van een mediaspeler: het HA-pad wordt op de server opgehaald met het token; de browser krijgt alleen het beeld.
 const artCache = new Map();
+// Cover van een zoekresultaat (Spotify-beeldserver); alleen vaste hosts, nooit een willekeurige URL.
+const MA_IMG_HOSTS = ['i.scdn.co', 'mosaic.scdn.co'];
+function serveMaImage(req, res) {
+  const u = new URL(req.url || '/', 'http://x').searchParams.get('u') || '';
+  let target = null;
+  try { target = new URL(u); } catch { target = null; }
+  if (!target || target.protocol !== 'https:' || !MA_IMG_HOSTS.includes(target.hostname)) { res.writeHead(404); return res.end(); }
+  const up = require('https').get(target, { timeout: 8000 }, (r) => {
+    if (r.statusCode !== 200) { r.resume(); res.writeHead(404); return res.end(); }
+    res.writeHead(200, { 'Content-Type': r.headers['content-type'] || 'image/jpeg', 'Cache-Control': 'max-age=86400' });
+    r.pipe(res);
+  });
+  up.on('error', () => { if (!res.headersSent) res.writeHead(404); res.end(); });
+  up.on('timeout', () => { up.destroy(); });
+}
 async function serveMediaArt(req, res) {
   const q = new URL(req.url || '/', 'http://x').searchParams.get('e') || '';
   if (!ENTITY_IDS.has(q) || !q.startsWith('media_player.')) { res.writeHead(404); return res.end(); }
@@ -734,6 +752,7 @@ function isIngress(req) {
 const server = http.createServer((req, res) => {
   if (!isIngress(req)) { res.writeHead(403); return res.end('Alleen via Home Assistant (Ingress).'); }
   if ((req.url || '').split('?')[0] === '/media/art') { serveMediaArt(req, res); return; }
+  if ((req.url || '').split('?')[0] === '/ma/img') { serveMaImage(req, res); return; }
   const camMatch = /^\/camera\/([a-z]+)\.jpg$/.exec((req.url || '').split('?')[0]);
   if (camMatch) { serveCamera(camMatch[1], res); return; }
   let urlPath;

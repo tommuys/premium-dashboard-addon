@@ -2164,6 +2164,7 @@ function speakerCard(sp) {
   head.appendChild(el('div', 'mu-spk-name', sp.room));
   head.appendChild(el('span', 'mu-spk-state', musicStateNl(s && s.state)));
   card.appendChild(head);
+  if (a.media_title) card.appendChild(el('div', 'mu-spk-now', a.media_title));
   const row = el('div', 'mu-spk-row');
   const pp = el('button', 'mu-mini' + (optPlay[sp.id] ? ' pending' : ''), playingNow(sp.id, s) ? '⏸' : '▶'); pp.type = 'button'; pp.setAttribute('aria-label', 'Afspelen of pauzeren');
   pp.addEventListener('click', () => togglePlay(sp.id, s));
@@ -2175,7 +2176,7 @@ function speakerCard(sp) {
   const master = st(musicSel); const members = (master && master.attrs && Array.isArray(master.attrs.group_members)) ? master.attrs.group_members : [];
   if (sp.id !== musicSel) {
     const inGroup = members.includes(sp.id);
-    const g = el('button', 'mu-grp' + (inGroup ? ' on' : ''), inGroup ? 'Losmaken van ' + (speakerList().find((x) => x.id === musicSel) || {}).room : 'Groeperen met ' + (speakerList().find((x) => x.id === musicSel) || {}).room); g.type = 'button';
+    const g = el('button', 'mu-grp' + (inGroup ? ' on' : ''), inGroup ? 'Ontkoppelen' : 'Groeperen'); g.type = 'button';
     g.addEventListener('click', () => inGroup ? mediaCmd(sp.id, 'media_player.unjoin') : mediaCmd(musicSel, 'media_player.join', { data: { group_members: [sp.id] } }));
     card.appendChild(g);
   }
@@ -2220,7 +2221,7 @@ function browseCard() {
 }
 // Artiest zoeken (Music Assistant via Home Assistant), ruimte kiezen, afspelen en volume per ruimte.
 const maState = { query: '', results: [], loading: false, error: '', room: 'media_player.woonkamer', status: '', kind: 'artist' };
-const MA_KINDS_NL = [['artist', 'Artiest'], ['track', 'Nummer'], ['album', 'Album']];
+const MA_KINDS_NL = [['artist', 'Artiest'], ['track', 'Nummer'], ['album', 'Album'], ['playlist', 'Playlist'], ['radio', 'Radio']];
 const MA_ROOMS = [['media_player.woonkamer', 'Woonkamer'], ['media_player.keuken', 'Keuken'], ['media_player.gang', 'Gang'], ['media_player.badkamer', 'Badkamer']];
 function roomName(id) { const r = MA_ROOMS.find((x) => x[0] === id); return r ? r[1] : id; }
 function onMaMsg(m) {
@@ -2263,6 +2264,7 @@ function maSearchCard() {
     const list = el('div', 'ma-list');
     for (const r of maState.results) {
       const item = el('div', 'ma-item');
+      if (r.image) { const dir = location.pathname.slice(0, location.pathname.lastIndexOf('/') + 1); const im = document.createElement('img'); im.className = 'ma-cover'; im.alt = ''; im.src = dir + 'ma/img?u=' + encodeURIComponent(r.image); im.onerror = () => { im.hidden = true; }; item.appendChild(im); }
       item.appendChild(el('span', 'ma-name', r.name));
       const play = el('button', 'mu-btn ma-play', 'Afspelen in ' + roomName(maState.room)); play.type = 'button';
       play.addEventListener('click', () => { maState.status = 'Bezig met starten…'; send({ type: 'ma_play', player: maState.room, uri: r.uri, kind: maState.kind }); renderMusic(); });
@@ -2285,6 +2287,7 @@ function renderMusic() {
   row.appendChild(nowPlayingCard(nowTarget()));
   const rooms = el('section', 'card mu-rooms');
   rooms.appendChild(el('div', 'lbl', 'Ruimtes'));
+  { const mS = st(musicSel); const mem = mS && mS.attrs && Array.isArray(mS.attrs.group_members) ? mS.attrs.group_members : []; if (mem.length) { const mv = mS.attrs && num(mS.attrs.volume_level) !== null ? Math.round(num(mS.attrs.volume_level) * 100) : 30; rooms.appendChild(lightSlider('Groepsvolume', 0, 100, mv, (v) => mediaCmd(musicSel, 'media_player.volume_set', { data: { volume_level: v / 100 } }), '%', 'lp-slider mu-vol-sm')); } }
   const grid = el('div', 'mu-grid');
   for (const sp of speakerList()) grid.appendChild(speakerCard(sp));
   rooms.appendChild(grid);

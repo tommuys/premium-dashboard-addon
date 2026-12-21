@@ -1588,3 +1588,27 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .mu-rep1{position:absolute;font-size:12px;font-weight:700;bottom:9px;right:12px}
 .mu-tvico{position:absolute;inset:0;margin:auto;width:64px;height:64px;color:#7fe0a0}
 .mu-tvico svg{width:64px;height:64px}
+/* 0.2.86: ruimtekaarten: wat speelt, compacte groepsknop, groepsvolume */
+.mu-spk-now{font-size:16px;color:#9fb0cf;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mu-grp{min-height:40px;font-size:15px;padding:0 12px}
+/* 0.2.86: muziek premium-uitstraling: donkerblauw met subtiele Spotify-groene accenten */
+.main.music-on .card{box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.main.music-on .mu-now{background:linear-gradient(170deg,rgba(30,52,100,.55),rgba(8,14,32,.85));border:1px solid rgba(150,190,255,.14)}
+.main.music-on .mu-title{font-size:32px;font-weight:600;letter-spacing:-.01em}
+.main.music-on .mu-artist{font-size:21px;color:#c3cde6}
+.main.music-on .mu-prog i{background:linear-gradient(90deg,#1db954,#7fe0a0) !important}
+.main.music-on .mu-spk.on{border-color:rgba(29,185,84,.55) !important;box-shadow:0 0 18px rgba(29,185,84,.15)}
+.main.music-on .mu-spk.on .mu-spk-state{color:#7fe0a0}
+.main.music-on .mu-spk.sel{border-color:rgba(150,190,255,.45)}
+.main.music-on .ma-card{border:1px solid rgba(150,190,255,.12)}
+.main.music-on .ma-item{border-radius:14px;transition:background .15s}
+.main.music-on .ma-item:hover{background:rgba(29,185,84,.08)}
+.main.music-on .ma-play{border:1px solid rgba(29,185,84,.45);background:rgba(29,185,84,.12);color:#e6fff0}
+.main.music-on .ma-room-select{border-color:rgba(29,185,84,.35)}
+.main.music-on .ma-go{border:1px solid rgba(29,185,84,.45);background:rgba(29,185,84,.14)}
+.main.music-on .mu-mode.on{color:#7fe0a0;border-color:rgba(29,185,84,.6)}
+.main.music-on .cl-tab.on{border-color:rgba(29,185,84,.55);color:#e6fff0}
+/* 0.2.87: zoekresultaten met cover */
+.ma-item{gap:14px}
+.ma-item .ma-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ma-cover{width:56px;height:56px;border-radius:10px;object-fit:cover;flex:none;box-shadow:0 4px 12px rgba(0,0,0,.35)}
