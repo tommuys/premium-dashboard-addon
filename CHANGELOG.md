@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.87
+- Muziek: laatste ronde. Zoeken compacter; "Muziekbron" in plaats van "Bron"; groeperen als compact icoon; groen alleen voor Spotify.
+- Muziek: bij TV geen volgende-, willekeurig- en herhalenknop. Nu speelt is compacter, zodat Bladeren al zichtbaar is zonder te scrollen.
+- Muziek: ruimtekaarten zonder lege ruimte eronder.
+- Verificatie: getest met synthetische data en de automatische tests. Nog niet gecontroleerd op de echte luidsprekers (groeperen en volume).
+
+
 ## 0.2.86
 - Muziek: premium-uitstraling met subtiele Spotify-groene accenten.
 - Muziek: ruimtekaarten tonen wat er speelt. Compacte groepsknop (Groeperen / Ontkoppelen) en groepsvolume.

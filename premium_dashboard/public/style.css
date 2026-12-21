@@ -1612,3 +1612,35 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .ma-item{gap:14px}
 .ma-item .ma-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ma-cover{width:56px;height:56px;border-radius:10px;object-fit:cover;flex:none;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+/* 0.2.87b: muziek laatste ronde: compacter, TV zonder volgende/shuffle/herhalen, groen alleen voor Spotify */
+.main.music-on .ma-card{padding:12px 18px;gap:8px}
+.main.music-on .ma-card .lbl{font-size:18px}
+.main.music-on .ma-input{height:48px;font-size:18px}
+.main.music-on .ma-go{min-height:48px}
+.main.music-on .ma-list{max-height:200px}
+.main.music-on .ma-item{padding:4px 8px}
+.main.music-on .ma-cover{width:44px;height:44px}
+.main.music-on .ma-name{font-size:19px}
+.main.music-on .ma-play{min-height:44px;font-size:17px}
+.main.music-on .mu-now.is-tv .mu-ctl2{display:none}
+.main.music-on .mu-now.is-tv .mu-ctl button:last-child{display:none}
+.main.music-on .mu-grp{width:52px;min-height:52px;padding:0;display:inline-flex;align-items:center;justify-content:center;margin-top:6px}
+.main.music-on .mu-grp .ico svg{width:24px;height:24px}
+.main.music-on .card:has(.mu-spk){height:auto;align-self:start}
+.main.music-on .mu-spk.on{border-color:rgba(255,200,110,.45) !important;box-shadow:0 0 16px rgba(255,200,110,.12) !important}
+.main.music-on .mu-spk.on .mu-spk-state{color:#ffe2a8}
+.main.music-on .mu-prog i{background:linear-gradient(90deg,#8fb4ff,#ffc86b) !important}
+.main.music-on .mu-now:not(.is-spotify) .mu-mode.on{color:#ffe2a8;border-color:rgba(255,200,110,.55);box-shadow:none}
+.main.music-on .mu-now.is-spotify .mu-prog i{background:linear-gradient(90deg,#1db954,#7fe0a0) !important}
+.main.music-on .cl-tab.on{border-color:rgba(255,200,110,.5);color:#fff3d6}
+/* 0.2.88: Nu speelt compacter, zodat Bladeren al zichtbaar is */
+.main.music-on .mu-now{padding:14px 18px;gap:10px}
+.main.music-on .mu-now .mu-art{width:132px;height:132px}
+.main.music-on .mu-now .mu-body{gap:14px}
+.main.music-on .mu-now .mu-title{font-size:26px}
+.main.music-on .mu-now .mu-ctl .mu-btn{width:60px;height:60px}
+.main.music-on .mu-now .mu-ctl .mu-btn.big{width:84px;height:84px}
+.main.music-on .mu-now .mu-ctl{margin-top:6px}
+.main.music-on .mu-now .mu-ctl2{margin-top:2px}
+.main.music-on .mu-now .mu-srclbl{margin-top:4px}
+.main.music-on .mu-now .segmented,.main.music-on .mu-now .cl-seg{margin-top:0}

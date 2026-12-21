@@ -81,6 +81,8 @@ let retry = 0;
 // ---------- DOM-hulpen (veilig: geen innerHTML) ----------
 // Eigen iconen (lucide-stijl, 24×24) die niet in icons.js staan.
 const EXTRA_ICONS = {
+  link: [['path', { d: 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71' }], ['path', { d: 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71' }]],
+  unlink: [['path', { d: 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71' }], ['path', { d: 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71' }], ['path', { d: 'M3 3l18 18' }]],
   shuffle: [["path", { d: "M16 3h5v5" }], ["path", { d: "M4 20 21 3" }], ["path", { d: "M21 16v5h-5" }], ["path", { d: "M15 15l6 6" }], ["path", { d: "M4 4l5 5" }]],
   repeat: [["path", { d: "m17 2 4 4-4 4" }], ["path", { d: "M3 11v-1a4 4 0 0 1 4-4h14" }], ["path", { d: "m7 22-4-4 4-4" }], ["path", { d: "M21 13v1a4 4 0 0 1-4 4H3" }]],
   tv: [["rect", { x: 2, y: 7, width: 20, height: 15, rx: 2 }], ["path", { d: "m17 2-5 5-5-5" }]],
@@ -2137,6 +2139,8 @@ function nowPlayingCard(id) {
   next.addEventListener('click', () => mediaCmd(id, 'media_player.media_next_track'));
   ctl.appendChild(prev); ctl.appendChild(play); ctl.appendChild(next);
   card.appendChild(ctl);
+  card.classList.toggle('is-tv', a.source === 'TV');
+  card.classList.toggle('is-spotify', a.source === 'Spotify');
   const sec = el('div', 'mu-ctl2');
   const shB = el('button', 'mu-mode' + (a.shuffle ? ' on' : '')); shB.type = 'button'; shB.setAttribute('aria-label', 'Willekeurig'); shB.appendChild(icon('shuffle'));
   shB.addEventListener('click', () => mediaCmd(id, 'media_player.shuffle_set', { data: { shuffle: !a.shuffle } }));
@@ -2149,8 +2153,8 @@ function nowPlayingCard(id) {
   // Bronkeuze (tv, Spotify, radio): alleen de bronnen die de speaker zelf aanbiedt.
   const srcs = Array.isArray(a.source_list) ? a.source_list : [];
   if (srcs.length) {
-    card.appendChild(el('div', 'mu-srclbl', 'Bron'));
-    card.appendChild(segmented(srcs.map((x) => [x, x]), a.source || null, (x) => mediaCmd(id, 'media_player.select_source', { data: { source: x } }), 'Bron'));
+    card.appendChild(el('div', 'mu-srclbl', 'Muziekbron'));
+    card.appendChild(segmented(srcs.map((x) => [x, x]), a.source || null, (x) => mediaCmd(id, 'media_player.select_source', { data: { source: x } }), 'Muziekbron'));
   }
   card.appendChild(lightSlider('Volume', 0, 100, vol, (v) => mediaCmd(id, 'media_player.volume_set', { data: { volume_level: v / 100 } }), '%', 'lp-slider mu-vol'));
   return card;
@@ -2176,7 +2180,7 @@ function speakerCard(sp) {
   const master = st(musicSel); const members = (master && master.attrs && Array.isArray(master.attrs.group_members)) ? master.attrs.group_members : [];
   if (sp.id !== musicSel) {
     const inGroup = members.includes(sp.id);
-    const g = el('button', 'mu-grp' + (inGroup ? ' on' : ''), inGroup ? 'Ontkoppelen' : 'Groeperen'); g.type = 'button';
+    const g = el('button', 'mu-grp' + (inGroup ? ' on' : '')); g.type = 'button'; g.setAttribute('aria-label', inGroup ? 'Ontkoppelen' : 'Groeperen'); g.title = inGroup ? 'Ontkoppelen' : 'Groeperen'; g.appendChild(icon(inGroup ? 'unlink' : 'link'));
     g.addEventListener('click', () => inGroup ? mediaCmd(sp.id, 'media_player.unjoin') : mediaCmd(musicSel, 'media_player.join', { data: { group_members: [sp.id] } }));
     card.appendChild(g);
   }
