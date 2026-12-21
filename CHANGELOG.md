@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.123
+- Weer: tekstballonnen in de weekweergave zijn minder opvallend.
+- Weer: temperaturen op hele graden afgerond. Neerslag blijft met decimalen.
+- Aftellen: letters met een staart (j, y, p) worden niet meer afgesneden. De datum staat in kleine letters.
+- Verificatie: syntaxiscontrole en de bestaande tests. Nog niet gecontroleerd op het echte scherm.
+
+## 0.2.120
+- Weer: buienradar en uurgrafiek verwijderd. Nieuwe speelse weekweergave met een samenvattende zin, zeven dagkaarten, een temperatuurbalk, druppels en een windpijl.
+- Overzicht: aftellingen staan chronologisch op het aantal dagen. Vastgepinde aftellingen blijven zichtbaar.
+
+
 ## 0.2.120
 - Weer: buienradar en uurgrafiek verwijderd. Nieuwe speelse weekweergave: een zin die de week samenvat, zeven dagkaarten met een tekstballon, een temperatuurbalk op de weekschaal, druppels voor de neerslag en een windpijl. Aanvullend: zon, daglengte, UV, luchtkwaliteit en luchtdruk.
 - Overzicht: aftellingen staan chronologisch op het aantal dagen. Vastgepinde aftellingen blijven zichtbaar.

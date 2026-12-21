@@ -3678,7 +3678,7 @@ function aqiLabel(v) { return v === null ? '–' : v <= 20 ? 'Goed' : v <= 40 ? 
 const WX_TILE_ICON = { feel: 'thermometer', hum: 'droplets', wind: 'wind', rain: 'cloud-rain', uv: 'sun', aqi: 'cloud', pres: 'zap', sun: 'sun', day: 'sun' };
 function wxT(v, unit) {
   if (v === null || v === undefined || isNaN(Number(v))) return '–';
-  return Number(v).toLocaleString('nl-BE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + (unit === undefined ? '°' : unit);
+  return (Math.round(Number(v)) + 0).toLocaleString('nl-BE') + (unit === undefined ? '°' : unit);
 }
 function wxTile(parent, label, value, sub, kind) {
   const t = el('div', 'wx-stat' + (kind ? ' c-' + kind : ''));

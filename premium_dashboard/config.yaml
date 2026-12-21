@@ -1,5 +1,5 @@
 name: Premium Dashboard
-version: "0.2.120"
+version: "0.2.123"
 slug: premium_dashboard
 description: Eigen touchscreen-dashboard voor 1920x1080, bereikbaar via Ingress na Home Assistant-login.
 arch:

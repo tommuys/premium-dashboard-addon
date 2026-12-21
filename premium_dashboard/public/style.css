@@ -2259,3 +2259,18 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .wx-wind{display:flex;align-items:center;gap:6px;font-size:15px;color:#c3f0e6}
 .wx-arrow{display:inline-flex}
 .wx-arrow .ico,.wx-arrow .ico svg{width:20px;height:20px}
+
+/* Aftellen (0.2.121): letters met staart (j, y, p) niet meer afgesneden; datum in Nederlandse notatie (kleine letters) */
+.aft-name{line-height:1.32;padding-bottom:.22em;margin-bottom:-.22em}
+.aft-t.big .aft-name{line-height:1.28;padding-bottom:.2em;margin-bottom:-.2em}
+.aft-date{text-transform:none}
+
+/* Weer (0.2.123): tekstballonnen rustiger: gedempte, doorzichtige achtergrond */
+.wx-bubble{--bb:rgba(255,233,184,.10);font-size:15px;color:#dfe7f7;font-weight:400;box-shadow:none;border:1px solid rgba(150,190,255,.14)}
+.k-rain .wx-bubble{--bb:rgba(95,179,255,.12)}
+.k-snow .wx-bubble{--bb:rgba(207,233,255,.10)}
+.k-frost .wx-bubble{--bb:rgba(143,208,255,.12)}
+.k-wind .wx-bubble{--bb:rgba(143,227,208,.12)}
+.k-cloud .wx-bubble{--bb:rgba(159,176,207,.10)}
+.wx-dayc.k-sun .wx-bubble{--bb:rgba(255,213,74,.12)}
+.wx-bubble::after{display:none}
