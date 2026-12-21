@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.42
+- BMW iX M70: nieuw add-on-optie `bmw_km` (kilometerstand). De kilometerstand verschijnt op de voertuigkaart achter de laadstatus.
+
+
 ## 0.2.41
 - Navigatie: zijbalk naar detailpagina's Verlichting, Klimaat, Energie, Voertuigen en laden, Muziek, Tuin, Camera's, Gezinsagenda en Instellingen.
 - Verlichting: ruimte-kaarten per verdieping, sfeermodi, filters, detailweergave, schone namen, gouden accent voor actief.

@@ -403,7 +403,10 @@ function renderCars() {
   box.appendChild(head);
   const bmwPct = bOk ? num(bBat.state) : null;
   const bmwKm = bRange && !unavailable(bRange) ? num(bRange.state) : null;
-  const bmwStatus = bCh && !unavailable(bCh) ? statusNl(bCh.state) : (bOk ? 'Status onbekend' : 'Niet gekoppeld');
+  const bmwStatus0 = bCh && !unavailable(bCh) ? statusNl(bCh.state) : (bOk ? 'Status onbekend' : 'Niet gekoppeld');
+  const bKm = bst('bmw_km');
+  const bmwKmNum = bKm && !unavailable(bKm) ? num(bKm.state) : null;
+  const bmwStatus = bmwStatus0 + (bmwKmNum !== null ? ' · ' + bmwKmNum.toLocaleString('nl-BE') + ' km' : '');
   box.appendChild(vehicleBlock('BMW iX M70', 'vehicles/bmw_ix_m70.png', bmwPct, bmwKm, bmwStatus, null));
   const vPct = vOk ? num(vBat.state) : null;
   const vKm = vRange && !unavailable(vRange) ? num(vRange.state) : null;

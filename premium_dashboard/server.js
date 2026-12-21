@@ -32,7 +32,7 @@ if (!TOKEN) {
 const ALLOW = JSON.parse(fs.readFileSync(path.join(__dirname, 'allowlist.json'), 'utf8'));
 // ALLOW.entities: { entity_id: { actions: ["domein.dienst", ...], attributes: [...] } }
 // Persoonlijke entiteiten (BMW) komen uit de add-on-opties in Home Assistant, niet uit Git.
-const ROLE_KEYS = ['bmw_battery', 'bmw_range', 'bmw_charge_status', 'bmw_plug', 'bmw_charge_limit'];
+const ROLE_KEYS = ['bmw_battery', 'bmw_range', 'bmw_charge_status', 'bmw_plug', 'bmw_charge_limit', 'bmw_km'];
 const ENTITY_RE = /^(sensor|binary_sensor)\.[a-z0-9_]{1,160}$/;
 const ROLES = {};
 try {
