@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.107
+- Stabiliteit: een fout bij het zoeken naar opnamen laat de add-on niet meer herstarten. De fout wordt in het logboek gezet.
+- Logboek: bij het begin van elke opnamezoektocht staat een regel "Opnames zoeken gestart voor …".
+- Verificatie: syntaxiscontrole en de tests van de opnamelogica. Nog niet gecontroleerd op het echte systeem.
+
+
 ## 0.2.106
 - Overzicht: de min- en plusknoppen van de airco zijn afgeronde knoppen in plaats van afgeplatte ovalen.
 - Overzicht: de titels Beneden en Boven hebben dezelfde stijl als de andere tegeltitels.

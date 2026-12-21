@@ -12,6 +12,8 @@ const APP_VERSION = (() => { try { return JSON.parse(fs.readFileSync(path.join(_
 const WebSocket = require('ws');
 const waste = require('./waste.js');
 
+// Een onverwachte fout in één verzoek mag de add-on niet laten herstarten; de fout wordt wel gelogd.
+process.on('unhandledRejection', (e) => console.error('Onverwerkte fout (add-on blijft draaien): ' + (e && e.stack ? e.stack : e)));
 const PORT = 8099;
 const TOKEN = process.env.SUPERVISOR_TOKEN;
 // Standaard de Supervisor-route. HA_WS_URL en INGRESS_GATEWAY zijn alleen voor lokale tests.
@@ -507,8 +509,8 @@ async function handleHistory(client, msg) {
 }
 function handleStream(client, msg) {
   if (typeof msg.rid !== 'string' || msg.rid.length > 40) return;
-  if (msg.type === 'recording_avail') { handleRecordingAvail(client, msg); return; }
-  if (msg.type === 'recording') { handleRecording(client, msg); return; }
+  if (msg.type === 'recording_avail') { handleRecordingAvail(client, msg).catch((e) => console.error('Opnamecontrole mislukt: ' + (e && e.message ? e.message : e))); return; }
+  if (msg.type === 'recording') { handleRecording(client, msg).catch((e) => console.error('Opname ophalen mislukt: ' + (e && e.message ? e.message : e))); return; }
   if (!client.streams) client.streams = new Map();
   if (msg.type === 'webrtc_stop') {
     const hid = client.streams.get(msg.rid);
@@ -806,6 +808,7 @@ function recFindClips(ent) {
 }
 async function recWalk(ent) {
   const t0 = Date.now();
+  console.log('Opnames zoeken gestart voor ' + ent + ' (kan enkele minuten duren).');
   const slug = recSlug(ent);
   const clips = [];
   let nodes = 0;
