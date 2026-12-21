@@ -2029,3 +2029,7 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .aft-days{font-size:24px;color:#dbe4f7;font-variant-numeric:tabular-nums;white-space:nowrap}
 .aft-row.soon .aft-days{color:#ffd98a}
 .aft-row.today .aft-days{color:#ffd98a;font-weight:600}
+
+/* Aftellen (0.2.115): de lijst scrolt altijd, ook voor verre datums; zichtbare balk en veegbediening */
+.aft-card{overflow:hidden}
+.aft-list{flex:1 1 0;height:0;min-height:0;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(150,190,255,.35) transparent;padding-right:6px}

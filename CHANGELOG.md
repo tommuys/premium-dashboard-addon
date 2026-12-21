@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.115
+- Aftellen: de lijst is verticaal scrollbaar, zodat ook verre datums bereikbaar zijn.
+- Verificatie: syntaxiscontrole. Nog niet gecontroleerd op het echte scherm.
+
+
 ## 0.2.114
 - Menu Klimaat heet nu Airco's.
 - Nieuw menu Weer: de verwachting voor de komende 7 dagen, met temperatuur, neerslag, kans en wind per dag.
