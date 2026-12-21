@@ -370,6 +370,22 @@ function batClass(p) {
   if (p >= 20) return 'warn';
   return 'crit';
 }
+// Volvo-deuren en achterklep (binaire sensoren uit voertuig_entiteiten: aan = open).
+function volvoDoors() {
+  const keys = [['volvo.deur_lv', 'Voor links'], ['volvo.deur_rv', 'Voor rechts'], ['volvo.deur_la', 'Achter links'], ['volvo.deur_ra', 'Achter rechts'], ['volvo.achterklep', 'Achterklep']];
+  const open = [], known = [];
+  for (const [k, lab] of keys) {
+    const id = vehicles[k]; if (!id) continue;
+    const x = st(id); if (!x || unavailable(x)) continue;
+    known.push(lab);
+    if (x.state === 'on') open.push(lab);
+  }
+  return { known: known.length > 0, open };
+}
+function volvoKm() {
+  const id = vehicles['volvo.km']; const x = id ? st(id) : null;
+  return x && !unavailable(x) && num(x.state) !== null ? num(x.state) : null;
+}
 function vehicleBlock(name, img, pct, range, statusText, powerKw) {
   const v = el('div', 'veh');
   const pic = el('div', 'pic');
@@ -412,7 +428,10 @@ function renderCars() {
   const vKm = vRange && !unavailable(vRange) ? num(vRange.state) : null;
   const vStatus = vCh && !unavailable(vCh) ? statusNl(vCh.state) : (vOk ? 'Status onbekend' : 'Niet gekoppeld');
   const vKw = vPow && !unavailable(vPow) && num(vPow.state) !== null ? num(vPow.state) / 1000 : null;
-  box.appendChild(vehicleBlock('Volvo EX40', 'vehicles/volvo_ex40.png', vPct, vKm, vStatus, vKw));
+  const vKmN = volvoKm();
+  const vDr = volvoDoors();
+  const vLine = vStatus + (vKmN !== null ? ' · ' + vKmN.toLocaleString('nl-BE') + ' km' : '') + (vDr.known ? ' · ' + (vDr.open.length ? 'deur open' : 'deuren dicht') : '');
+  box.appendChild(vehicleBlock('Volvo EX40', 'vehicles/volvo_ex40.png', vPct, vKm, vLine, vKw));
   const lp = st(E.laadpaal);
   // Laadpaalstatus volgt de werkelijke laadstatus van de voertuigen.
   const vCharging = !!(vCh && !unavailable(vCh) && /charg/i.test(String(vCh.state)) && !/nocharg|notcharg/i.test(String(vCh.state)));
@@ -1379,6 +1398,12 @@ function vehicleCard(k) {
   if (d.power()) facts.appendChild(energyRow('Laadvermogen', pw !== null ? fmtKw(pw) + ' kW' : '–', ''));
   facts.appendChild(energyRow('Laadkabel', pS && !unavailable(pS) ? plugNl(pS.state) : '–', ''));
   if (d.eta()) facts.appendChild(energyRow('Verwachte laadtijd', eS && !unavailable(eS) ? (num(eS.state) !== null ? fmt0(num(eS.state)) + ' min' : String(eS.state)) : '–', ''));
+  if (k === 'volvo') {
+    const kmN = volvoKm();
+    if (kmN !== null) facts.appendChild(energyRow('Kilometerstand', kmN.toLocaleString('nl-BE') + ' km', ''));
+    const dr = volvoDoors();
+    if (dr.known) facts.appendChild(energyRow('Deuren', dr.open.length ? 'Open: ' + dr.open.join(', ') : 'Alle dicht', ''));
+  }
   card.appendChild(facts);
   const rh = el('div', 'cl-rhead'); rh.appendChild(el('span', 'cl-rtitle', 'Batterij'));
   const tabs = el('div', 'cl-tabs');

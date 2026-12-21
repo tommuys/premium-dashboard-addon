@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.43
+- Volvo EX40: kilometerstand, deurstatus (voor links, voor rechts, achter links, achter rechts) en achterklep op de voertuigkaart en op de voertuigpagina. Koppelen via de optie voertuig_entiteiten (volvo.km, volvo.deur_lv, volvo.deur_rv, volvo.deur_la, volvo.deur_ra, volvo.achterklep).
+- Deurstatus: aan = open. Controleer dit na het koppelen op een open deur.
+
+
 ## 0.2.42
 - BMW iX M70: nieuw add-on-optie `bmw_km` (kilometerstand). De kilometerstand verschijnt op de voertuigkaart achter de laadstatus.
 
