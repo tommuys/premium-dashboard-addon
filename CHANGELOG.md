@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.41
+- Navigatie: zijbalk naar detailpagina's Verlichting, Klimaat, Energie, Voertuigen en laden, Muziek, Tuin, Camera's, Gezinsagenda en Instellingen.
+- Verlichting: ruimte-kaarten per verdieping, sfeermodi, filters, detailweergave, schone namen, gouden accent voor actief.
+- Klimaat: Daikin beneden en boven, modi, ventilator, luchtstroom, streamer, grafieken 24 uur en 7 dagen.
+- Energie: stroomschema, verbruik, teruglevering, gas en water; geen netto-verbruik als huisverbruik. Zonne- en batterijwaarden wachten op de SolarEdge-sleutel.
+- Voertuigen: BMW en Volvo, gelijke kaarten, laadsessies; bediening alleen via opties en bevestiging.
+- Muziek: nu speelt met albumhoes via de server (token blijft aan de serverkant), ruimtes met volume, groeperen, Spotify-basis.
+- Tuin: grasrobot starten, pauzeren, naar lader; maaigeschiedenis 7 dagen; weer voor de tuin met vorstmelding.
+- Camera's: raster met status per camera, schermvullend live bij tikken, detectiechips, tijdlijn 24 uur, automatische melding bij aanbellen.
+- Gezinsagenda: maand, week en dag; iCloud-agenda's uit de optie; verjaardagen, feestdagen en afvalmarkeringen; nieuwe afspraak aanmaken na bevestiging. Wijzigen en verwijderen zijn niet beschikbaar.
+- Instellingen: tegels aan of uit, volgorde van het menu, schermprofiel Dag/Avond/Nacht; lokaal per scherm.
+- Slimme meldingen: pakket en persoon bij de deurbel, afval morgen, vorst morgen, storing tuinrobot; stille uren 23:00 tot 08:00 behalve storingen.
+- Beveiliging: geen tokens in de browser; schrijfacties alleen via de allowlist en validatie.
+
 ## 0.2.31
 - Gezinsagenda: ongeveer 70 px hoger; "Hele dag" altijd op één regel; lange titels over twee regels; dagtitel verborgen als de afspraken eronder niet in beeld zijn.
 - Afvalkalender: ongeveer 20% compacter; eerste drie ophalingen.

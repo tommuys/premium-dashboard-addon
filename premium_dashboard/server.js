@@ -53,20 +53,80 @@ try {
     if (typeof v === 'string' && CAMERA_RE.test(v)) { CAMERAS[name] = v; ROLES[key] = v; }
   }
 } catch { /* geen opties */ }
+// Voertuigkoppelingen (optioneel, in de add-on-opties): "volvo.deuren=binary_sensor.x;volvo.klimaat=button.y;volvo.laden=switch.z;volvo.slot=lock.w".
+// Alleen lezen voor sensoren; lock: alleen vergrendelen (nooit ontgrendelen); button: indrukken; switch: aan/uit.
+const VEH_EXTRA = {};
+// Automatische cameramelding bij aanbellen (standaard aan; zet camera_melding_bij_aanbellen op "nee" om uit te schakelen).
+const CAMERA_MELDING = (() => { try { return JSON.parse(fs.readFileSync('/data/options.json', 'utf8')).camera_melding_bij_aanbellen !== 'nee'; } catch { return true; } })();
+try {
+  const raw = JSON.parse(fs.readFileSync('/data/options.json', 'utf8')).voertuig_entiteiten;
+  if (typeof raw === 'string') {
+    for (const part of raw.split(';')) {
+      const m = /^\s*((?:volvo|bmw)\.[a-z_]{2,30})\s*=\s*((?:sensor|binary_sensor|lock|button|switch)\.[a-z0-9_]{1,160})\s*$/.exec(part);
+      if (!m) continue;
+      const ent = m[2], dom = ent.split('.')[0];
+      VEH_EXTRA[m[1]] = ent;
+      const meta = dom === 'lock' ? { actions: ['lock.lock'], attributes: ['friendly_name'] }
+        : dom === 'button' ? { actions: ['button.press'], attributes: ['friendly_name'] }
+        : dom === 'switch' ? { actions: ['switch.turn_on', 'switch.turn_off'], attributes: ['friendly_name'] }
+        : { actions: [], attributes: ['unit_of_measurement', 'friendly_name', 'device_class'] };
+      ALLOW.entities[ent] = meta;
+    }
+  }
+} catch { /* geen opties */ }
+const MEDIA_ATTRS = ['volume_level', 'is_volume_muted', 'media_title', 'media_artist', 'media_album_name', 'media_duration', 'media_position', 'source', 'group_members', 'shuffle', 'repeat', 'friendly_name'];
+// Mediaspelers (Sonos-kamers) uit de add-on-opties: "media_player.x=Badkamer;media_player.y=Gang". Bediening: afspelen, volume, groeperen.
+const SPEAKERS = [];
+try {
+  const raw = JSON.parse(fs.readFileSync('/data/options.json', 'utf8')).muziek_speakers;
+  if (typeof raw === 'string') {
+    for (const part of raw.split(';')) {
+      const m = /^\s*(media_player\.[a-z0-9_]{1,160})\s*=\s*([^|;]{1,40})\s*$/.exec(part);
+      if (m) { SPEAKERS.push({ id: m[1], room: m[2].trim() }); ALLOW.entities[m[1]] = { actions: ['media_player.media_play', 'media_player.media_pause', 'media_player.media_next_track', 'media_player.media_previous_track', 'media_player.volume_set', 'media_player.join', 'media_player.unjoin'], attributes: MEDIA_ATTRS }; }
+    }
+  }
+} catch { /* geen opties */ }
+// Tuinkoppelingen (optioneel, add-on-opties): "tuin.volgende=sensor.x;tuin.fout=binary_sensor.y;tuin.onderhoud=sensor.z". Alleen lezen.
+const GARDEN_EXTRA = {};
+try {
+  const raw = JSON.parse(fs.readFileSync('/data/options.json', 'utf8')).tuin_entiteiten;
+  if (typeof raw === 'string') {
+    for (const part of raw.split(';')) {
+      const m = /^\s*(tuin\.[a-z_]{2,30})\s*=\s*((?:sensor|binary_sensor)\.[a-z0-9_]{1,160})\s*$/.exec(part);
+      if (!m) continue;
+      GARDEN_EXTRA[m[1]] = m[2];
+      ALLOW.entities[m[2]] = { actions: [], attributes: ['unit_of_measurement', 'friendly_name', 'device_class'] };
+    }
+  }
+} catch { /* geen opties */ }
 const ENTITY_IDS = new Set(Object.keys(ALLOW.entities));
 const DOMAINS = new Set([...ENTITY_IDS].map((e) => e.split('.')[0]));
 
 // Per dienst: toegestane datavelden en hun grenzen. Geen andere velden worden doorgegeven.
 const SERVICE_SCHEMA = {
-  'light.turn_on':          { brightness_pct: { min: 1, max: 100 } },
+  'light.turn_on':          { brightness_pct: { min: 1, max: 100 }, color_temp_kelvin: { min: 1000, max: 10000 }, rgb_color: { rgb: true }, transition: { min: 0, max: 10 } },
   'light.turn_off':         {},
   'light.toggle':           {},
   'climate.set_temperature':{ temperature: { min: 5, max: 30 } },
   'climate.set_hvac_mode':  { hvac_mode: { enum: ['off', 'heat', 'cool', 'auto', 'heat_cool', 'dry', 'fan_only'] } },
+  'climate.set_fan_mode':   { fan_mode: { fromAttr: 'fan_modes' } },
+  'climate.set_swing_mode': { swing_mode: { fromAttr: 'swing_modes' } },
+  'switch.turn_on':         {},
+  'switch.turn_off':        {},
+  'lock.lock':              {},
+  'calendar.create_event':  { summary: { text: 120 }, start_date_time: { iso: true }, end_date_time: { iso: true }, start_date: { date: true }, end_date: { date: true } },
+  'media_player.media_play':        {},
+  'media_player.media_pause':       {},
+  'media_player.media_next_track':  {},
+  'media_player.media_previous_track': {},
+  'media_player.join':              { group_members: { list: 'media_player' } },
+  'media_player.unjoin':            {},
+  'button.press':           {},
   'media_player.media_play_pause': {},
   'media_player.volume_set':{ volume_level: { min: 0, max: 1 } },
   'lawn_mower.start_mowing':{},
   'lawn_mower.dock':        {},
+  'lawn_mower.pause':       {},
   'scene.turn_on':          {},
 };
 
@@ -108,6 +168,75 @@ function request(obj) {
 const FORECAST_ENTITY = 'weather.thuis';
 let forecastCache = [];
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+// ---------- Verlichting: kamerindeling (afgeleid uit de entiteitsnamen; aanpasbaar via de add-on-optie verlichting_indeling) ----------
+// Formaat optie: "light.woonkamer_woonkamer=Woonkamer|Beneden|Woonkamer;light.bureau_tom_bureau_tom=Bureau Tom|Boven" (derde deel = zichtbare naam, optioneel)
+const ROOM_RULES = [
+  [/kerst|xmas/, 'Kerstverlichting', 'Decoratie'],
+  [/^woonkamer/, 'Woonkamer', 'Beneden'],
+  [/^gang_beneden/, 'Gang', 'Beneden'],
+  [/^bureau_tom/, 'Bureau Tom', 'Boven'],
+  [/^dressing/, 'Dressing', 'Boven'],
+  [/^oprit/, 'Oprit', 'Buiten'],
+];
+const ROOM_OVERRIDES = (() => {
+  const out = {};
+  try {
+    const raw = JSON.parse(fs.readFileSync('/data/options.json', 'utf8')).verlichting_indeling;
+    if (typeof raw !== 'string') return out;
+    for (const part of raw.split(';')) {
+      const m = /^\s*((?:light|scene)\.[a-z0-9_]{1,160})\s*=\s*([^|]{1,40})\|\s*([^|]{1,30})(?:\|\s*([^|]{1,40}))?\s*$/.exec(part);
+      if (m) out[m[1]] = { room: m[2].trim(), floor: m[3].trim(), name: m[4] ? m[4].trim() : null };
+    }
+  } catch { /* geen opties */ }
+  return out;
+})();
+// Zichtbare naam uit de entiteitsnaam: ruimte-voorvoegsels, Hue-woorden en herhalingen verwijderen.
+const NAME_STRIP = ['gang beneden', 'bureau tom', 'woonkamer', 'dressing', 'oprit', 'kerstboom', 'kerstverlichting', 'xmas', 'kerst', 'buiten', 'beneden', 'hue', 'color'];
+function cleanName(obj, room) {
+  let words = obj.replace(/_/g, ' ').toLowerCase().split(/\s+/).filter(Boolean);
+  const prefixes = [room.toLowerCase(), ...NAME_STRIP].sort((x, y) => y.split(' ').length - x.split(' ').length);
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const p of prefixes) {
+      const pw = p.split(' ');
+      if (words.length > pw.length && pw.every((w, i) => words[i] === w)) { words = words.slice(pw.length); changed = true; break; }
+    }
+  }
+  // Scènes met herhaalde ruimtenaam (gang beneden gang beneden gedimd): de herhaling eraf.
+  for (let k = Math.floor(words.length / 2); k >= 1; k--) {
+    if (words.slice(0, k).join(' ') === words.slice(k, 2 * k).join(' ')) { words = words.slice(k); break; }
+  }
+  words = words.filter((w) => w !== 'hue' && w !== 'color');
+  if (!words.length) return room;
+  if (words.every((w) => /^\d+$/.test(w))) return 'Lamp ' + words.join(' ');
+  const txt = words.join(' ');
+  return txt.charAt(0).toUpperCase() + txt.slice(1);
+}
+// Energietarieven (optioneel): "stroom_dal=0.25;stroom_piek=0.30;injectie=0.10;gas=1.2;water=3.0" (EUR per kWh / m³). Niets wordt verzonnen.
+const TARIFFS = (() => {
+  const out = {};
+  try {
+    const raw = JSON.parse(fs.readFileSync('/data/options.json', 'utf8')).energie_tarieven;
+    if (typeof raw !== 'string') return out;
+    for (const part of raw.split(';')) {
+      const m = /^\s*(stroom_dal|stroom_piek|injectie|gas|water)\s*=\s*([0-9]{1,2}(?:[.,][0-9]{1,4})?)\s*$/.exec(part);
+      if (m) out[m[1]] = parseFloat(m[2].replace(',', '.'));
+    }
+  } catch { /* geen opties */ }
+  return out;
+})();
+const ROOM_INFO = {};
+for (const id of Object.keys(ALLOW.entities)) {
+  if (!/^(light|scene)\./.test(id)) continue;
+  const obj = id.split('.')[1];
+  const rule = ROOM_RULES.find(([re]) => re.test(obj));
+  const base = rule ? { room: rule[1], floor: rule[2] } : { room: 'Overige', floor: 'Overige' };
+  const ov = ROOM_OVERRIDES[id] || {};
+  const room = ov.room || base.room, floor = ov.floor || base.floor;
+  ROOM_INFO[id] = { room, floor, name: ov.name || cleanName(obj, room) };
+}
+
 // ---------- Aftellingen (verjaardagen en gebeurtenissen; alleen in de add-on-opties, niet in Git) ----------
 // Formaat per item, gescheiden door ';': Titel|dd/mm/jjjj|verjaardag  of  Titel|dd/mm/jjjj|event
 const COUNTDOWNS = (() => {
@@ -165,11 +294,30 @@ try {
   const raw = typeof opts.agenda_calendars === 'string' ? opts.agenda_calendars : '';
   for (const part of raw.split(',')) {
     const v = part.trim();
-    if (/^calendar\.[a-z0-9_]{1,160}$/.test(v) && AGENDA_CALS.length < 4) AGENDA_CALS.push(v);
+    if (/^calendar\.[a-z0-9_]{1,160}$/.test(v) && AGENDA_CALS.length < 4) {
+      AGENDA_CALS.push(v);
+      ALLOW.entities[v] = { actions: ['calendar.create_event'], attributes: [] };
+      ENTITY_IDS.add(v);
+    }
   }
 } catch { /* geen opties */ }
 let agendaEvents = [];
 function agendaState() { return { configured: AGENDA_CALS.length > 0, events: agendaEvents }; }
+// Afspraken voor een datumbereik (dag/week/maand). Alleen de agenda's uit de opties; max. 62 dagen.
+async function handleAgendaRange(client, msg) {
+  const from = Date.parse(msg.start), to = Date.parse(msg.end);
+  const reply = (o) => { if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(Object.assign({ type: 'agenda_range', start: msg.start }, o))); };
+  if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from || to - from > 62 * 86400000) { reply({ error: 'ongeldig bereik', events: [] }); return; }
+  const out = [];
+  for (const ent of AGENDA_CALS) {
+    const res = await request({ type: 'call_service', domain: 'calendar', service: 'get_events',
+      service_data: { start_date_time: new Date(from).toISOString(), end_date_time: new Date(to).toISOString() }, target: { entity_id: ent }, return_response: true });
+    if (!res.success) continue;
+    const list = (res.result && res.result.response && res.result.response[ent] && res.result.response[ent].events) || [];
+    AGENDA_CALS.forEach((c, i) => { if (c === ent) out.push(...list.slice(0, 200).filter((e) => typeof e.start === 'string' && typeof e.end === 'string').map((e) => ({ cal: i, start: e.start.slice(0, 30), end: e.end.slice(0, 30), allDay: e.start.length === 10, title: String(e.summary || '').slice(0, 120) }))); });
+  }
+  reply({ events: out });
+}
 async function fetchAgenda() {
   if (!haReady || AGENDA_CALS.length === 0) return;
   const start = new Date();
@@ -228,6 +376,28 @@ function routeStream(msg) {
     return;
   }
   out({ event: msg.event });
+}
+// Historiek (alleen voor geopende pagina's): sensoren en klimaat op de allowlist; max. 7 dagen.
+async function handleHistory(client, msg) {
+  const ent = typeof msg.entity === 'string' ? msg.entity : '';
+  const hours = msg.hours === 168 ? 168 : 24;
+  if (!ENTITY_IDS.has(ent) || !/^(sensor|climate|lawn_mower|binary_sensor|event)\./.test(ent)) { client.send(JSON.stringify({ type: 'history', entity: ent, hours, error: 'niet toegestaan' })); return; }
+  const end = new Date(), start = new Date(end.getTime() - hours * 3600e3);
+  const res = await request({ type: 'history/history_during_period', start_time: start.toISOString(), end_time: end.toISOString(), entity_ids: [ent], minimal_response: true, no_attributes: true });
+  if (!res.success) { client.send(JSON.stringify({ type: 'history', entity: ent, hours, error: 'geen historiek' })); return; }
+  const list = (res.result && res.result[ent]) || [];
+  const pts = [];
+  for (const it of list) {
+    const rawV = it.s !== undefined ? it.s : it.state;
+    const t = it.lu !== undefined ? it.lu * 1000 : Date.parse(it.last_changed || it.last_updated || '');
+    if (!Number.isFinite(t)) continue;
+    if (/^(lawn_mower|binary_sensor|event)\./.test(ent)) { pts.push([Math.round(t), String(rawV).slice(0, 40)]); continue; }
+    const v = parseFloat(rawV);
+    if (!Number.isFinite(v)) continue;
+    pts.push([Math.round(t), Math.round(v * 100) / 100]);
+  }
+  const step = Math.max(1, Math.ceil(pts.length / 240));
+  client.send(JSON.stringify({ type: 'history', entity: ent, hours, points: pts.filter((_, i) => i % step === 0) }));
 }
 function handleStream(client, msg) {
   if (typeof msg.rid !== 'string' || msg.rid.length > 40) return;
@@ -310,6 +480,7 @@ function pickAttrs(attrs, allowed) {
     const v = attrs[k];
     if (SENSITIVE_KEY.test(k)) continue;
     if (Array.isArray(v) && v.length <= 12 && v.every((x) => typeof x === 'string' && x.length <= 30 && !/[:\/]/.test(x))) { out[k] = v; continue; }
+    if (Array.isArray(v) && v.length >= 2 && v.length <= 4 && v.every((x) => typeof x === 'number' && Number.isFinite(x))) { out[k] = v; continue; }
     if (v !== null && typeof v === 'object') continue;        // geen geneste objecten
     if (typeof v === 'string' && /token=|bearer |https?:\/\//i.test(v)) continue;
     out[k] = v;
@@ -325,31 +496,65 @@ function clean(s) {
   };
 }
 function broadcastSnapshot() {
-  broadcast({ type: 'snapshot', connected: haReady, states: [...states.values()].map(clean), forecast: forecastCache, agenda: agendaState(), waste: wasteState(), countdowns: COUNTDOWNS, roles: ROLES });
+  broadcast({ type: 'snapshot', connected: haReady, states: [...states.values()].map(clean), forecast: forecastCache, agenda: agendaState(), waste: wasteState(), countdowns: COUNTDOWNS, rooms: ROOM_INFO, tariffs: TARIFFS, agendaCals: AGENDA_CALS, vehicles: VEH_EXTRA, cameraMelding: CAMERA_MELDING, speakers: SPEAKERS, garden: GARDEN_EXTRA, roles: ROLES });
 }
 
 // ---------- Bediening ----------
+function commandTargets(msg) {
+  const { entity_id, entity_ids } = msg || {};
+  return Array.isArray(entity_ids) ? entity_ids : [entity_id];
+}
 function validateCommand(msg) {
-  const { entity_id, service, data } = msg || {};
-  if (typeof entity_id !== 'string' || !ENTITY_IDS.has(entity_id)) return 'Entiteit niet toegestaan.';
+  const { service, data } = msg || {};
+  const ids = commandTargets(msg);
+  if (!ids.length || ids.length > 30) return 'Ongeldige entiteiten.';
   if (typeof service !== 'string') return 'Ongeldige dienst.';
-  const meta = ALLOW.entities[entity_id];
-  if (!(meta.actions || []).includes(service)) return 'Actie niet toegestaan voor deze entiteit.';
+  const domain = service.split('.')[0];
+  for (const id of ids) {
+    if (typeof id !== 'string' || !ENTITY_IDS.has(id)) return 'Entiteit niet toegestaan.';
+    const meta = ALLOW.entities[id];
+    if (!(meta.actions || []).includes(service)) return 'Actie niet toegestaan voor deze entiteit.';
+    if (id.split('.')[0] !== domain) return 'Entiteit past niet bij de dienst.';
+  }
   const schema = SERVICE_SCHEMA[service];
   if (!schema) return 'Onbekende dienst.';
-  const payload = { entity_id };
   const input = data && typeof data === 'object' ? data : {};
   for (const k of Object.keys(input)) {
     if (!(k in schema)) return `Veld "${k}" niet toegestaan.`;
     const rule = schema[k];
     const v = input[k];
+    if (rule.text) {
+      if (typeof v !== 'string' || v.trim().length < 1 || v.length > rule.text) return `Waarde voor "${k}" niet toegestaan.`;
+      continue;
+    }
+    if (rule.iso) {
+      if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(v)) return `Waarde voor "${k}" niet toegestaan.`;
+      continue;
+    }
+    if (rule.date) {
+      if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return `Waarde voor "${k}" niet toegestaan.`;
+      continue;
+    }
+    if (rule.list) {
+      if (!Array.isArray(v) || v.length < 1 || v.length > 12) return `Waarde voor "${k}" niet toegestaan.`;
+      if (v.some((x) => typeof x !== 'string' || !ENTITY_IDS.has(x) || !x.startsWith(rule.list + '.'))) return `Waarde voor "${k}" niet toegestaan.`;
+      continue;
+    }
+    if (rule.fromAttr) {
+      const raw = states.get(ids[0]);
+      const list = raw && raw.attributes ? raw.attributes[rule.fromAttr] : null;
+      if (!Array.isArray(list) || !list.includes(v)) return `Waarde voor "${k}" niet toegestaan.`;
+      continue;
+    }
+    if (rule.rgb) {
+      if (!Array.isArray(v) || v.length !== 3 || v.some((x) => typeof x !== 'number' || x < 0 || x > 255)) return `Waarde voor "${k}" niet toegestaan.`;
+      continue;
+    }
     if (rule.enum && !rule.enum.includes(v)) return `Waarde voor "${k}" niet toegestaan.`;
     if (rule.min !== undefined && (typeof v !== 'number' || v < rule.min || v > rule.max)) return `Waarde voor "${k}" buiten bereik.`;
-    payload[k] = v;
   }
   return null;
 }
-
 async function callService(msg) {
   const err = validateCommand(msg);
   if (err) return { ok: false, message: err };
@@ -362,11 +567,33 @@ async function callService(msg) {
 function validateCommandPayload(msg) {
   const data = {};
   for (const k of Object.keys(msg.data || {})) data[k] = msg.data[k];
-  return { entity_id: msg.entity_id, data };
+  const ids = commandTargets(msg);
+  return { entity_id: ids.length === 1 ? ids[0] : ids, data };
 }
 
 // ---------- Browser-kant ----------
 const publicDir = path.resolve(__dirname, 'public');
+// Albumhoes van een mediaspeler: het HA-pad wordt op de server opgehaald met het token; de browser krijgt alleen het beeld.
+const artCache = new Map();
+async function serveMediaArt(req, res) {
+  const q = new URL(req.url || '/', 'http://x').searchParams.get('e') || '';
+  if (!ENTITY_IDS.has(q) || !q.startsWith('media_player.')) { res.writeHead(404); return res.end(); }
+  const raw = states.get(q);
+  const pic = raw && raw.attributes && raw.attributes.entity_picture;
+  if (typeof pic !== 'string' || !pic.startsWith('/')) { res.writeHead(404); return res.end(); }
+  const path = pic.split('?')[0];
+  if (!/^\/api\/media_player_proxy\//.test(path)) { res.writeHead(404); return res.end(); }
+  const c = artCache.get(q);
+  if (c && c.pic === pic && Date.now() - c.at < 60000) return sendImg(res, c);
+  try {
+    const r = await fetch('http://supervisor/core' + path + (pic.includes('?') ? '?' + pic.split('?')[1].split('&').filter((p) => !/^token=/.test(p)).join('&') : ''), { headers: { Authorization: 'Bearer ' + TOKEN }, signal: AbortSignal.timeout(8000) });
+    const type = r.headers.get('content-type') || '';
+    if (!r.ok || !type.startsWith('image/')) { res.writeHead(404); return res.end(); }
+    const img = { at: Date.now(), buf: Buffer.from(await r.arrayBuffer()), type, pic };
+    artCache.set(q, img);
+    return sendImg(res, img);
+  } catch { res.writeHead(404); return res.end(); }
+}
 // Snapshot van een camera via de Home Assistant-API (token blijft op de server). Cache: 1 s.
 const camCache = new Map();
 function sendImg(res, img) {
@@ -400,6 +627,7 @@ function isIngress(req) {
 
 const server = http.createServer((req, res) => {
   if (!isIngress(req)) { res.writeHead(403); return res.end('Alleen via Home Assistant (Ingress).'); }
+  if ((req.url || '').split('?')[0] === '/media/art') { serveMediaArt(req, res); return; }
   const camMatch = /^\/camera\/([a-z]+)\.jpg$/.exec((req.url || '').split('?')[0]);
   if (camMatch) { serveCamera(camMatch[1], res); return; }
   let urlPath;
@@ -453,10 +681,12 @@ wss.on('connection', (client) => {
   browsers.add(client);
   let tokens = RATE_PER_SEC;
   const refill = setInterval(() => { tokens = RATE_PER_SEC; }, 1000);
-  client.send(JSON.stringify({ type: 'snapshot', connected: haReady, states: [...states.values()].map(clean), forecast: forecastCache, agenda: agendaState(), waste: wasteState(), countdowns: COUNTDOWNS, roles: ROLES }));
+  client.send(JSON.stringify({ type: 'snapshot', connected: haReady, states: [...states.values()].map(clean), forecast: forecastCache, agenda: agendaState(), waste: wasteState(), countdowns: COUNTDOWNS, rooms: ROOM_INFO, tariffs: TARIFFS, agendaCals: AGENDA_CALS, vehicles: VEH_EXTRA, cameraMelding: CAMERA_MELDING, speakers: SPEAKERS, garden: GARDEN_EXTRA, roles: ROLES }));
   client.on('message', async (raw) => {
     let msg;
     try { msg = JSON.parse(raw); } catch { return; }
+    if (msg.type === 'history') { handleHistory(client, msg); return; }
+    if (msg.type === 'agenda_range') { handleAgendaRange(client, msg); return; }
     if (typeof msg.type === 'string' && msg.type.startsWith('webrtc_')) { handleStream(client, msg); return; }
     if (msg.type !== 'call_service') return;
     if (tokens <= 0) { client.send(JSON.stringify({ type: 'error', message: 'Te veel opdrachten, probeer het zo opnieuw.' })); return; }

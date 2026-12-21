@@ -1,5 +1,5 @@
 name: Premium Dashboard
-version: "0.2.31"
+version: "0.2.41"
 slug: premium_dashboard
 description: Eigen touchscreen-dashboard voor 1920x1080, bereikbaar via Ingress na Home Assistant-login.
 arch:
@@ -32,6 +32,12 @@ options:
   agenda_calendars: ""
   afval_ics_url: ""
   aftellingen: ""
+  verlichting_indeling: ""
+  energie_tarieven: ""
+  voertuig_entiteiten: ""
+  muziek_speakers: ""
+  tuin_entiteiten: ""
+  camera_melding_bij_aanbellen: "ja"
 schema:
   bmw_battery: "str?"
   bmw_range: "str?"
@@ -45,3 +51,9 @@ schema:
   agenda_calendars: "str?"
   afval_ics_url: "str?"
   aftellingen: "str?"
+  verlichting_indeling: "str?"
+  energie_tarieven: "str?"
+  voertuig_entiteiten: "str?"
+  muziek_speakers: "str?"
+  tuin_entiteiten: "str?"
+  camera_melding_bij_aanbellen: "str?"

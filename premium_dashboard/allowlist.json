@@ -8,7 +8,14 @@
         "light.toggle"
       ],
       "attributes": [
-        "brightness"
+        "friendly_name",
+        "brightness",
+        "color_temp",
+        "color_temp_kelvin",
+        "min_color_temp_kelvin",
+        "max_color_temp_kelvin",
+        "rgb_color",
+        "supported_color_modes"
       ]
     },
     "light.bureau_tom_bureau_tom": {
@@ -18,7 +25,14 @@
         "light.toggle"
       ],
       "attributes": [
-        "brightness"
+        "friendly_name",
+        "brightness",
+        "color_temp",
+        "color_temp_kelvin",
+        "min_color_temp_kelvin",
+        "max_color_temp_kelvin",
+        "rgb_color",
+        "supported_color_modes"
       ]
     },
     "light.xmas_kerstboom": {
@@ -28,36 +42,66 @@
         "light.toggle"
       ],
       "attributes": [
-        "brightness"
+        "friendly_name",
+        "brightness",
+        "color_temp",
+        "color_temp_kelvin",
+        "min_color_temp_kelvin",
+        "max_color_temp_kelvin",
+        "rgb_color",
+        "supported_color_modes"
       ]
     },
     "climate.keuken_daikin_beneden": {
       "actions": [
-        "climate.set_temperature",
-        "climate.set_hvac_mode"
+        "climate.set_fan_mode",
+        "climate.set_hvac_mode",
+        "climate.set_swing_mode",
+        "climate.set_temperature"
       ],
       "attributes": [
         "current_temperature",
-        "temperature",
+        "fan_mode",
+        "fan_modes",
         "hvac_action",
-        "hvac_modes"
+        "hvac_modes",
+        "swing_mode",
+        "swing_modes",
+        "temperature"
       ]
     },
     "media_player.spotify_tom_muys": {
       "actions": [
-        "media_player.media_play_pause"
+        "media_player.media_play_pause",
+        "media_player.media_next_track",
+        "media_player.media_previous_track",
+        "media_player.volume_set"
       ],
       "attributes": [
+        "volume_level",
+        "is_volume_muted",
         "media_title",
-        "media_artist"
+        "media_artist",
+        "media_album_name",
+        "media_duration",
+        "media_position",
+        "source",
+        "group_members",
+        "shuffle",
+        "repeat",
+        "friendly_name"
       ]
     },
     "lawn_mower.garden_gratien": {
       "actions": [
         "lawn_mower.start_mowing",
-        "lawn_mower.dock"
+        "lawn_mower.dock",
+        "lawn_mower.pause"
       ],
-      "attributes": []
+      "attributes": [
+        "activity",
+        "friendly_name"
+      ]
     },
     "sensor.garden_gratien_batterij": {
       "actions": [],
@@ -80,26 +124,53 @@
     },
     "climate.gang_daikin_boven": {
       "actions": [
-        "climate.set_temperature",
-        "climate.set_hvac_mode"
+        "climate.set_fan_mode",
+        "climate.set_hvac_mode",
+        "climate.set_swing_mode",
+        "climate.set_temperature"
       ],
       "attributes": [
         "current_temperature",
-        "temperature",
+        "fan_mode",
+        "fan_modes",
         "hvac_action",
-        "hvac_modes"
+        "hvac_modes",
+        "swing_mode",
+        "swing_modes",
+        "temperature"
       ]
     },
     "media_player.woonkamer_woonkamer": {
-      "actions": [],
+      "actions": [
+        "media_player.media_play",
+        "media_player.media_pause",
+        "media_player.media_next_track",
+        "media_player.media_previous_track",
+        "media_player.volume_set",
+        "media_player.join",
+        "media_player.unjoin"
+      ],
       "attributes": [
+        "volume_level",
+        "is_volume_muted",
         "media_title",
-        "media_artist"
+        "media_artist",
+        "media_album_name",
+        "media_duration",
+        "media_position",
+        "source",
+        "group_members",
+        "shuffle",
+        "repeat",
+        "friendly_name"
       ]
     },
     "event.deurbel_deurbel": {
       "actions": [],
-      "attributes": []
+      "attributes": [
+        "friendly_name",
+        "event_type"
+      ]
     },
     "sensor.volvo_ex40_batterij": {
       "actions": [],
@@ -160,6 +231,811 @@
     "sensor.water_meter_waterverbruik": {
       "actions": [],
       "attributes": []
+    },
+    "light.bureau_tom_bureau_tom_2": {
+      "actions": [
+        "light.turn_on",
+        "light.turn_off",
+        "light.toggle"
+      ],
+      "attributes": [
+        "friendly_name",
+        "brightness",
+        "color_temp",
+        "color_temp_kelvin",
+        "min_color_temp_kelvin",
+        "max_color_temp_kelvin",
+        "rgb_color",
+        "supported_color_modes"
+      ]
+    },
+    "light.bureau_tom_bureau_tom_3": {
+      "actions": [
+        "light.turn_on",
+        "light.turn_off",
+        "light.toggle"
+      ],
+      "attributes": [
+        "friendly_name",
+        "brightness",
+        "color_temp",
+        "color_temp_kelvin",
+        "min_color_temp_kelvin",
+        "max_color_temp_kelvin",
+        "rgb_color",
+        "supported_color_modes"
+      ]
+    },
+    "light.dressing_dressing": {
+      "actions": [
+        "light.turn_on",
+        "light.turn_off",
+        "light.toggle"
+      ],
+      "attributes": [
+        "friendly_name",
+        "brightness",
+        "color_temp",
+        "color_temp_kelvin",
+        "min_color_temp_kelvin",
+        "max_color_temp_kelvin",
+        "rgb_color",
+        "supported_color_modes"
+      ]
+    },
+    "light.dressing_hue_color_spot_5": {
+      "actions": [
+        "light.turn_on",
+        "light.turn_off",
+        "light.toggle"
+      ],
+      "attributes": [
+        "friendly_name",
+        "brightness",
+        "color_temp",
+        "color_temp_kelvin",
+        "min_color_temp_kelvin",
+        "max_color_temp_kelvin",
+        "rgb_color",
+        "supported_color_modes"
+      ]
+    },
+    "light.dressing_hue_color_spot_6": {
+      "actions": [
+        "light.turn_on",
+        "light.turn_off",
+        "light.toggle"
+      ],
+      "attributes": [
+        "friendly_name",
+        "brightness",
+        "color_temp",
+        "color_temp_kelvin",
+        "min_color_temp_kelvin",
+        "max_color_temp_kelvin",
+        "rgb_color",
+        "supported_color_modes"
+      ]
+    },
+    "light.dressing_hue_color_spot_7": {
+      "actions": [
+        "light.turn_on",
+        "light.turn_off",
+        "light.toggle"
+      ],
+      "attributes": [
+        "friendly_name",
+        "brightness",
+        "color_temp",
+        "color_temp_kelvin",
+        "min_color_temp_kelvin",
+        "max_color_temp_kelvin",
+        "rgb_color",
+        "supported_color_modes"
+      ]
+    },
+    "light.gang_beneden_gang_beneden": {
+      "actions": [
+        "light.turn_on",
+        "light.turn_off",
+        "light.toggle"
+      ],
+      "attributes": [
+        "friendly_name",
+        "brightness",
+        "color_temp",
+        "color_temp_kelvin",
+        "min_color_temp_kelvin",
+        "max_color_temp_kelvin",
+        "rgb_color",
+        "supported_color_modes"
+      ]
+    },
+    "light.gang_beneden_hue_color_spot_1": {
+      "actions": [
+        "light.turn_on",
+        "light.turn_off",
+        "light.toggle"
+      ],
+      "attributes": [
+        "friendly_name",
+        "brightness",
+        "color_temp",
+        "color_temp_kelvin",
+        "min_color_temp_kelvin",
+        "max_color_temp_kelvin",
+        "rgb_color",
+        "supported_color_modes"
+      ]
+    },
+    "light.gang_beneden_hue_color_spot_2": {
+      "actions": [
+        "light.turn_on",
+        "light.turn_off",
+        "light.toggle"
+      ],
+      "attributes": [
+        "friendly_name",
+        "brightness",
+        "color_temp",
+        "color_temp_kelvin",
+        "min_color_temp_kelvin",
+        "max_color_temp_kelvin",
+        "rgb_color",
+        "supported_color_modes"
+      ]
+    },
+    "light.gang_beneden_hue_color_spot_3": {
+      "actions": [
+        "light.turn_on",
+        "light.turn_off",
+        "light.toggle"
+      ],
+      "attributes": [
+        "friendly_name",
+        "brightness",
+        "color_temp",
+        "color_temp_kelvin",
+        "min_color_temp_kelvin",
+        "max_color_temp_kelvin",
+        "rgb_color",
+        "supported_color_modes"
+      ]
+    },
+    "light.gang_beneden_hue_color_spot_4": {
+      "actions": [
+        "light.turn_on",
+        "light.turn_off",
+        "light.toggle"
+      ],
+      "attributes": [
+        "friendly_name",
+        "brightness",
+        "color_temp",
+        "color_temp_kelvin",
+        "min_color_temp_kelvin",
+        "max_color_temp_kelvin",
+        "rgb_color",
+        "supported_color_modes"
+      ]
+    },
+    "light.oprit_oprit": {
+      "actions": [
+        "light.turn_on",
+        "light.turn_off",
+        "light.toggle"
+      ],
+      "attributes": [
+        "friendly_name",
+        "brightness",
+        "color_temp",
+        "color_temp_kelvin",
+        "min_color_temp_kelvin",
+        "max_color_temp_kelvin",
+        "rgb_color",
+        "supported_color_modes"
+      ]
+    },
+    "light.woonkamer_woonkamer": {
+      "actions": [
+        "light.turn_on",
+        "light.turn_off",
+        "light.toggle"
+      ],
+      "attributes": [
+        "friendly_name",
+        "brightness",
+        "color_temp",
+        "color_temp_kelvin",
+        "min_color_temp_kelvin",
+        "max_color_temp_kelvin",
+        "rgb_color",
+        "supported_color_modes"
+      ]
+    },
+    "light.xmas_xmas": {
+      "actions": [
+        "light.turn_on",
+        "light.turn_off",
+        "light.toggle"
+      ],
+      "attributes": [
+        "friendly_name",
+        "brightness",
+        "color_temp",
+        "color_temp_kelvin",
+        "min_color_temp_kelvin",
+        "max_color_temp_kelvin",
+        "rgb_color",
+        "supported_color_modes"
+      ]
+    },
+    "light.oprit_kerstverlichting_buiten": {
+      "actions": [
+        "light.turn_on",
+        "light.turn_off",
+        "light.toggle"
+      ],
+      "attributes": [
+        "friendly_name",
+        "brightness",
+        "color_temp",
+        "color_temp_kelvin",
+        "min_color_temp_kelvin",
+        "max_color_temp_kelvin",
+        "rgb_color",
+        "supported_color_modes"
+      ]
+    },
+    "scene.bureau_tom_bureau_tom_blossom": {
+      "actions": [
+        "scene.turn_on"
+      ],
+      "attributes": [
+        "friendly_name"
+      ]
+    },
+    "scene.bureau_tom_bureau_tom_gouden_uren": {
+      "actions": [
+        "scene.turn_on"
+      ],
+      "attributes": [
+        "friendly_name"
+      ]
+    },
+    "scene.bureau_tom_bureau_tom_helder": {
+      "actions": [
+        "scene.turn_on"
+      ],
+      "attributes": [
+        "friendly_name"
+      ]
+    },
+    "scene.bureau_tom_bureau_tom_lezen": {
+      "actions": [
+        "scene.turn_on"
+      ],
+      "attributes": [
+        "friendly_name"
+      ]
+    },
+    "scene.bureau_tom_bureau_tom_ontladen": {
+      "actions": [
+        "scene.turn_on"
+      ],
+      "attributes": [
+        "friendly_name"
+      ]
+    },
+    "scene.bureau_tom_bureau_tom_ontspannen": {
+      "actions": [
+        "scene.turn_on"
+      ],
+      "attributes": [
+        "friendly_name"
+      ]
+    },
+    "scene.bureau_tom_bureau_tom_opkomen": {
+      "actions": [
+        "scene.turn_on"
+      ],
+      "attributes": [
+        "friendly_name"
+      ]
+    },
+    "scene.bureau_tom_bureau_tom_rusten": {
+      "actions": [
+        "scene.turn_on"
+      ],
+      "attributes": [
+        "friendly_name"
+      ]
+    },
+    "scene.bureau_tom_bureau_tom_s_nachts": {
+      "actions": [
+        "scene.turn_on"
+      ],
+      "attributes": [
+        "friendly_name"
+      ]
+    },
+    "scene.bureau_tom_bureau_tom_slaperig": {
+      "actions": [
+        "scene.turn_on"
+      ],
+      "attributes": [
+        "friendly_name"
+      ]
+    },
+    "scene.bureau_tom_bureau_tom_sprookjesboek": {
+      "actions": [
+        "scene.turn_on"
+      ],
+      "attributes": [
+        "friendly_name"
+      ]
+    },
+    "scene.bureau_tom_bureau_tom_stralen": {
+      "actions": [
+        "scene.turn_on"
+      ],
+      "attributes": [
+        "friendly_name"
+      ]
+    },
+    "scene.dressing_dressing_gedimd": {
+      "actions": [
+        "scene.turn_on"
+      ],
+      "attributes": [
+        "friendly_name"
+      ]
+    },
+    "scene.dressing_dressing_helder": {
+      "actions": [
+        "scene.turn_on"
+      ],
+      "attributes": [
+        "friendly_name"
+      ]
+    },
+    "scene.dressing_dressing_ontspannen": {
+      "actions": [
+        "scene.turn_on"
+      ],
+      "attributes": [
+        "friendly_name"
+      ]
+    },
+    "scene.gang_beneden_gang_beneden_gedimd": {
+      "actions": [
+        "scene.turn_on"
+      ],
+      "attributes": [
+        "friendly_name"
+      ]
+    },
+    "scene.gang_beneden_gang_beneden_helder": {
+      "actions": [
+        "scene.turn_on"
+      ],
+      "attributes": [
+        "friendly_name"
+      ]
+    },
+    "scene.gang_beneden_gang_beneden_ontspannen": {
+      "actions": [
+        "scene.turn_on"
+      ],
+      "attributes": [
+        "friendly_name"
+      ]
+    },
+    "scene.woonkamer_woonkamer_blossom": {
+      "actions": [
+        "scene.turn_on"
+      ],
+      "attributes": [
+        "friendly_name"
+      ]
+    },
+    "scene.woonkamer_woonkamer_heksenuur": {
+      "actions": [
+        "scene.turn_on"
+      ],
+      "attributes": [
+        "friendly_name"
+      ]
+    },
+    "scene.woonkamer_woonkamer_helder": {
+      "actions": [
+        "scene.turn_on"
+      ],
+      "attributes": [
+        "friendly_name"
+      ]
+    },
+    "scene.woonkamer_woonkamer_lezen": {
+      "actions": [
+        "scene.turn_on"
+      ],
+      "attributes": [
+        "friendly_name"
+      ]
+    },
+    "scene.woonkamer_woonkamer_ontspannen": {
+      "actions": [
+        "scene.turn_on"
+      ],
+      "attributes": [
+        "friendly_name"
+      ]
+    },
+    "scene.xmas_xmas_onder_de_boom": {
+      "actions": [
+        "scene.turn_on"
+      ],
+      "attributes": [
+        "friendly_name"
+      ]
+    },
+    "scene.xmas_xmas_roze_glinstering": {
+      "actions": [
+        "scene.turn_on"
+      ],
+      "attributes": [
+        "friendly_name"
+      ]
+    },
+    "scene.xmas_xmas_sprookjesboek": {
+      "actions": [
+        "scene.turn_on"
+      ],
+      "attributes": [
+        "friendly_name"
+      ]
+    },
+    "light.xmas_kerstboom_segment_1": {
+      "actions": [
+        "light.turn_on",
+        "light.turn_off",
+        "light.toggle"
+      ],
+      "attributes": [
+        "friendly_name",
+        "brightness",
+        "color_temp",
+        "color_temp_kelvin",
+        "min_color_temp_kelvin",
+        "max_color_temp_kelvin",
+        "rgb_color",
+        "supported_color_modes"
+      ]
+    },
+    "light.xmas_kerstboom_segment_2": {
+      "actions": [
+        "light.turn_on",
+        "light.turn_off",
+        "light.toggle"
+      ],
+      "attributes": [
+        "friendly_name",
+        "brightness",
+        "color_temp",
+        "color_temp_kelvin",
+        "min_color_temp_kelvin",
+        "max_color_temp_kelvin",
+        "rgb_color",
+        "supported_color_modes"
+      ]
+    },
+    "light.xmas_kerstboom_segment_3": {
+      "actions": [
+        "light.turn_on",
+        "light.turn_off",
+        "light.toggle"
+      ],
+      "attributes": [
+        "friendly_name",
+        "brightness",
+        "color_temp",
+        "color_temp_kelvin",
+        "min_color_temp_kelvin",
+        "max_color_temp_kelvin",
+        "rgb_color",
+        "supported_color_modes"
+      ]
+    },
+    "light.xmas_kerstboom_segment_4": {
+      "actions": [
+        "light.turn_on",
+        "light.turn_off",
+        "light.toggle"
+      ],
+      "attributes": [
+        "friendly_name",
+        "brightness",
+        "color_temp",
+        "color_temp_kelvin",
+        "min_color_temp_kelvin",
+        "max_color_temp_kelvin",
+        "rgb_color",
+        "supported_color_modes"
+      ]
+    },
+    "light.xmas_kerstboom_segment_5": {
+      "actions": [
+        "light.turn_on",
+        "light.turn_off",
+        "light.toggle"
+      ],
+      "attributes": [
+        "friendly_name",
+        "brightness",
+        "color_temp",
+        "color_temp_kelvin",
+        "min_color_temp_kelvin",
+        "max_color_temp_kelvin",
+        "rgb_color",
+        "supported_color_modes"
+      ]
+    },
+    "light.oprit_kerstverlichting_buiten_segment_1": {
+      "actions": [
+        "light.turn_on",
+        "light.turn_off",
+        "light.toggle"
+      ],
+      "attributes": [
+        "friendly_name",
+        "brightness",
+        "color_temp",
+        "color_temp_kelvin",
+        "min_color_temp_kelvin",
+        "max_color_temp_kelvin",
+        "rgb_color",
+        "supported_color_modes"
+      ]
+    },
+    "light.oprit_kerstverlichting_buiten_segment_2": {
+      "actions": [
+        "light.turn_on",
+        "light.turn_off",
+        "light.toggle"
+      ],
+      "attributes": [
+        "friendly_name",
+        "brightness",
+        "color_temp",
+        "color_temp_kelvin",
+        "min_color_temp_kelvin",
+        "max_color_temp_kelvin",
+        "rgb_color",
+        "supported_color_modes"
+      ]
+    },
+    "light.oprit_kerstverlichting_buiten_segment_3": {
+      "actions": [
+        "light.turn_on",
+        "light.turn_off",
+        "light.toggle"
+      ],
+      "attributes": [
+        "friendly_name",
+        "brightness",
+        "color_temp",
+        "color_temp_kelvin",
+        "min_color_temp_kelvin",
+        "max_color_temp_kelvin",
+        "rgb_color",
+        "supported_color_modes"
+      ]
+    },
+    "light.oprit_kerstverlichting_buiten_segment_4": {
+      "actions": [
+        "light.turn_on",
+        "light.turn_off",
+        "light.toggle"
+      ],
+      "attributes": [
+        "friendly_name",
+        "brightness",
+        "color_temp",
+        "color_temp_kelvin",
+        "min_color_temp_kelvin",
+        "max_color_temp_kelvin",
+        "rgb_color",
+        "supported_color_modes"
+      ]
+    },
+    "light.oprit_kerstverlichting_buiten_segment_5": {
+      "actions": [
+        "light.turn_on",
+        "light.turn_off",
+        "light.toggle"
+      ],
+      "attributes": [
+        "friendly_name",
+        "brightness",
+        "color_temp",
+        "color_temp_kelvin",
+        "min_color_temp_kelvin",
+        "max_color_temp_kelvin",
+        "rgb_color",
+        "supported_color_modes"
+      ]
+    },
+    "switch.keuken_daikin_beneden_streamer": {
+      "actions": [
+        "switch.turn_on",
+        "switch.turn_off"
+      ],
+      "attributes": [
+        "friendly_name"
+      ]
+    },
+    "sensor.keuken_daikin_beneden_binnentemperatuur": {
+      "actions": [],
+      "attributes": [
+        "unit_of_measurement",
+        "friendly_name"
+      ]
+    },
+    "sensor.keuken_daikin_beneden_buitentemperatuur": {
+      "actions": [],
+      "attributes": [
+        "unit_of_measurement",
+        "friendly_name"
+      ]
+    },
+    "sensor.keuken_daikin_beneden_luchtvochtigheid": {
+      "actions": [],
+      "attributes": [
+        "unit_of_measurement",
+        "friendly_name"
+      ]
+    },
+    "sensor.keuken_daikin_beneden_doelluchtvochtigheid": {
+      "actions": [],
+      "attributes": [
+        "unit_of_measurement",
+        "friendly_name"
+      ]
+    },
+    "sensor.keuken_daikin_beneden_energieverbruik_vandaag": {
+      "actions": [],
+      "attributes": [
+        "unit_of_measurement",
+        "friendly_name"
+      ]
+    },
+    "sensor.keuken_daikin_beneden_geschat_vermogen_compressor": {
+      "actions": [],
+      "attributes": [
+        "unit_of_measurement",
+        "friendly_name"
+      ]
+    },
+    "sensor.keuken_daikin_beneden_compressorfrequentie": {
+      "actions": [],
+      "attributes": [
+        "unit_of_measurement",
+        "friendly_name"
+      ]
+    },
+    "switch.gang_daikin_boven_streamer": {
+      "actions": [
+        "switch.turn_on",
+        "switch.turn_off"
+      ],
+      "attributes": [
+        "friendly_name"
+      ]
+    },
+    "sensor.gang_daikin_boven_binnentemperatuur": {
+      "actions": [],
+      "attributes": [
+        "unit_of_measurement",
+        "friendly_name"
+      ]
+    },
+    "sensor.gang_daikin_boven_buitentemperatuur": {
+      "actions": [],
+      "attributes": [
+        "unit_of_measurement",
+        "friendly_name"
+      ]
+    },
+    "sensor.gang_daikin_boven_luchtvochtigheid": {
+      "actions": [],
+      "attributes": [
+        "unit_of_measurement",
+        "friendly_name"
+      ]
+    },
+    "sensor.gang_daikin_boven_doelluchtvochtigheid": {
+      "actions": [],
+      "attributes": [
+        "unit_of_measurement",
+        "friendly_name"
+      ]
+    },
+    "sensor.gang_daikin_boven_energieverbruik_vandaag": {
+      "actions": [],
+      "attributes": [
+        "unit_of_measurement",
+        "friendly_name"
+      ]
+    },
+    "sensor.gang_daikin_boven_geschat_vermogen_compressor": {
+      "actions": [],
+      "attributes": [
+        "unit_of_measurement",
+        "friendly_name"
+      ]
+    },
+    "sensor.gang_daikin_boven_compressorfrequentie": {
+      "actions": [],
+      "attributes": [
+        "unit_of_measurement",
+        "friendly_name"
+      ]
+    },
+    "binary_sensor.deurbel_persoon_gedetecteerd": {
+      "actions": [],
+      "attributes": [
+        "friendly_name",
+        "device_class"
+      ]
+    },
+    "binary_sensor.deurbel_beweging": {
+      "actions": [],
+      "attributes": [
+        "friendly_name",
+        "device_class"
+      ]
+    },
+    "binary_sensor.deurbel_voertuig_gedetecteerd": {
+      "actions": [],
+      "attributes": [
+        "friendly_name",
+        "device_class"
+      ]
+    },
+    "binary_sensor.deurbel_pakketdetectie": {
+      "actions": [],
+      "attributes": [
+        "friendly_name",
+        "device_class"
+      ]
+    },
+    "binary_sensor.deurbel_dier_gedetecteerd": {
+      "actions": [],
+      "attributes": [
+        "friendly_name",
+        "device_class"
+      ]
+    },
+    "binary_sensor.camera_voorgevel_persoon_gedetecteerd": {
+      "actions": [],
+      "attributes": [
+        "friendly_name",
+        "device_class"
+      ]
+    },
+    "binary_sensor.camera_achtergevel_persoon_gedetecteerd": {
+      "actions": [],
+      "attributes": [
+        "friendly_name",
+        "device_class"
+      ]
+    },
+    "binary_sensor.camera_zijgevel_persoon_gedetecteerd": {
+      "actions": [],
+      "attributes": [
+        "friendly_name",
+        "device_class"
+      ]
     }
   }
 }
