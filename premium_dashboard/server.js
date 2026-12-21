@@ -512,6 +512,7 @@ function clean(s) {
     entity_id: s.entity_id,
     state: String(s.state),
     attrs: pickAttrs(s.attributes, meta.attributes || []),
+    last_updated: s.last_updated || null,
   };
 }
 function broadcastSnapshot() {

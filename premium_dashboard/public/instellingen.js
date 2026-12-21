@@ -187,6 +187,7 @@ function renderSettings() {
   if (pinMode) { renderPinPad(box); return; }
   if (pinInfo() && !settingsUnlocked) { pinMode = 'unlock'; renderPinPad(box); return; }
   box.replaceChildren();
+  if (!settingsCat) { renderHub(box); return; }
   const s = settings();
   const head = el('div', 'en-top');
   const t = el('div', 'cl-title');
@@ -195,6 +196,7 @@ function renderSettings() {
   head.appendChild(t);
   box.appendChild(head);
 
+  if (settingsCat) { const bk = el('button', 'lp-chip', '← Configuratiecentrum'); bk.type = 'button'; bk.addEventListener('click', () => { settingsCat = null; renderSettings(); }); box.appendChild(bk); }
   // Rij 1: tegels en menuvolgorde
   const row1 = el('div', 'set-row');
   const c1 = setCard('Tegels op het overzicht', 'Uitgeschakelde tegels verdwijnen; de overige blijven op hun plek.');
@@ -422,7 +424,49 @@ function renderSettings() {
     cr.appendChild(r);
   }
   row4.appendChild(cr);
+  // Volgorde van de ruimtes op de verlichtingspagina (↑ ↓).
+  const cvr = setCard('Volgorde ruimtes', 'Zo staan de ruimtes op de verlichtingspagina.');
+  const rnames = roomsList().map((r) => r.room);
+  rnames.forEach((name, i) => {
+    const r = el('div', 'set-item');
+    r.appendChild(el('span', 'set-name', name));
+    const up = el('button', 'set-mv', '↑'); up.type = 'button'; up.disabled = i === 0;
+    const dn = el('button', 'set-mv', '↓'); dn.type = 'button'; dn.disabled = i === rnames.length - 1;
+    const move = (d) => { const o = rnames.slice(); const j = i + d; [o[i], o[j]] = [o[j], o[i]]; s.ruimteVolgorde = o; saveSettings(); renderSettings(); if (currentPage === 'lights') renderLights(); };
+    up.addEventListener('click', () => move(-1)); dn.addEventListener('click', () => move(1));
+    r.appendChild(up); r.appendChild(dn); cvr.appendChild(r);
+  });
+  if (!rnames.length) cvr.appendChild(el('div', 'set-hint', 'Nog geen ruimtes beschikbaar.'));
+  row4.appendChild(cvr);
   box.appendChild(row4);
+  // Nieuwe onderdelen per categorie
+  const cMu = setCard('Muziek', 'Standaardspeler en bronnen. Favorieten kies je via bladeren op de muziekpagina.');
+  cMu.appendChild(el('div', 'set-sub', 'Standaardspeler (opent op de muziekpagina)'));
+  cMu.appendChild(segmented(speakerList().map((sp) => [sp.id, sp.room]), s.standaardSpeler || musicSel, (v) => { s.standaardSpeler = v; saveSettings(); musicSel = v; renderSettings(); }, 'Standaardspeler'));
+  cMu.appendChild(el('div', 'set-hint', 'Bronnen per speaker: TV, Radio en Spotify, zoals de speaker ze aanbiedt.'));
+  box.appendChild(cMu);
+  const cEn = setCard('Energietarieven', 'Voorlopig niet grafisch beheerbaar.');
+  cEn.appendChild(el('div', 'set-hint', 'Tarieven en vaste kosten staan in de serveropties (energie_tarieven). Ze gelden centraal voor alle schermen.'));
+  box.appendChild(cEn);
+  const cAg = setCard('Agenda', 'Centraal: gelden voor alle schermen.');
+  cAg.appendChild(el('div', 'set-hint', 'Zichtbare kalenders: ' + (agendaCals.length ? agendaCals.map((c) => calName(c)).join(', ') : 'nog geen (serveropties: agenda_calendars).')));
+  cAg.appendChild(el('div', 'set-hint', 'Verjaardagen komen uit de aftellingen (serveropties) en uit je eigen aftellingen hierboven.'));
+  cAg.appendChild(el('div', 'set-hint', 'Afspraken wijzigen en verwijderen: niet beschikbaar via de agendakoppeling.'));
+  box.appendChild(cAg);
+  const cVo = setCard('Voertuigen', 'Centraal: gelden voor alle schermen.');
+  cVo.appendChild(el('div', 'set-hint', 'Zichtbare gegevens: batterij, actieradius, laadstatus, laadvermogen, kabel, kilometerstand en deuren (waar gekoppeld).'));
+  cVo.appendChild(el('div', 'set-hint', 'Laadpaal: status en sessies op de voertuigpagina. Laadvergoedingen volgen met de tarieven.'));
+  box.appendChild(cVo);
+  const cSc = setCard('Kioskmodus', 'Fully Kiosk Browser: pas als het scherm er is.');
+  cSc.appendChild(el('div', 'set-hint', 'Helderheid, wekken bij aanbellen en kioskmodus worden met Fully Kiosk ingesteld, nadat het scherm is geïnstalleerd.'));
+  box.appendChild(cSc);
+  const cSy = setCard('Systeem', 'Centraal: gelden voor alle schermen.');
+  cSy.appendChild(el('div', 'set-hint', 'Versie: ' + (appVersion || '–') + ' · Verbinding met Home Assistant: ' + (connected === true ? 'verbonden' : connected === false ? 'verbroken' : 'verbinden…')));
+  const roleKeys = ['bmw_battery', 'bmw_range', 'bmw_charge_status', 'bmw_plug', 'bmw_charge_limit', 'bmw_km'];
+  const missing = roleKeys.filter((k) => !roles[k]);
+  cSy.appendChild(el('div', 'set-hint', 'Koppelingen: ' + (missing.length ? 'ontbreekt nog ' + missing.join(', ') : 'alle BMW-koppelingen ingesteld') + '.'));
+  cSy.appendChild(el('div', 'set-hint', 'Diagnostiek: ' + states.size + ' entiteiten in het dashboard. CPU- en RAM-gebruik zijn niet beschikbaar in het dashboard; zie Home Assistant.'));
+  box.appendChild(cSy);
   // Beheer
   const c6 = setCard('Beheer', null);
   c6.appendChild(el('p', 'set-hint', 'Deze voorkeuren gelden voor dit scherm. Add-on-opties beheer je in Home Assistant; wijzigingen daar vragen een herstart van de add-on.'));
@@ -430,6 +474,9 @@ function renderSettings() {
   const info = el('div', 'set-info');
   info.appendChild(el('div', 'set-hint', 'Versie: ' + (appVersion || '–')));
   info.appendChild(el('div', 'set-hint', 'Verbinding met Home Assistant: ' + (connected === true ? 'verbonden' : connected === false ? 'verbroken' : 'verbinden…')));
+  info.appendChild(el('div', 'set-hint', 'Tuin: kaartweergave en maaizones zijn niet gekoppeld. Volgende maaibeurt is alleen zichtbaar als die sensor is ingesteld.'));
+  info.appendChild(el('div', 'set-hint', 'Voertuigen: bedieningen en extra gegevens staan in de serveropties (voertuig_entiteiten).'));
+  info.appendChild(el('div', 'set-hint', 'Gezinsagenda: nieuwe afspraken aanmaken werkt. Wijzigen en verwijderen zijn via de agendakoppeling nog niet beschikbaar (Home Assistant biedt daarvoor geen dienst aan).'));
   c6.appendChild(info);
   reset.addEventListener('click', () => askConfirm('Standaard herstellen?', 'Tegels, menuvolgorde, schermprofiel en meldingen gaan terug naar de standaardwaarden.', () => {
     try { localStorage.removeItem(SET_KEY); } catch (e) { /* niets te verwijderen */ }
@@ -451,6 +498,7 @@ function renderSettings() {
   c6.appendChild(pinRow);
   c6.appendChild(reset);
   box.appendChild(c6);
+  applyCategoryView(box);
 }
 
 // Snelacties op het overzicht: gekozen lampen (max. 3); zonder keuze de standaard.
@@ -579,3 +627,58 @@ function showSaver() {
 function hideSaver() { if (!saverEl) return; clearInterval(saverEl._t); saverEl.remove(); saverEl = null; }
 // Automatisch schermprofiel bijwerken (elke minuut).
 setInterval(applyProfile, 60000);
+
+// ---------- Configuratiecentrum: hoofdpagina met negen categorieën ----------
+let settingsCat = null;
+const SET_CATS = [
+  ['dashboard', 'Dashboard', 'layout-grid', 'Tegels, menu en snelacties', 'scherm'],
+  ['scherm', 'Schermbeheer', 'sun', 'Profielen, helderheid en screensaver', 'scherm'],
+  ['verlicht', 'Verlichting', 'lightbulb', 'Ruimten, namen en scènes', 'scherm'],
+  ['energie', 'Energietarieven', 'zap', 'Tarieven en kosten', 'centraal'],
+  ['voertuig', 'Voertuigen', 'car', 'Bedieningen en gegevens', 'centraal'],
+  ['agenda', 'Agenda', 'calendar-days', 'Kalenders en aftellingen', 'centraal'],
+  ['muziek', 'Muziek', 'music', 'Speakers, bronnen en standaard', 'scherm'],
+  ['meld', 'Meldingen', 'bell', 'Voorkeuren en stille uren', 'scherm'],
+  ['systeem', 'Systeem', 'settings', 'Versie, verbinding, diagnostiek en beveiliging', 'centraal'],
+];
+const CAT_OF_TITLE = {
+  'Tegels op het overzicht': 'dashboard', 'Volgorde van het menu': 'dashboard', 'Volgorde rechterkolom': 'dashboard',
+  'Schermprofiel': 'scherm', 'Kioskmodus': 'scherm',
+  'Iconen kamers': 'verlicht', 'Ruimte-indeling': 'verlicht', 'Volgorde ruimtes': 'verlicht', 'Sfeermodi (scènes)': 'verlicht',
+  'Muziek': 'muziek',
+  'Slimme meldingen': 'meld', 'Laatste meldingen': 'meld',
+  'Energietarieven': 'energie',
+  'Voertuigbediening': 'voertuig', 'Voertuigen': 'voertuig',
+  'Aftelkalenders': 'agenda', 'Agenda': 'agenda',
+  'Systeem': 'systeem', 'Beheer': 'systeem',
+};
+function renderHub(box) {
+  const head = el('div', 'en-top');
+  const t = el('div', 'cl-title'); t.appendChild(el('h2', null, 'Configuratiecentrum')); t.appendChild(el('div', 'lp-sub', 'Per scherm: geldt alleen voor dit touchscreen. Centraal: geldt voor alle schermen.'));
+  head.appendChild(t); box.appendChild(head);
+  const grid = el('div', 'cc-grid');
+  for (const [id, title, ico, sub, scope] of SET_CATS) {
+    const b = el('button', 'cc-tile'); b.type = 'button';
+    b.setAttribute('aria-label', title);
+    const top = el('div', 'cc-top'); top.appendChild(icon(ico)); top.appendChild(el('span', 'cc-scope ' + scope, scope === 'centraal' ? 'Centraal' : 'Per scherm')); b.appendChild(top);
+    b.appendChild(el('div', 'cc-title', title));
+    b.appendChild(el('div', 'cc-sub', sub));
+    b.addEventListener('click', () => { settingsCat = id; renderSettings(); });
+    grid.appendChild(b);
+  }
+  box.appendChild(grid);
+}
+// Toon in een categorie alleen de kaarten die erbij horen; lege rijen verdwijnen.
+function applyCategoryView(box) {
+  if (!settingsCat) return;
+  const titleOf = (card) => { const t = card.querySelector('.set-title'); return t ? t.textContent : ''; };
+  const catOf = (card) => CAT_OF_TITLE[titleOf(card)] || 'dashboard';
+  for (const child of [...box.children]) {
+    if (child.classList.contains('set-row')) {
+      for (const card of [...child.children]) if (catOf(card) !== settingsCat) card.remove();
+      if (!child.children.length) child.remove();
+    } else if (child.classList.contains('card')) {
+      if (catOf(child) !== settingsCat) child.remove();
+    }
+  }
+}

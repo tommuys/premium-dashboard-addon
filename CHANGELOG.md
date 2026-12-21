@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.46
+- Overzicht: energiebalk met iconen en stroomrichting; marge onder de weertegel; voertuigregel met dezelfde kW-weergave als de detailpagina.
+- Verlichting: grotere ruimtetegels en knoppen; warme gloed bij actieve ruimtes; doorklik-label "Lampen"; instelbare volgorde van de ruimtes.
+- Klimaat: ronde temperatuurweergave met de actuele temperatuur in het midden; plus en min naast het doel; schakelaar Aan/Uit; vijf modi op één rij met iconen; geavanceerd deel uitklapbaar; grafiek over de gekozen periode met tijdsaanduidingen en onderbrekingen bij ontbrekende metingen; Beneden voor Boven.
+- Energie: vermogensgrafiek over de volle breedte met vaste kleuren (afname goud, teruglevering groen); tabs Dag, Week en Maand; Laadpaal als knooppunt in het stroomschema.
+- Voertuigen: vaste rijen voor BMW iX M70 en Volvo EX40 (inclusief kilometerstand en deuren); laadtijd alleen tijdens het laden; laatst bijgewerkt; lege bedieningskaders verdwenen; compacte laadpaaltegel.
+- Muziek: één centrale speler voor Ruimte of Spotify; losse Spotify-kaart onderaan verwijderd; bladeren door mediabronnen met afspelen (nog niet getest met echte bronnen).
+- Tuin: grotere grasrobotafbeelding; knoppen met icoon; storingsmelding; weericonen; periodes 7, 30 en 90 dagen; compacte melding bij lege historiek.
+- Camera's: iconen per detectietype; filters per camera en type; dubbele meldingen gegroepeerd; gebeurtenissen aanklikbaar naar het livebeeld; snapshot en livebeeld onderscheiden.
+- Gezinsagenda: dynamisch aantal weken per maand (maandag-zondag); grotere dagtegels; vandaag gemarkeerd; agendabeperkingen verplaatst naar het configuratiecentrum.
+- Configuratiecentrum: hoofdpagina met negen categorietegels (3×3), per scherm of centraal; categoriepagina\x27s; scènes per sfeermodus; eigen aftelkalenders; ruimte-indeling en iconen per kamer; standaardspeler; versie- en koppelingsoverzicht; pincode onder Systeem.
+- Algemeen: subtielere achtergrond; hoger contrast voor secundaire tekst; minimale aanraakhoogte van 48 pixels; geen kaders binnen kaders.
+- Niet in deze versie: energietarieven grafisch (geschrapt); Fully Kiosk-onderdelen (wachten op het scherm); zoeken in muziek; gebeurtenisbeelden van camera's; Jaar- en maandpiek in energie.
+
+
 ## 0.2.45
 - Overzicht: klimaattegels Beneden en Boven gevuld; weerregel binnen de tegel; agenda toont alleen volledige afspraken; Volvo-kaart met kilometerstand en deurstatus.
 - Klimaat: Beneden eerst; modi met iconen; ventilator, luchtstroom en streamer in een uitklapbaar deel; grotere grafiekassen.
