@@ -433,6 +433,38 @@ async function handleStats(client, msg) {
   }
   client.send(JSON.stringify({ type: "stats", entity: ent, period, hours, points: pts }));
 }
+// ---------- Music Assistant: zoeken en afspelen via de Home Assistant-integratie (alleen lezen + afspeelopdracht) ----------
+const MA_PLAYERS = ['media_player.woonkamer', 'media_player.keuken', 'media_player.gang', 'media_player.badkamer'];
+let MA_ENTRY = null;
+async function maEntry() {
+  if (MA_ENTRY) return MA_ENTRY;
+  const res = await request({ type: 'config_entries/get', domain: 'music_assistant' });
+  const list = res && res.success && Array.isArray(res.result) ? res.result : [];
+  const e = list.find((x) => x && typeof x.entry_id === 'string');
+  if (e) MA_ENTRY = e.entry_id;
+  return MA_ENTRY;
+}
+const MA_URI_RE = /^[A-Za-z0-9_-]{1,40}:\/\/[A-Za-z0-9_:\/.-]{1,200}$/;
+async function handleMaSearch(client, msg) {
+  const reply = (o) => { if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(Object.assign({ type: 'ma_search' }, o))); };
+  const q = typeof msg.query === 'string' ? msg.query.trim().slice(0, 80) : '';
+  if (q.length < 2) return reply({ error: 'Zoek op minimaal 2 tekens.' });
+  const entry = await maEntry();
+  if (!entry) return reply({ error: 'Music Assistant niet gevonden.' });
+  const res = await request({ type: 'call_service', domain: 'music_assistant', service: 'search', service_data: { config_entry_id: entry, name: q, media_type: ['artist'], limit: 10, library_only: false }, return_response: true });
+  if (!res.success) return reply({ error: 'Zoeken mislukt.' });
+  const arts = res.result && res.result.response && Array.isArray(res.result.response.artists) ? res.result.response.artists : [];
+  reply({ query: q, results: arts.slice(0, 10).map((a) => ({ name: String(a.name || '').slice(0, 80), uri: String(a.uri || '') })).filter((a) => MA_URI_RE.test(a.uri)) });
+}
+async function handleMaPlay(client, msg) {
+  const reply = (o) => { if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(Object.assign({ type: 'ma_play' }, o))); };
+  if (!MA_PLAYERS.includes(msg.player)) return reply({ error: 'Onbekende ruimte.' });
+  if (typeof msg.uri !== 'string' || !MA_URI_RE.test(msg.uri)) return reply({ error: 'Ongeldig item.' });
+  const entry = await maEntry();
+  if (!entry) return reply({ error: 'Music Assistant niet gevonden.' });
+  const res = await request({ type: 'call_service', domain: 'music_assistant', service: 'play_media', service_data: { media_id: msg.uri, media_type: 'artist', enqueue: 'replace' }, target: { entity_id: msg.player } });
+  reply(res.success ? { ok: true, player: msg.player } : { error: 'Afspelen mislukt.' });
+}
 async function handleHistory(client, msg) {
   const ent = typeof msg.entity === 'string' ? msg.entity : '';
   const hours = [24, 48, 168, 720, 2160, 8760].includes(msg.hours) ? msg.hours : 24; // 1 dag, 7 dagen, 30 dagen, 90 dagen (seizoen)
@@ -750,6 +782,8 @@ wss.on('connection', (client) => {
     if (msg.type === 'stats') { handleStats(client, msg); return; }
     if (msg.type === 'agenda_range') { handleAgendaRange(client, msg); return; }
     if (msg.type === 'browse') { handleBrowse(client, msg); return; }
+    if (msg.type === 'ma_search') { handleMaSearch(client, msg); return; }
+    if (msg.type === 'ma_play') { handleMaPlay(client, msg); return; }
     if (typeof msg.type === 'string' && msg.type.startsWith('webrtc_')) { handleStream(client, msg); return; }
     if (msg.type !== 'call_service') return;
     if (tokens <= 0) { client.send(JSON.stringify({ type: 'error', message: 'Te veel opdrachten, probeer het zo opnieuw.' })); return; }

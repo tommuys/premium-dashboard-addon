@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.80
+- Muziek: artiest zoeken via Music Assistant (zoekdienst in Home Assistant). Kies een ruimte (Woonkamer, Keuken, Gang, Badkamer), selecteer een artiest en speel hem af in die ruimte.
+- Muziek: volume-regelaar per gekozen ruimte.
+- Muziek: de play- en pauzeknop toont meteen de verwachte status.
+- Verificatie: zoeken is in Home Assistant getest. Het afspelen vanuit het dashboard en de Kantoor-ruimte zijn nog niet gecontroleerd.
+
+
 ## 0.2.79
 - Voertuigen en laden: beide voertuigtegels even hoog. Vergrendelen is uitgeschakeld als het voertuig al vergrendeld is en de status actueel is.
 - Laadpaal: dubbele status rechtsboven en de overbodige tekst onder het kerncijfer zijn weg.

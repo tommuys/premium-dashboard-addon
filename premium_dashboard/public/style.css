@@ -1563,3 +1563,16 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .main.car-on .veh-act:disabled{cursor:default}
 /* 0.2.79b: muziek: knop toont meteen de verwachte status */
 .mu-btn.pending,.mu-mini.pending{opacity:.6}
+/* 0.2.80: muziek: artiest zoeken, ruimte kiezen, afspelen en volume per ruimte */
+.ma-card{display:flex;flex-direction:column;gap:12px;padding:18px 22px}
+.ma-row{display:flex;gap:12px;align-items:center}
+.ma-input{flex:1;min-width:0;height:56px;font-size:20px;padding:0 18px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(150,190,255,.25);color:#fff}
+.ma-go{min-height:56px;padding:0 26px;font-size:20px}
+.ma-rooms{display:flex;gap:10px;flex-wrap:wrap}
+.ma-list{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow-y:auto}
+.ma-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 10px;border-bottom:1px solid rgba(150,190,255,.12)}
+.ma-name{font-size:22px;color:#fff}
+.ma-play{min-height:52px;font-size:18px;padding:0 20px;white-space:nowrap}
+.main.music-on .ma-card{height:auto !important;flex:none !important;min-height:0 !important;overflow:visible}
+.main.music-on .musicpage,.main.music-on #musicpage{overflow-y:auto;scrollbar-width:thin}
+.main.music-on .ma-play{width:auto !important;height:auto !important;min-width:0;border-radius:16px !important;padding:12px 22px !important;font-size:19px !important;white-space:nowrap}

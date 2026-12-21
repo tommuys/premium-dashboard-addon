@@ -2205,6 +2205,60 @@ function browseCard() {
   c.appendChild(grid);
   return c;
 }
+// Artiest zoeken (Music Assistant via Home Assistant), ruimte kiezen, afspelen en volume per ruimte.
+const maState = { query: '', results: [], loading: false, error: '', room: 'media_player.woonkamer', status: '' };
+const MA_ROOMS = [['media_player.woonkamer', 'Woonkamer'], ['media_player.keuken', 'Keuken'], ['media_player.gang', 'Gang'], ['media_player.badkamer', 'Badkamer']];
+function roomName(id) { const r = MA_ROOMS.find((x) => x[0] === id); return r ? r[1] : id; }
+function onMaMsg(m) {
+  if (m.type === 'ma_search') {
+    maState.loading = false;
+    if (m.error) { maState.error = m.error; maState.results = []; }
+    else { maState.results = m.results || []; maState.error = maState.results.length ? '' : 'Geen artiesten gevonden.'; }
+  }
+  if (m.type === 'ma_play') maState.status = m.error ? m.error : 'Speelt af in ' + roomName(m.player) + '.';
+  if (currentPage === 'music') renderMusic();
+}
+function maSearchCard() {
+  const c = el('section', 'card ma-card');
+  c.appendChild(el('div', 'lbl', 'Artiest zoeken en afspelen'));
+  const row = el('div', 'ma-row');
+  const inp = document.createElement('input'); inp.type = 'search'; inp.placeholder = 'Artiest, bv. Queen'; inp.className = 'ma-input'; inp.value = maState.query;
+  const doSearch = () => {
+    const q = inp.value.trim();
+    if (q.length < 2) { maState.error = 'Zoek op minimaal 2 tekens.'; renderMusic(); return; }
+    maState.query = q; maState.loading = true; maState.error = ''; maState.results = [];
+    send({ type: 'ma_search', query: q }); renderMusic();
+  };
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
+  const btn = el('button', 'mu-btn ma-go', 'Zoek'); btn.type = 'button'; btn.addEventListener('click', doSearch);
+  row.appendChild(inp); row.appendChild(btn); c.appendChild(row);
+  const rooms = el('div', 'ma-rooms');
+  for (const [id, lab] of MA_ROOMS) {
+    const b = el('button', 'cl-tab' + (maState.room === id ? ' on' : ''), lab); b.type = 'button';
+    b.addEventListener('click', () => { maState.room = id; renderMusic(); });
+    rooms.appendChild(b);
+  }
+  c.appendChild(rooms);
+  if (maState.loading) c.appendChild(el('div', 'note', 'Zoeken…'));
+  if (maState.error) c.appendChild(el('div', 'note', maState.error));
+  if (maState.results.length) {
+    const list = el('div', 'ma-list');
+    for (const r of maState.results) {
+      const item = el('div', 'ma-item');
+      item.appendChild(el('span', 'ma-name', r.name));
+      const play = el('button', 'mu-btn ma-play', 'Afspelen in ' + roomName(maState.room)); play.type = 'button';
+      play.addEventListener('click', () => { maState.status = 'Bezig met starten…'; send({ type: 'ma_play', player: maState.room, uri: r.uri }); renderMusic(); });
+      item.appendChild(play); list.appendChild(item);
+    }
+    c.appendChild(list);
+  }
+  if (maState.status) c.appendChild(el('div', 'note', maState.status));
+  const ms = st(maState.room);
+  const vNum = ms && ms.attrs ? num(ms.attrs.volume_level) : null;
+  const vol = vNum !== null ? Math.round(vNum * 100) : 30;
+  c.appendChild(lightSlider('Volume ' + roomName(maState.room), 0, 100, vol, (v) => mediaCmd(maState.room, 'media_player.volume_set', { data: { volume_level: v / 100 } }), '%', 'lp-slider ma-vol'));
+  return c;
+}
 function renderMusic() {
   const box = document.getElementById('musicpage');
   if (!box || lightsDragging) return;
@@ -2212,6 +2266,7 @@ function renderMusic() {
   const head = el('div', 'en-top');
   const t = el('div', 'cl-title'); t.appendChild(el('h2', null, 'Muziek')); t.appendChild(el('div', 'lp-sub', 'Sonos en Spotify')); head.appendChild(t);
   box.appendChild(head);
+  box.appendChild(maSearchCard());
   const row = el('div', 'mu-row');
   row.appendChild(nowPlayingCard(nowTarget()));
   const rooms = el('section', 'card mu-rooms');
@@ -2780,6 +2835,8 @@ function connect() {
     } else if (m.type === 'agenda') {
       agenda = { configured: !!m.configured, events: Array.isArray(m.events) ? m.events : [] };
       schedule();
+    } else if (m.type === 'ma_search' || m.type === 'ma_play') {
+      onMaMsg(m);
     } else if (m.type === 'browse') {
       onBrowse(m);
     } else if (m.type === 'agenda_range') {

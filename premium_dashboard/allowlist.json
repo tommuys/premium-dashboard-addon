@@ -1049,6 +1049,94 @@
         "stop_reason",
         "unit_of_measurement"
       ]
+    },
+    "media_player.woonkamer": {
+      "actions": [
+        "media_player.media_play",
+        "media_player.media_pause",
+        "media_player.media_next_track",
+        "media_player.media_previous_track",
+        "media_player.volume_set"
+      ],
+      "attributes": [
+        "friendly_name",
+        "media_title",
+        "media_artist",
+        "media_album_name",
+        "media_duration",
+        "media_position",
+        "volume_level",
+        "source",
+        "source_list",
+        "shuffle",
+        "repeat"
+      ]
+    },
+    "media_player.keuken": {
+      "actions": [
+        "media_player.media_play",
+        "media_player.media_pause",
+        "media_player.media_next_track",
+        "media_player.media_previous_track",
+        "media_player.volume_set"
+      ],
+      "attributes": [
+        "friendly_name",
+        "media_title",
+        "media_artist",
+        "media_album_name",
+        "media_duration",
+        "media_position",
+        "volume_level",
+        "source",
+        "source_list",
+        "shuffle",
+        "repeat"
+      ]
+    },
+    "media_player.gang": {
+      "actions": [
+        "media_player.media_play",
+        "media_player.media_pause",
+        "media_player.media_next_track",
+        "media_player.media_previous_track",
+        "media_player.volume_set"
+      ],
+      "attributes": [
+        "friendly_name",
+        "media_title",
+        "media_artist",
+        "media_album_name",
+        "media_duration",
+        "media_position",
+        "volume_level",
+        "source",
+        "source_list",
+        "shuffle",
+        "repeat"
+      ]
+    },
+    "media_player.badkamer": {
+      "actions": [
+        "media_player.media_play",
+        "media_player.media_pause",
+        "media_player.media_next_track",
+        "media_player.media_previous_track",
+        "media_player.volume_set"
+      ],
+      "attributes": [
+        "friendly_name",
+        "media_title",
+        "media_artist",
+        "media_album_name",
+        "media_duration",
+        "media_position",
+        "volume_level",
+        "source",
+        "source_list",
+        "shuffle",
+        "repeat"
+      ]
     }
   }
 }
