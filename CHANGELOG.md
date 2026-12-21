@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.52
+- Klimaat: Beneden en Boven gebruiken dezelfde Y-as met ronde temperatuurwaarden.
+- Klimaat: legenda toont de gewenste temperatuur; het doel heet nu "Gewenste temperatuur".
+- Klimaat: lijnen iets dikker; statistieken groter en zonder binnenkaders.
+- Klimaat: de historiek wordt elke vijf minuten ververst terwijl de pagina open staat, zodat metingen niet uren oud blijven. Het eindpunt van de lijn is de actuele sensorwaarde.
+
+
 ## 0.2.51
 - Klimaat: aan/uit-schakelaar rechts naast de naam van de verdieping; geen "Nu" meer in de temperatuurcirkel; min- en plusknop dichter bij de doeltemperatuur.
 - Klimaat: meetwaarden onderaan groter en zonder binnenkaders; beide verdiepingen passen op 1920×1080 zonder scrollen.

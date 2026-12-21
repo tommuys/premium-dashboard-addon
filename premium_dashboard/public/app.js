@@ -1083,6 +1083,7 @@ function lineChart(series, hours, opts) {
   if (!inWin.length) { svg.appendChild(mk('text', { x: W / 2, y: H / 2, 'text-anchor': 'middle', class: 'cl-msg' }, 'Nog geen historiek in deze periode')); return svg; }
   let lo = Math.min(...inWin.map((q) => q[1])), hi = Math.max(...inWin.map((q) => q[1]));
   if (o.target !== null && o.target !== undefined && !Number.isNaN(o.target)) { lo = Math.min(lo, o.target); hi = Math.max(hi, o.target); }
+  if (o.range) { lo = Math.min(lo, o.range.lo); hi = Math.max(hi, o.range.hi); }
   const ticks = niceTicks(lo, hi);
   const v0 = ticks[0], v1 = ticks[ticks.length - 1];
   const x = (t) => pl + (t - t0) / Math.max(1, t1 - t0) * (W - pl - pr);
@@ -1184,6 +1185,18 @@ function modeSeg(items, current, onPick) {
   }
   return row;
 }
+// Gedeeld bereik voor alle verdiepingen: dezelfde Y-as voor Beneden en Boven.
+function climateSharedRange() {
+  const vals = [];
+  const t0 = Date.now() - climateRange * 3600e3;
+  for (const u of CLIMATE_UNITS) {
+    for (const ent of [u.binnen, u.buiten]) for (const q of (Array.isArray(histSeries(ent)) ? histSeries(ent) : [])) if (q[0] >= t0) vals.push(q[1]);
+    const cs = st(u.climate); const tg = cs && cs.attrs ? num(cs.attrs.temperature) : null; if (tg !== null) vals.push(tg);
+    const cu = cs && cs.attrs ? num(cs.attrs.current_temperature) : null; if (cu !== null) vals.push(cu);
+  }
+  if (!vals.length) return null;
+  return { lo: Math.min(...vals), hi: Math.max(...vals) };
+}
 function climateUnitCard(u) {
   const s = st(u.climate);
   const a = (s && s.attrs) || {};
@@ -1228,7 +1241,7 @@ function climateUnitCard(u) {
   const minus = el('button', 'cl-step', '−'); minus.type = 'button'; minus.setAttribute('aria-label', u.name + ' lager');
   minus.disabled = !on || tgt === null;
   minus.addEventListener('click', () => send({ type: 'call_service', entity_id: u.climate, service: 'climate.set_temperature', data: { temperature: Math.max(5, tgt - 0.5) } }));
-  const tv = el('div', 'cl-tv'); tv.appendChild(el('span', 'cl-tlab', 'Doel')); tv.appendChild(el('span', 'cl-tval', tgt !== null ? tgt.toFixed(1).replace('.', ',') + '°' : '–'));
+  const tv = el('div', 'cl-tv'); tv.appendChild(el('span', 'cl-tlab', 'Gewenste temperatuur')); tv.appendChild(el('span', 'cl-tval', tgt !== null ? tgt.toFixed(1).replace('.', ',') + '°' : '–'));
   const plus = el('button', 'cl-step', '+'); plus.type = 'button'; plus.setAttribute('aria-label', u.name + ' hoger');
   plus.disabled = !on || tgt === null;
   plus.addEventListener('click', () => send({ type: 'call_service', entity_id: u.climate, service: 'climate.set_temperature', data: { temperature: Math.min(30, tgt + 0.5) } }));
@@ -1270,10 +1283,13 @@ function climateUnitCard(u) {
     tabs.appendChild(b);
   }
   rh.appendChild(tabs); right.appendChild(rh);
-  const ptsOf = (h) => (Array.isArray(h) ? h : []);
-  right.appendChild(lineChart([{ pts: ptsOf(histSeries(u.binnen)), cls: 'gold', name: 'Binnen' }, { pts: ptsOf(histSeries(u.buiten)), cls: 'blue', name: 'Buiten' }], climateRange, { step: true, endLabel: true, h: 340, target: tgt, unit: '°' }));
+  const ptsOf = (h) => (Array.isArray(h) ? h.slice() : []);
+  const binPts = ptsOf(histSeries(u.binnen));
+  const liveT = s && s.last_updated ? Date.parse(s.last_updated) : NaN;
+  if (cur !== null && !isNaN(liveT) && (!binPts.length || liveT > binPts[binPts.length - 1][0])) binPts.push([liveT, cur]);
+  right.appendChild(lineChart([{ pts: binPts, cls: 'gold', name: 'Binnen' }, { pts: ptsOf(histSeries(u.buiten)), cls: 'blue', name: 'Buiten' }], climateRange, { step: true, endLabel: true, h: 340, target: tgt, unit: '°', range: climateSharedRange() }));
   const legend = el('div', 'cl-legend');
-  legend.appendChild(el('span', 'cl-lg gold', 'Binnen')); legend.appendChild(el('span', 'cl-lg blue', 'Buiten'));
+  legend.appendChild(el('span', 'cl-lg gold', 'Binnen')); legend.appendChild(el('span', 'cl-lg blue', 'Buiten')); legend.appendChild(el('span', 'cl-lg target', 'Gewenste temperatuur'));
   right.appendChild(legend);
   // Overige meetwaarden (de binnentemperatuur staat al in het midden).
   const stats = el('div', 'cl-stats');

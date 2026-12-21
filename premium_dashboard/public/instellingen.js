@@ -686,3 +686,6 @@ function applyCategoryView(box) {
     }
   }
 }
+
+// Klimaathistoriek elke 5 minuten verversen terwijl de klimaatpagina open staat (anders blijven metingen uren oud).
+setInterval(() => { if (currentPage === 'climate') { climateRequested = ''; requestClimateHistory(); } }, 5 * 60 * 1000);

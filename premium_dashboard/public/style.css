@@ -1152,3 +1152,14 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .cl-tip-v{fill:#c3cde6;font-size:14px}
 /* Klimaat: geavanceerde instellingen verborgen op verzoek (code blijft bewaard, terug te zetten door deze regel te verwijderen) */
 .main.climate-on .cl-adv{display:none !important}
+
+/* Klimaat 0.2.52: dikkere lijnen, gewenste temperatuur in legenda, grotere statistieken zonder binnenkaders */
+.cl-line{stroke-width:3.4}
+.cl-line.blue{stroke-width:2.9}
+.cl-lg.target::before{height:2px;background:repeating-linear-gradient(90deg,#ffc86b 0 4px,transparent 4px 7px) !important}
+.main.climate-on .cl-tv{min-width:200px}
+.main.climate-on .cl-tlab{font-size:14px;letter-spacing:.04em;text-transform:uppercase;color:#b9c6e0}
+.main.climate-on .cl-stat,.main.climate-on .cl-stat *{background:none !important;box-shadow:none !important}
+.main.climate-on .cl-stat{border:none !important;padding:2px 10px}
+.main.climate-on .cl-sval{font-size:26px}
+.main.climate-on .cl-slab{font-size:16px}
