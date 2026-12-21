@@ -275,8 +275,6 @@ function renderClimateTile(boxId, entityId, title) {
   c.appendChild(document.createTextNode(fmt1(cur)));
   c.appendChild(el('sup', null, '°'));
   val.appendChild(c);
-  const tline = 'doel ' + (tgt !== null ? fmt1(tgt) + '°' : '–');
-  val.appendChild(el('div', 'tgt', tline));
   // Wat het toestel werkelijk doet (hvac_action), niet alleen de ingestelde modus.
   const actLab = mode === 'off' ? 'Uit' : (action && ACTION_NL[action]) ? ACTION_NL[action] : '';
   if (actLab) val.appendChild(el('div', 'cc-act ' + (action === 'heating' ? 'heat' : action === 'cooling' ? 'cool' : 'idle'), '● ' + actLab));
@@ -295,7 +293,17 @@ function renderClimateTile(boxId, entityId, title) {
   plus.addEventListener('click', () => setTemp(entityId, tgt + 0.5));
   pill.addEventListener('click', () => cycleMode(entityId, mode, available));
   const ctrlRow = el('div', 'ctrlrow'); ctrlRow.appendChild(minus); ctrlRow.appendChild(plus);
-  ctrl.appendChild(pill); ctrl.appendChild(ctrlRow);
+  // Bedrijfsmodus op het overzicht: verwarmen, koelen of uit (altijd beschikbaar als het toestel die modus heeft).
+  const modes = el('div', 'modes');
+  const hvModes = Array.isArray(a.hvac_modes) ? a.hvac_modes : [];
+  for (const [m, lab] of [['heat', 'Verwarmen'], ['cool', 'Koelen'], ['off', 'Uit']]) {
+    const b = el('button', 'mode-btn ' + m + (mode === m ? ' on' : ''), lab); b.type = 'button';
+    b.disabled = !hvModes.includes(m);
+    b.setAttribute('aria-pressed', String(mode === m));
+    b.addEventListener('click', () => { if (mode !== m) send({ type: 'call_service', entity_id: entityId, service: 'climate.set_hvac_mode', data: { hvac_mode: m } }); });
+    modes.appendChild(b);
+  }
+  ctrl.appendChild(modes); ctrl.appendChild(ctrlRow);
   box.appendChild(ctrl);
 }
 

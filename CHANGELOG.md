@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.104
+- Overzicht: de airco heeft onder de cirkel de knoppen Verwarmen, Koelen en Uit. Zo kies je wat het toestel doet, en je zet het altijd uit vanaf het overzicht.
+- Overzicht: de tekst "doel" is verborgen. De min- en plusknoppen blijven werken.
+- Verificatie: syntaxiscontrole. Nog niet gecontroleerd op het echte scherm.
+
+
 ## 0.2.103
 - Overzicht: onder de temperatuur van elke airco staat nu of het toestel verwarmt, koelt of in standby is ("Verwarmt", "Koelt", "Standby", "Uit"). Dat is de werkelijke werking, los van de gekozen modus. Zonder die gegevens van Home Assistant wordt niets getoond.
 - Verificatie: syntaxiscontrole. Nog niet gecontroleerd op het echte scherm.
