@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.58
+- Energie: periodeverbruik gebruikt een ruimer meetvenster, zodat lege periodetegels zoveel mogelijk worden voorkomen. Vandaag start om middernacht (lokale tijd) in plaats van 24 uur terug.
+- Energie: het stroomschema toont afname en teruglevering apart; de waarden komen overeen met de grafiek.
+- Energie: staafdiagrammen tonen een getallenas met ronde waarden, en de staven beginnen naast de as.
+- Energie: de elektriciteitsgrafiek is compacter, de legenda staat zichtbaar en het eindlabel van de teruglevering is beter leesbaar.
+- Historiek: bij het uitdunnen blijven het eerste en het laatste meetpunt behouden, zodat het verbruik per periode klopt.
+- Verificatie: getest met testgegevens en de automatische tests. Nog niet gecontroleerd met echte meetgegevens; de eenheid van de meters is kWh.
+
+
 ## 0.2.57
 - Historiek: bij het uitdunnen wordt per tijdsvak de laatste meting bewaard en altijd de beginstand. Meterstanden blijven daardoor correct, en het periodeverbruik (kWh, m³, liter) klopt beter.
 - Energie: injectie-icoon bij teruglevering per dag.

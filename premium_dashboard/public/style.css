@@ -1361,3 +1361,19 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .energypage .en-s{font-size:17px}
 .energypage .en-node .ico svg{width:34px;height:34px}
 .energypage .en-svg .en-ico{stroke-width:1.8}
+
+/* Energie 0.2.58 (werkmap): assen en grafieken passen bij de weergave */
+.energypage .en-power .cl-svg{height:auto;min-height:0;flex:none}
+.energypage .en-stack .en-card3 .cl-svg{height:auto;flex:none}
+.energypage .en-row5 .en-card3 .cl-svg{height:auto;flex:none}
+/* Energie: elektriciteitsgrafiek vult de volle breedte */
+.energypage .en-power .cl-svg{width:100%;display:block;align-self:stretch}
+.energypage .en-power{align-items:stretch}
+/* Definitief: elektriciteitsgrafiek 360 px hoog, volle breedte (overschrijft oude !important-regel) */
+.energypage .en-power .cl-svg{height:360px !important;width:100% !important;min-height:0 !important;flex:none !important}
+
+.energypage .en-power .cl-svg{height:306px !important}
+
+.energypage .en-power .cl-svg{height:280px !important}
+.energypage .en-power .cl-endv.green{fill:#7ee8a8;font-weight:700}
+.energypage .en-power .cl-endt{fill:#c9d6ea}
