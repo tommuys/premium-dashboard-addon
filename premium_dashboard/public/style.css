@@ -1353,3 +1353,11 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .en-bar.exp{fill:#7fe0a0}
 .en-bar.imp.today{fill:#ffe2a8}
 .en-bar.exp.today{fill:#b8f2cf}
+
+/* Energie 0.2.60 (werkmap): schema benut de hoogte; teksten in knooppunten ruim; stappen en nulwaarden */
+.energypage .en-flow3 .en-svg{height:auto;max-height:none}
+.energypage .en-t{font-size:24px}
+.energypage .en-v{font-size:36px}
+.energypage .en-s{font-size:17px}
+.energypage .en-node .ico svg{width:34px;height:34px}
+.energypage .en-svg .en-ico{stroke-width:1.8}

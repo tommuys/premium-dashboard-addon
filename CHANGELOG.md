@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.56
+- Energie: stroomschema benut de hoogte; iconen, titels en waarden overlappen niet meer; airco is volledig zichtbaar.
+- Energie: staafdiagrammen tonen een nulwaarde als nulbalk; de schaal start bij nul.
+- Energie: periodekeuze Vandaag, Gisteren, Week, Maand en Jaar werkt door in tegels, grafieken en staven.
+- Energie: pagina mag verticaal scrollen; grafieken netafname en teruglevering per dag blijven apart.
+- Verificatie: de energiepagina is met testgegevens gecontroleerd. Met echte meetgegevens nog niet.
+
+
 ## 0.2.55
 - Energie: periodeverbruik in de vier bovenste tegels hersteld: meters worden over een ruimere periode opgehaald, zodat de beginstand bekend is. Ontbrekende gegevens tonen een streepje, nooit een nul.
 - Energie: periodes Vandaag, Gisteren, Week, Maand en Jaar.
