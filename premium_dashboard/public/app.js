@@ -81,6 +81,9 @@ let retry = 0;
 // ---------- DOM-hulpen (veilig: geen innerHTML) ----------
 // Eigen iconen (lucide-stijl, 24×24) die niet in icons.js staan.
 const EXTRA_ICONS = {
+  shuffle: [["path", { d: "M16 3h5v5" }], ["path", { d: "M4 20 21 3" }], ["path", { d: "M21 16v5h-5" }], ["path", { d: "M15 15l6 6" }], ["path", { d: "M4 4l5 5" }]],
+  repeat: [["path", { d: "m17 2 4 4-4 4" }], ["path", { d: "M3 11v-1a4 4 0 0 1 4-4h14" }], ["path", { d: "m7 22-4-4 4-4" }], ["path", { d: "M21 13v1a4 4 0 0 1-4 4H3" }]],
+  tv: [["rect", { x: 2, y: 7, width: 20, height: 15, rx: 2 }], ["path", { d: "m17 2-5 5-5-5" }]],
   alert: [["path", { d: "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" }], ["path", { d: "M12 9v4" }], ["path", { d: "M12 17h.01" }]],
   lock: [["rect", { x: 3, y: 11, width: 18, height: 11, rx: 2 }], ["path", { d: "M7 11V7a5 5 0 0 1 10 0v4" }]],
   unlock: [["rect", { x: 3, y: 11, width: 18, height: 11, rx: 2 }], ["path", { d: "M7 11V7a5 5 0 0 1 9.9-1" }]],
@@ -2110,11 +2113,13 @@ function nowPlayingCard(id) {
   const art = el('div', 'mu-art');
   const im = document.createElement('img'); im.alt = ''; im.src = artUrl(id);
   im.onerror = () => { im.hidden = true; art.appendChild(el('div', 'mu-noart', '♪')); };
+  if (a.source === 'TV') { art.appendChild(icon('tv', 'mu-tvico')); }
   art.appendChild(im);
   body.appendChild(art);
   const meta = el('div', 'mu-meta');
   meta.appendChild(el('div', 'mu-title', a.media_title || 'Niets geselecteerd'));
-  meta.appendChild(el('div', 'mu-artist', [a.media_artist, a.media_album_name].filter(Boolean).join(' · ') || '–'));
+  meta.appendChild(el('div', 'mu-artist', a.media_artist || '–'));
+  if (a.media_album_name) meta.appendChild(el('div', 'mu-album', a.media_album_name));
   const dur = Number(a.media_duration), pos = Number(a.media_position);
   if (Number.isFinite(dur) && dur > 0 && Number.isFinite(pos)) {
     const bar = el('div', 'mu-prog'); const f = document.createElement('i'); f.style.width = Math.min(100, pos / dur * 100) + '%'; bar.appendChild(f); meta.appendChild(bar);
@@ -2132,6 +2137,14 @@ function nowPlayingCard(id) {
   next.addEventListener('click', () => mediaCmd(id, 'media_player.media_next_track'));
   ctl.appendChild(prev); ctl.appendChild(play); ctl.appendChild(next);
   card.appendChild(ctl);
+  const sec = el('div', 'mu-ctl2');
+  const shB = el('button', 'mu-mode' + (a.shuffle ? ' on' : '')); shB.type = 'button'; shB.setAttribute('aria-label', 'Willekeurig'); shB.appendChild(icon('shuffle'));
+  shB.addEventListener('click', () => mediaCmd(id, 'media_player.shuffle_set', { data: { shuffle: !a.shuffle } }));
+  const rp = a.repeat || 'off';
+  const rpB = el('button', 'mu-mode' + (rp !== 'off' ? ' on' : '')); rpB.type = 'button'; rpB.setAttribute('aria-label', 'Herhalen'); rpB.appendChild(icon('repeat'));
+  if (rp === 'one') rpB.appendChild(el('span', 'mu-rep1', '1'));
+  rpB.addEventListener('click', () => mediaCmd(id, 'media_player.repeat_set', { data: { repeat: rp === 'off' ? 'all' : (rp === 'all' ? 'one' : 'off') } }));
+  sec.appendChild(shB); sec.appendChild(rpB); card.appendChild(sec);
   const vol = num(a.volume_level) !== null ? Math.round(num(a.volume_level) * 100) : 30;
   // Bronkeuze (tv, Spotify, radio): alleen de bronnen die de speaker zelf aanbiedt.
   const srcs = Array.isArray(a.source_list) ? a.source_list : [];
@@ -2240,13 +2253,10 @@ function maSearchCard() {
     kinds.appendChild(b);
   }
   c.appendChild(kinds);
-  const rooms = el('div', 'ma-rooms');
-  for (const [id, lab] of MA_ROOMS) {
-    const b = el('button', 'cl-tab' + (maState.room === id ? ' on' : ''), lab); b.type = 'button';
-    b.addEventListener('click', () => { maState.room = id; renderMusic(); });
-    rooms.appendChild(b);
-  }
-  c.appendChild(rooms);
+  const sel = document.createElement('select'); sel.className = 'ma-room-select'; sel.setAttribute('aria-label', 'Ruimte');
+  for (const [id, lab] of MA_ROOMS) { const o = document.createElement('option'); o.value = id; o.textContent = lab; if (id === maState.room) o.selected = true; sel.appendChild(o); }
+  sel.addEventListener('change', () => { maState.room = sel.value; renderMusic(); });
+  row.appendChild(sel);
   if (maState.loading) c.appendChild(el('div', 'note', 'Zoeken…'));
   if (maState.error) c.appendChild(el('div', 'note', maState.error));
   if (maState.results.length) {
@@ -2261,10 +2271,6 @@ function maSearchCard() {
     c.appendChild(list);
   }
   if (maState.status) c.appendChild(el('div', 'note', maState.status));
-  const ms = st(maState.room);
-  const vNum = ms && ms.attrs ? num(ms.attrs.volume_level) : null;
-  const vol = vNum !== null ? Math.round(vNum * 100) : 30;
-  c.appendChild(lightSlider('Volume ' + roomName(maState.room), 0, 100, vol, (v) => mediaCmd(maState.room, 'media_player.volume_set', { data: { volume_level: v / 100 } }), '%', 'lp-slider ma-vol'));
   return c;
 }
 function renderMusic() {

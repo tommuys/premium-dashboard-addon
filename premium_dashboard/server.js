@@ -83,7 +83,7 @@ try {
   if (typeof raw === 'string') {
     for (const part of raw.split(';')) {
       const m = /^\s*(media_player\.[a-z0-9_]{1,160})\s*=\s*([^|;]{1,40})\s*$/.exec(part);
-      if (m) { SPEAKERS.push({ id: m[1], room: m[2].trim() }); ALLOW.entities[m[1]] = { actions: ['media_player.select_source', 'media_player.play_media', 'media_player.media_play', 'media_player.media_pause', 'media_player.media_next_track', 'media_player.media_previous_track', 'media_player.volume_set', 'media_player.join', 'media_player.unjoin'], attributes: MEDIA_ATTRS }; }
+      if (m) { SPEAKERS.push({ id: m[1], room: m[2].trim() }); ALLOW.entities[m[1]] = { actions: ['media_player.select_source', 'media_player.play_media', 'media_player.media_play', 'media_player.media_pause', 'media_player.media_next_track', 'media_player.media_previous_track', 'media_player.volume_set', 'media_player.join', 'media_player.unjoin', 'media_player.shuffle_set', 'media_player.repeat_set'], attributes: MEDIA_ATTRS }; }
     }
   }
 } catch { /* geen opties */ }
@@ -125,6 +125,8 @@ const SERVICE_SCHEMA = {
   'button.press':           {},
   'media_player.media_play_pause': {},
   'media_player.volume_set':{ volume_level: { min: 0, max: 1 } },
+  'media_player.shuffle_set': { shuffle: { bool: true } },
+  'media_player.repeat_set': { repeat: { enum: ['off', 'all', 'one'] } },
   'media_player.select_source': { source: { fromAttr: 'source_list' } },
   'media_player.play_media': { media_content_id: { text: 300 }, media_content_type: { text: 60 } },
   'lawn_mower.start_mowing':{},
@@ -626,6 +628,7 @@ function validateCommand(msg) {
     if (!(k in schema)) return `Veld "${k}" niet toegestaan.`;
     const rule = schema[k];
     const v = input[k];
+    if (rule.bool) { if (typeof v !== 'boolean') return `Waarde voor "${k}" niet toegestaan.`; continue; }
     if (rule.text) {
       if (typeof v !== 'string' || v.trim().length < 1 || v.length > rule.text) return `Waarde voor "${k}" niet toegestaan.`;
       continue;

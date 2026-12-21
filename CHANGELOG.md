@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.85
+- Muziek: ruimte kiezen via een dropdown; dubbele volumeregeling weg.
+- Muziek: "Nu speelt" met albumnaam, willekeurig en herhalen. Bij TV een TV-icoon.
+- Muziek: de server kan willekeurig en herhalen aansturen voor de speler.
+- Verificatie: getest met synthetische data en de automatische tests. Nog niet gecontroleerd op de echte luidsprekers.
+
+
 ## 0.2.84
 - Muziek: afspelen wacht maximaal 75 seconden op Music Assistant. Eerder gaf het dashboard na 30 seconden "Afspelen mislukt", terwijl de muziek nog laadde.
 - Verificatie: getest met de automatische tests. Nog niet gecontroleerd op het echte afspelen vanuit het dashboard.

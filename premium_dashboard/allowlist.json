@@ -152,7 +152,9 @@
         "media_player.media_previous_track",
         "media_player.volume_set",
         "media_player.join",
-        "media_player.unjoin"
+        "media_player.unjoin",
+        "media_player.shuffle_set",
+        "media_player.repeat_set"
       ],
       "attributes": [
         "volume_level",
@@ -1056,7 +1058,9 @@
         "media_player.media_pause",
         "media_player.media_next_track",
         "media_player.media_previous_track",
-        "media_player.volume_set"
+        "media_player.volume_set",
+        "media_player.shuffle_set",
+        "media_player.repeat_set"
       ],
       "attributes": [
         "friendly_name",
@@ -1078,7 +1082,9 @@
         "media_player.media_pause",
         "media_player.media_next_track",
         "media_player.media_previous_track",
-        "media_player.volume_set"
+        "media_player.volume_set",
+        "media_player.shuffle_set",
+        "media_player.repeat_set"
       ],
       "attributes": [
         "friendly_name",
@@ -1100,7 +1106,9 @@
         "media_player.media_pause",
         "media_player.media_next_track",
         "media_player.media_previous_track",
-        "media_player.volume_set"
+        "media_player.volume_set",
+        "media_player.shuffle_set",
+        "media_player.repeat_set"
       ],
       "attributes": [
         "friendly_name",
@@ -1122,7 +1130,9 @@
         "media_player.media_pause",
         "media_player.media_next_track",
         "media_player.media_previous_track",
-        "media_player.volume_set"
+        "media_player.volume_set",
+        "media_player.shuffle_set",
+        "media_player.repeat_set"
       ],
       "attributes": [
         "friendly_name",
