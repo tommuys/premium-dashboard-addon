@@ -672,8 +672,11 @@ function renderCountdowns() {
   box.replaceChildren();
   // Zelfde bron als de pagina Aftellen: vastgepinde eerst, daarna de eerstvolgende.
   const list = aftAll().filter((c) => !c.past);
-  list.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || a.days - b.days);
-  for (const c of list.slice(0, 4)) {
+  // Vastgepinde altijd zichtbaar; daarna de eerstvolgende tot er 4 zijn. Weergave altijd chronologisch.
+  const pinned = list.filter((c) => c.pinned);
+  const pick = pinned.concat(list.filter((c) => !c.pinned)).slice(0, Math.max(4, pinned.length));
+  pick.sort((a, b) => a.days - b.days);
+  for (const c of pick) {
     const chip = el('div', 'cdchip' + (c.days === 0 ? ' today' : c.days <= 7 ? ' soon' : '') + ' clickable');
     const cdt = el('div', 'cdtitle');
     cdt.appendChild(icon(c.icon || (c.kind === 'verjaardag' ? 'cake' : 'calendar-days')));
@@ -3657,13 +3660,8 @@ function applyParty(d) {
 
 // ---------- Weer- en Aftelpagina (0.2.114) ----------
 // Weer: de zevendaagse verwachting van weer.thuis (de thuislocatie van Home Assistant).
-// ---------- Weerpagina (0.2.116): actueel, weekverwachting, buienradar + uurgrafieken, aanvullende gegevens ----------
+// ---------- Weerpagina (0.2.119): actueel weer, speelse weekweergave, aanvullend. Geen buienradar en geen uurgrafiek meer. ----------
 let wDetail = null;          // laatste weerdetail van de server (of { error })
-let wSelDay = 0;             // geselecteerde dag in de weekverwachting
-let wChart = 'temp';         // uurgrafiek: 'temp' | 'precip' | 'wind'
-let wFrame = -1;             // radarframe (-1 = laatste)
-let wPlay = true;            // radar animeert
-let wTimer = null;
 let wReqAt = 0;
 const WX_DIRS = ['N', 'NO', 'O', 'ZO', 'Z', 'ZW', 'W', 'NW'];
 const WX_BG = { rainy: 'rain', pouring: 'rain', 'lightning-rainy': 'rain', lightning: 'rain', snowy: 'snow', 'snowy-rainy': 'snow', sunny: 'sun', clear: 'sun', 'clear-night': 'night', partlycloudy: 'cloud', cloudy: 'cloud', fog: 'cloud', windy: 'cloud' };
@@ -3675,19 +3673,8 @@ function wxRequest(force) {
   send({ type: 'weather_req' });
 }
 setInterval(() => { if (currentPage === 'weer') wxRequest(true); }, 10 * 60 * 1000);
-function wxHm(t) { const d = typeof t === 'number' ? new Date(t * 1000) : new Date(t); return isNaN(d) ? '–' : d.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }); }
-function wxLocalKey(v) { const d = new Date(v); return isNaN(d) ? '' : calDayKey(d); }
-// Maanfase, rekenkundig (geen externe bron): referentie nieuwe maan 6 jan 2000 18:14 UTC, synodische maand 29,53 dagen.
-function moonInfo(d) {
-  const ref = Date.UTC(2000, 0, 6, 18, 14), syn = 29.530588853;
-  const age = ((((d.getTime() - ref) / 86400000) % syn) + syn) % syn;
-  const names = ['Nieuwe maan', 'Wassende sikkel', 'Eerste kwartier', 'Wassende maan', 'Volle maan', 'Afnemende maan', 'Laatste kwartier', 'Afnemende sikkel'];
-  const idx = Math.floor(((age + syn / 16) % syn) / (syn / 8));
-  return { name: names[idx], illum: Math.round((1 - Math.cos(2 * Math.PI * age / syn)) / 2 * 100) };
-}
 function uvLabel(v) { return v === null ? '–' : v < 3 ? 'Laag' : v < 6 ? 'Matig' : v < 8 ? 'Hoog' : v < 11 ? 'Zeer hoog' : 'Extreem'; }
 function aqiLabel(v) { return v === null ? '–' : v <= 20 ? 'Goed' : v <= 40 ? 'Redelijk' : v <= 60 ? 'Matig' : v <= 80 ? 'Slecht' : v <= 100 ? 'Zeer slecht' : 'Extreem slecht'; }
-// Weer: één decimaal bij temperatuur, gekleurde iconen per meting, reserve-bron (Open-Meteo) waar Home Assistant iets mist.
 const WX_TILE_ICON = { feel: 'thermometer', hum: 'droplets', wind: 'wind', rain: 'cloud-rain', uv: 'sun', aqi: 'cloud', pres: 'zap', sun: 'sun', day: 'sun' };
 function wxT(v, unit) {
   if (v === null || v === undefined || isNaN(Number(v))) return '–';
@@ -3706,6 +3693,7 @@ function wxTile(parent, label, value, sub, kind) {
   parent.appendChild(t);
   return t;
 }
+// Actueel weer: groot icoon, temperatuur met één decimaal, en de metingen.
 function wxNowCard(det, w, gw) {
   const card = el('section', 'card wx-now');
   const left = el('div', 'wx-nowl');
@@ -3734,154 +3722,97 @@ function wxNowCard(det, w, gw) {
   card.appendChild(grid);
   return card;
 }
-// Weekverwachting: zeven gelijke tegels; klikken kiest de dag en past de uurgrafiek aan.
-function wxWeekRow(parent) {
-  const row = el('div', 'wx-week');
-  const days = Array.isArray(forecast) ? forecast.slice(0, 7) : [];
+// Speelse zin per dag, afgeleid van de dagverwachting (weersomstandigheid, neerslag, wind en temperatuur).
+function wxDayPhrase(f) {
+  if (!f) return { text: 'Nog geen verwachting', kind: 'cloud' };
+  const c = f.condition || '';
+  const mm = f.precipitation !== null && f.precipitation !== undefined ? f.precipitation : 0;
+  const prob = f.precipitation_probability !== null && f.precipitation_probability !== undefined ? f.precipitation_probability : 0;
+  const wind = f.wind_speed !== null && f.wind_speed !== undefined ? f.wind_speed : 0;
+  const tmax = f.temperature, tmin = f.templow;
+  if (c === 'snowy' || c === 'snowy-rainy') return { text: 'Sneeuwpret!', kind: 'snow' };
+  if (tmin !== null && tmin !== undefined && tmin <= 0) return { text: 'IJskoud: muts op!', kind: 'frost' };
+  if (c === 'lightning-rainy' || c === 'lightning') return { text: 'Onweer: blijf liever binnen', kind: 'rain' };
+  if (c === 'rainy' || c === 'pouring' || mm >= 2) return { text: 'Paraplu-dag!', kind: 'rain' };
+  if (prob >= 50) return { text: 'Misschien een buitje', kind: 'rain' };
+  if (c === 'windy' || wind >= 40) return { text: 'Stevig waaien!', kind: 'wind' };
+  if (c === 'sunny' || c === 'clear-night') return tmax !== null && tmax !== undefined && tmax >= 12 ? { text: 'Terrasdag!', kind: 'sun' } : { text: 'Zon met een jas', kind: 'sun' };
+  if (c === 'partlycloudy') return { text: 'Zon piept er tussenuit', kind: 'cloud' };
+  if (c === 'fog') return { text: 'Mistig begin van de dag', kind: 'cloud' };
+  return { text: 'Rustige grijze dag', kind: 'cloud' };
+}
+// Eén zin voor de hele week.
+function wxWeekStory(days) {
+  const ks = days.filter(Boolean);
+  const sun = ks.filter((f) => f.condition === 'sunny' || f.condition === 'clear-night').length;
+  const rain = ks.filter((f) => ['rainy', 'pouring', 'lightning-rainy', 'lightning'].includes(f.condition) || (f.precipitation !== null && f.precipitation >= 2)).length;
+  const frost = ks.filter((f) => f.templow !== null && f.templow !== undefined && f.templow <= 0).length;
+  const parts = [];
+  if (sun) parts.push(sun + (sun === 1 ? ' zonnige dag' : ' zonnige dagen'));
+  if (rain) parts.push(rain + (rain === 1 ? ' natte dag' : ' natte dagen'));
+  if (frost) parts.push(frost + (frost === 1 ? ' vorstdag' : ' vorstdagen'));
+  return parts.length ? 'Deze week: ' + parts.join(', ') + '.' : 'Deze week: wisselend weer, geen uitschieters.';
+}
+// De week in zeven speelse dagen: icoon, zin, temperatuurbalk, druppels, wind.
+function wxWeekCard(parent, days) {
+  const card = el('section', 'card wx-week');
+  const story = el('div', 'wx-story', wxWeekStory(days));
+  card.appendChild(story);
+  const ks = days.filter(Boolean);
+  const lows = ks.map((f) => f.templow).filter((v) => v !== null && v !== undefined);
+  const highs = ks.map((f) => f.temperature).filter((v) => v !== null && v !== undefined);
+  const wMin = lows.length ? Math.min(...lows) : 0;
+  const wMax = highs.length ? Math.max(...highs) : 1;
+  const span = Math.max(1, wMax - wMin);
+  const row = el('div', 'wx-days');
   const todayKey = calDayKey(new Date());
   for (let i = 0; i < 7; i++) {
     const f = days[i];
     const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + i);
-    const tile = el('button', 'wx-day' + (i === wSelDay ? ' on' : '') + (calDayKey(d) === todayKey ? ' today' : '')); tile.type = 'button';
-    tile.setAttribute('aria-pressed', String(i === wSelDay));
-    tile.appendChild(el('div', 'wx-dn', i === 0 ? 'Vandaag' : d.toLocaleDateString('nl-BE', { weekday: 'short' })));
-    tile.appendChild(el('div', 'wx-dd', d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' })));
-    const ic = el('div', 'wx-dicon'); ic.appendChild(wxIcon(f && f.condition ? (GARDEN_CONDITION_ICON[f.condition] || 'cloud') : 'cloud')); tile.appendChild(ic);
-    tile.appendChild(el('div', 'wx-dt', f && f.temperature !== null ? wxT(f.temperature) + ' / ' + (f.templow !== null ? wxT(f.templow) : '–') : '– / –'));
-    tile.appendChild(el('div', 'wx-dl', 'Neerslag ' + (f && f.precipitation !== null ? fmtKw(f.precipitation) + ' mm' : '–')));
-    tile.appendChild(el('div', 'wx-dl', 'Kans ' + (f && f.precipitation_probability !== null ? fmt0(f.precipitation_probability) + ' %' : '–')));
-    tile.appendChild(el('div', 'wx-dl', 'Wind ' + (f && f.wind_speed !== null ? fmt0(f.wind_speed) + ' km/u' : '–')));
-    const idx = i;
-    tile.addEventListener('click', () => { wSelDay = idx; renderWeerPage(); });
-    row.appendChild(tile);
+    const ph = wxDayPhrase(f);
+    const col = el('div', 'wx-dayc k-' + ph.kind + (calDayKey(d) === todayKey ? ' today' : ''));
+    col.appendChild(el('div', 'wx-dn', i === 0 ? 'Vandaag' : d.toLocaleDateString('nl-BE', { weekday: 'long' })));
+    col.appendChild(el('div', 'wx-dd', d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'long' })));
+    const ic = el('div', 'wx-dicon'); ic.appendChild(wxIcon(f && f.condition ? (GARDEN_CONDITION_ICON[f.condition] || 'cloud') : 'cloud')); col.appendChild(ic);
+    col.appendChild(el('div', 'wx-bubble', ph.text));
+    // Temperatuurbalk op de weekschaal
+    const lo = f && f.templow !== null && f.templow !== undefined ? f.templow : null;
+    const hi = f && f.temperature !== null && f.temperature !== undefined ? f.temperature : null;
+    const rng = el('div', 'wx-range');
+    if (lo !== null && hi !== null) {
+      const bar = el('div', 'wx-rbarfill');
+      bar.style.left = Math.max(0, (lo - wMin) / span * 100) + '%';
+      bar.style.width = Math.max(8, (hi - lo) / span * 100) + '%';
+      rng.appendChild(bar);
+    }
+    col.appendChild(rng);
+    col.appendChild(el('div', 'wx-temps', hi !== null ? wxT(hi) : '–'));
+    col.appendChild(el('div', 'wx-low', lo !== null ? 'min ' + wxT(lo) : 'min –'));
+    // Druppels naar neerslag
+    const mm = f && f.precipitation !== null && f.precipitation !== undefined ? f.precipitation : null;
+    const prob = f && f.precipitation_probability !== null && f.precipitation_probability !== undefined ? f.precipitation_probability : null;
+    const n = mm === null ? (prob !== null && prob >= 70 ? 2 : 0) : mm >= 8 ? 4 : mm >= 3 ? 3 : mm >= 1 ? 2 : mm > 0 ? 1 : 0;
+    const drops = el('div', 'wx-drops');
+    for (let k = 0; k < 4; k++) { const dr = el('span', 'wx-drop' + (k < n ? ' on' : '')); dr.appendChild(icon('droplets')); drops.appendChild(dr); }
+    col.appendChild(drops);
+    col.appendChild(el('div', 'wx-pl', (mm !== null ? fmtKw(mm) + ' mm' : '– mm') + (prob !== null ? ' · ' + fmt0(prob) + ' %' : '')));
+    // Wind met pijl
+    const wind = f && f.wind_speed !== null && f.wind_speed !== undefined ? f.wind_speed : null;
+    const brg = f && f.wind_bearing !== null && f.wind_bearing !== undefined ? f.wind_bearing : null;
+    const wr = el('div', 'wx-wind');
+    if (brg !== null) {
+      const arr = el('span', 'wx-arrow'); arr.appendChild(icon('arrow-right'));
+      arr.style.transform = 'rotate(' + ((((brg + 180) % 360) - 90 + 360) % 360) + 'deg)';
+      wr.appendChild(arr);
+    }
+    wr.appendChild(el('span', 'wx-wt', wind !== null ? fmt0(wind) + ' km/u' : '– km/u'));
+    col.appendChild(wr);
+    row.appendChild(col);
   }
-  parent.appendChild(row);
+  card.appendChild(row);
+  parent.appendChild(card);
 }
-// Buienradar: 3×3 radartegels rond Knesselare, animatie met afspeelknop en schuifbalk.
-function wxRadarCard(det) {
-  const card = el('section', 'card wx-radar');
-  const top = el('div', 'wx-ctop');
-  top.appendChild(el('div', 'lbl', 'Buienradar'));
-  const frames = det && det.radar && Array.isArray(det.radar.frames) ? det.radar.frames : [];
-  if (!det || !det.loc || !frames.length) { card.appendChild(top); card.appendChild(el('div', 'note', 'Buienradar is niet beschikbaar.')); return card; }
-  const playBtn = el('button', 'wx-play'); playBtn.type = 'button';
-  playBtn.appendChild(icon(wPlay ? 'pause' : 'play'));
-  playBtn.setAttribute('aria-label', wPlay ? 'Pauzeren' : 'Afspelen');
-  top.appendChild(playBtn);
-  card.appendChild(top);
-  const n = 2 ** 7;
-  const fx = (det.loc.lon + 180) / 360 * n;
-  const r = det.loc.lat * Math.PI / 180;
-  const fy = (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n;
-  const cx = Math.floor(fx), cy = Math.floor(fy);
-  const grid = el('div', 'wx-rgrid');
-  const tiles = [];
-  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-    const im = document.createElement('img'); im.className = 'wx-tile'; im.alt = '';
-    grid.appendChild(im); tiles.push({ im, x: cx + dx, y: cy + dy });
-  }
-  const mark = el('div', 'wx-mark');
-  mark.style.left = ((fx - (cx - 1)) / 3 * 100) + '%';
-  mark.style.top = ((fy - (cy - 1)) / 3 * 100) + '%';
-  grid.appendChild(mark);
-  card.appendChild(grid);
-  const bar = el('div', 'wx-rbar');
-  const slider = document.createElement('input'); slider.type = 'range'; slider.min = '0'; slider.max = String(frames.length - 1); slider.className = 'wx-slider';
-  const lbl = el('div', 'wx-flbl', '');
-  bar.appendChild(slider); bar.appendChild(lbl);
-  card.appendChild(bar);
-  card.appendChild(el('div', 'wx-attr', 'Radar: RainViewer · Knesselare in het midden'));
-  const dir = location.pathname.slice(0, location.pathname.lastIndexOf('/') + 1);
-  let k = wFrame < 0 || wFrame >= frames.length ? frames.length - 1 : wFrame;
-  const show = (j) => {
-    k = j; wFrame = j;
-    for (const t of tiles) t.im.src = dir + 'radar/' + j + '/' + t.x + '/' + t.y + '.png';
-    slider.value = String(j);
-    const nowTxt = frames[j].time * 1000 > Date.now() ? ' (verwachting)' : '';
-    lbl.textContent = wxHm(frames[j].time) + nowTxt;
-  };
-  show(k);
-  slider.addEventListener('input', () => { wPlay = false; clearInterval(wTimer); show(Number(slider.value)); renderWeerPage(); });
-  playBtn.addEventListener('click', () => { wPlay = !wPlay; renderWeerPage(); });
-  if (wPlay) {
-    wTimer = setInterval(() => {
-      if (currentPage !== 'weer') { clearInterval(wTimer); return; }
-      show((k + 1) % frames.length);
-    }, 800);
-  }
-  return card;
-}
-// Uurgrafiek voor de gekozen dag: temperatuur, neerslag of wind (met wisselknoppen).
-function wxChartCard(det) {
-  const card = el('section', 'card wx-chart');
-  const tabs = el('div', 'wx-tabs');
-  for (const [v, lab] of [['temp', 'Temperatuur'], ['precip', 'Neerslag'], ['wind', 'Wind']]) {
-    const b = el('button', 'cl-tab' + (wChart === v ? ' on' : ''), lab); b.type = 'button';
-    b.addEventListener('click', () => { wChart = v; renderWeerPage(); });
-    tabs.appendChild(b);
-  }
-  const days = Array.isArray(forecast) ? forecast : [];
-  const dayKey = days[wSelDay] && days[wSelDay].datetime ? String(days[wSelDay].datetime).slice(0, 10) : '';
-  const pts = det && Array.isArray(det.hourly) ? det.hourly.filter((h) => wxLocalKey(h.t) === dayKey) : [];
-  const title = el('div', 'lbl', 'Uurverwachting ' + (wSelDay === 0 ? 'vandaag' : (days[wSelDay] ? new Date(dayKey + 'T12:00:00').toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' }) : '')));
-  const head = el('div', 'wx-ctop'); head.appendChild(title); head.appendChild(tabs);
-  card.appendChild(head);
-  if (!det || !det.hourly) { card.appendChild(el('div', 'note', 'Uurverwachting is niet beschikbaar in Home Assistant.')); return card; }
-  if (!pts.length) { card.appendChild(el('div', 'note', 'Geen uurverwachting beschikbaar voor deze dag.')); return card; }
-  card.appendChild(wxChartSvg(pts, wChart));
-  return card;
-}
-function svgEl(tag, attrs, text) {
-  const NS = 'http://www.w3.org/2000/svg';
-  const e = document.createElementNS(NS, tag);
-  for (const k of Object.keys(attrs || {})) e.setAttribute(k, String(attrs[k]));
-  if (text !== undefined) e.textContent = text;
-  return e;
-}
-function wxChartSvg(pts, kind) {
-  const W = 1000, H = 420, pl = 70, pr = 24, pt = 24, pb = 52;
-  const svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'wx-svg', preserveAspectRatio: 'xMidYMid meet' });
-  const get = (p) => (kind === 'temp' ? p.temp : kind === 'precip' ? p.precip : p.wind);
-  const vals = pts.map(get).filter((v) => v !== null);
-  if (!vals.length) { svg.appendChild(svgEl('text', { x: W / 2, y: H / 2, 'text-anchor': 'middle', class: 'wx-axis' }, 'Geen gegevens voor deze grafiek')); return svg; }
-  const mx = Math.max(...vals), mn = Math.min(...vals);
-  let lo, hi, unit;
-  if (kind === 'temp') { lo = Math.floor(mn) - 2; hi = Math.ceil(mx) + 2; unit = '°'; }
-  else if (kind === 'precip') { lo = 0; hi = Math.max(1, Math.ceil(mx * 1.25)); unit = ' mm'; }
-  else { lo = 0; hi = Math.max(10, Math.ceil(mx * 1.2 / 5) * 5); unit = ' km/u'; }
-  const iw = W - pl - pr, ih = H - pt - pb;
-  const x = (i) => pl + (i + 0.5) * iw / pts.length;
-  const y = (v) => pt + ih * (1 - (v - lo) / (hi - lo));
-  for (let s = 0; s <= 4; s++) {
-    const v = lo + (hi - lo) * s / 4;
-    svg.appendChild(svgEl('line', { x1: pl, x2: W - pr, y1: y(v), y2: y(v), class: 'wx-grid' }));
-    svg.appendChild(svgEl('text', { x: pl - 12, y: y(v) + 6, 'text-anchor': 'end', class: 'wx-axis' }, (kind === 'precip' ? v.toFixed(1).replace('.', ',') : Math.round(v)) + (kind === 'precip' ? '' : '')));
-  }
-  pts.forEach((p, i) => {
-    if (i % 3 !== 0) return;
-    svg.appendChild(svgEl('text', { x: x(i), y: H - 16, 'text-anchor': 'middle', class: 'wx-axis' }, wxHm(p.t)));
-  });
-  if (kind === 'precip') {
-    const bw = Math.max(6, iw / pts.length * 0.6);
-    pts.forEach((p, i) => {
-      const v = p.precip === null ? 0 : p.precip;
-      const h = Math.max(0, y(0) - y(v));
-      svg.appendChild(svgEl('rect', { x: x(i) - bw / 2, y: y(v), width: bw, height: h, rx: 3, class: 'wx-bar' }));
-      if (v > 0) svg.appendChild(svgEl('text', { x: x(i), y: y(v) - 8, 'text-anchor': 'middle', class: 'wx-val' }, v.toFixed(1).replace('.', ',')));
-    });
-  } else {
-    let d = '';
-    pts.forEach((p, i) => { const v = get(p); if (v === null) return; d += (d ? ' L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); });
-    if (d) svg.appendChild(svgEl('path', { d, class: kind === 'temp' ? 'wx-line temp' : 'wx-line wind', fill: 'none' }));
-    pts.forEach((p, i) => {
-      const v = get(p); if (v === null) return;
-      svg.appendChild(svgEl('circle', { cx: x(i), cy: y(v), r: 5, class: kind === 'temp' ? 'wx-dot temp' : 'wx-dot wind' }));
-      if (i % 2 === 0) svg.appendChild(svgEl('text', { x: x(i), y: y(v) - 12, 'text-anchor': 'middle', class: 'wx-val' }, Math.round(v) + (kind === 'temp' ? '°' : '')));
-    });
-  }
-  return svg;
-}
-// Aanvullende gegevens: zon, daglengte, maanfase, UV, luchtkwaliteit en luchtdruk.
+// Aanvullende gegevens: zon, daglengte, UV, luchtkwaliteit en luchtdruk.
 function wxExtra(parent, det, w) {
   const a = w && w.attrs ? w.attrs : {};
   const sunrise = det && det.daily && det.daily.sunrise ? String(det.daily.sunrise[0] || '').slice(11, 16) : null;
@@ -3903,8 +3834,6 @@ function wxWarnings(det) {
   const days = Array.isArray(forecast) ? forecast.slice(0, 7) : [];
   const frost = days.findIndex((f) => f && f.templow !== null && f.templow <= 0);
   if (frost >= 0) out.push('Vorst verwacht ' + new Date(days[frost].datetime + 'T12:00:00').toLocaleDateString('nl-BE', { weekday: 'long' }));
-  const windy = (det && det.hourly ? det.hourly : []).some((h) => h.wind !== null && h.wind >= 60);
-  if (windy) out.push('Harde wind verwacht (60 km/u of meer)');
   const rain = days.find((f) => f && f.precipitation !== null && f.precipitation >= 15);
   if (rain) out.push('Veel neerslag verwacht (' + fmtKw(rain.precipitation) + ' mm)');
   const uv = det && det.daily && det.daily.uvMax ? num(det.daily.uvMax[0]) : null;
@@ -3917,29 +3846,19 @@ function renderWeerPage() {
   const box = document.getElementById('weerpage');
   if (!box) return;
   box.replaceChildren();
-  if (wTimer) { clearInterval(wTimer); wTimer = null; }
   const w = st(E.weather);
   const gw = gardenWeather();
   const det = wDetail && !wDetail.error ? wDetail : null;
   const bg = w && WX_BG[w.state] ? WX_BG[w.state] : 'cloud';
   box.className = 'weerpage wx-bg-' + bg;
   const head = el('div', 'en-top');
-  const t = el('div', 'cl-title'); t.appendChild(el('h2', null, 'Weer')); t.appendChild(el('div', 'lp-sub', 'Knesselare · weersverwachting en buienradar'));
+  const t = el('div', 'cl-title'); t.appendChild(el('h2', null, 'Weer')); t.appendChild(el('div', 'lp-sub', 'Knesselare · de week in één oogopslag'));
   head.appendChild(t);
   box.appendChild(head);
   const main = el('div', 'wx-main');
-  // 1. Actueel (15 %)
   main.appendChild(wxNowCard(det, w, gw));
-  // 2. Weekverwachting (25 %)
-  const week = el('section', 'card wx-weekcard');
-  wxWeekRow(week);
-  main.appendChild(week);
-  // 3. Buienradar en uurgrafiek (45 %)
-  const mid = el('div', 'wx-mid');
-  mid.appendChild(wxRadarCard(det));
-  mid.appendChild(wxChartCard(det));
-  main.appendChild(mid);
-  // 4. Aanvullend (15 %)
+  const days = Array.isArray(forecast) ? forecast.slice(0, 7) : [];
+  wxWeekCard(main, days);
   const extra = el('section', 'card wx-extra');
   const grid = el('div', 'wx-statgrid wx-extragrid');
   wxExtra(grid, det, w);
@@ -3953,10 +3872,9 @@ function renderWeerPage() {
   box.appendChild(main);
   const errs = det ? det.errors : (wDetail && wDetail.error ? [wDetail.error] : []);
   if (errs && errs.length) box.appendChild(el('div', 'wx-foot', errs.join(' ')));
-  box.appendChild(el('div', 'wx-foot', 'Gegevens: Home Assistant · Open-Meteo (CC BY 4.0) · Radar: RainViewer.'));
+  box.appendChild(el('div', 'wx-foot', 'Gegevens: Home Assistant · Open-Meteo (CC BY 4.0).'));
 }
 
-// Aftellen: alle aftellingen en verjaardagen (uit de add-on-opties), op volgorde; tik = de agenda op die dag.
 // ---------- Aftellen (0.2.117): visuele tegels, filters, uitgelicht, detail, formulier, agenda-suggesties ----------
 // Eén bron: de server (serveropties + eigen aftellingen). Het Overzicht gebruikt dezelfde lijst.
 let aftErrors = [];

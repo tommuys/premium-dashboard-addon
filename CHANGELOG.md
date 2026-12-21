@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.120
+- Weer: buienradar en uurgrafiek verwijderd. Nieuwe speelse weekweergave: een zin die de week samenvat, zeven dagkaarten met een tekstballon, een temperatuurbalk op de weekschaal, druppels voor de neerslag en een windpijl. Aanvullend: zon, daglengte, UV, luchtkwaliteit en luchtdruk.
+- Overzicht: aftellingen staan chronologisch op het aantal dagen. Vastgepinde aftellingen blijven zichtbaar.
+- Verificatie: tests van de speelse zinnen en de weekzin, en de bestaande tests van de add-on. Nog niet gecontroleerd op het echte scherm.
+
+## 0.2.118
+- Herstel: berichten voor het weer, aftellingen en opnamen werden door de server genegeerd.
+- Weer: ontbrekende gegevens aangevuld met Open-Meteo. Temperatuur met één decimaal. Kleurrijke meeticonen.
+- Aftellen: tegels tonen de categorie in plaats van "Serveroptie".
+
+
 ## 0.2.118
 - Herstel: berichten voor het weer, aftellingen en opnamen werden door de server genegeerd. Het weerdetail, het beheer van aftellingen en de opnamecontrole werken nu.
 - Weer: ontbrekende gegevens (gevoelstemperatuur, luchtdruk, wind, neerslag komend uur, uurverwachting, zon, UV, luchtkwaliteit) worden aangevuld met Open-Meteo. Maanfase verwijderd. Temperatuur met één decimaal en groter. Kleurrijke meeticonen.

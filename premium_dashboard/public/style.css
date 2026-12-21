@@ -2231,3 +2231,31 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .c-sun{--kc:#ffb86b}.c-sun .wx-sic{color:#ffb86b}
 .c-day{--kc:#ff8fb0}.c-day .wx-sic{color:#ff8fb0}
 .wx-sl{font-size:15px}
+
+/* Weer (0.2.119): speelse weekweergave; geen buienradar of uurgrafiek meer */
+.wx-main{grid-template-rows:auto minmax(0,1fr) auto}
+.wx-week{display:flex;flex-direction:column;gap:12px;padding:14px 16px;min-height:0}
+.wx-story{font-size:24px;color:#eef3ff;text-align:center;flex:none}
+.wx-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;flex:1 1 0;min-height:0}
+.wx-dayc{--dk:#9fb0cf;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px;min-width:0;overflow:hidden;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid rgba(150,190,255,.16);border-top:3px solid var(--dk)}
+.wx-dayc.today{box-shadow:0 0 0 1px rgba(255,200,110,.5)}
+.wx-dayc.k-sun{--dk:#ffd54a}.wx-dayc.k-rain{--dk:#5fb3ff}.wx-dayc.k-snow{--dk:#cfe9ff}.wx-dayc.k-frost{--dk:#8fd0ff}.wx-dayc.k-wind{--dk:#8fe3d0}.wx-dayc.k-cloud{--dk:#9fb0cf}
+.wx-dn{font-size:19px;color:#e6edfb;text-transform:capitalize;text-align:center}
+.wx-dd{font-size:14px;color:#9fb0cf}
+.wx-dicon{height:76px;display:flex;align-items:center;justify-content:center}
+.wx-dicon .ico,.wx-dicon .ico svg{width:70px;height:70px}
+.wx-bubble{--bb:#ffe9b8;position:relative;font-size:16px;color:#1b2440;background:var(--bb);border-radius:14px;padding:8px 10px;text-align:center;line-height:1.2;min-height:44px;width:100%;display:flex;align-items:center;justify-content:center}
+.wx-bubble::after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-top-color:var(--bb);border-bottom:0}
+.k-rain .wx-bubble{--bb:#bfe3ff}.k-snow .wx-bubble{--bb:#e9f5ff}.k-frost .wx-bubble{--bb:#d7ecff}.k-wind .wx-bubble{--bb:#c9f5ee}.k-cloud .wx-bubble{--bb:#dfe6f5}
+.wx-range{position:relative;width:100%;height:8px;border-radius:6px;background:rgba(255,255,255,.08);margin-top:6px}
+.wx-rbarfill{position:absolute;top:0;bottom:0;border-radius:6px;background:linear-gradient(90deg,#7fb6ff,#ffb86b)}
+.wx-temps{font-size:30px;color:#f5f8ff;font-variant-numeric:tabular-nums;line-height:1}
+.wx-low{font-size:14px;color:#9fb0cf}
+.wx-drops{display:flex;gap:2px;margin-top:2px}
+.wx-drop{opacity:.18;color:#7fa6dc}
+.wx-drop.on{opacity:1;color:#5fb3ff}
+.wx-drop .ico,.wx-drop .ico svg{width:18px;height:18px}
+.wx-pl{font-size:14px;color:#b9c6e0;text-align:center}
+.wx-wind{display:flex;align-items:center;gap:6px;font-size:15px;color:#c3f0e6}
+.wx-arrow{display:inline-flex}
+.wx-arrow .ico,.wx-arrow .ico svg{width:20px;height:20px}
