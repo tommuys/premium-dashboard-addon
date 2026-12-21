@@ -440,7 +440,7 @@ async function maEntry() {
   if (MA_ENTRY) return MA_ENTRY;
   const res = await request({ type: 'config_entries/get', domain: 'music_assistant' });
   const list = res && res.success && Array.isArray(res.result) ? res.result : [];
-  const e = list.find((x) => x && typeof x.entry_id === 'string');
+  const e = list.find((x) => x && typeof x.entry_id === 'string' && x.state === 'loaded') || list.find((x) => x && typeof x.entry_id === 'string');
   if (e) MA_ENTRY = e.entry_id;
   return MA_ENTRY;
 }
@@ -451,9 +451,16 @@ async function handleMaSearch(client, msg) {
   if (q.length < 2) return reply({ error: 'Zoek op minimaal 2 tekens.' });
   const entry = await maEntry();
   if (!entry) return reply({ error: 'Music Assistant niet gevonden.' });
-  const res = await request({ type: 'call_service', domain: 'music_assistant', service: 'search', service_data: { config_entry_id: entry, name: q, media_type: ['artist'], limit: 10, library_only: false }, return_response: true });
-  if (!res.success) return reply({ error: 'Zoeken mislukt.' });
-  const arts = res.result && res.result.response && Array.isArray(res.result.response.artists) ? res.result.response.artists : [];
+  // Music Assistant-zoekdienst is hoofdlettergevoelig: probeer met hoofdletters per woord, daarna de tekst zoals getypt.
+  const cap = q.split(' ').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+  const tryQ = async (term) => {
+    const r = await request({ type: 'call_service', domain: 'music_assistant', service: 'search', service_data: { config_entry_id: entry, name: term, media_type: ['artist'], limit: 10, library_only: false }, return_response: true });
+    if (!r.success) return null;
+    return r.result && r.result.response && Array.isArray(r.result.response.artists) ? r.result.response.artists : [];
+  };
+  let arts = await tryQ(cap);
+  if (arts === null) return reply({ error: 'Zoeken mislukt.' });
+  if (!arts.length && cap !== q) { const alt = await tryQ(q); if (alt) arts = alt; }
   reply({ query: q, results: arts.slice(0, 10).map((a) => ({ name: String(a.name || '').slice(0, 80), uri: String(a.uri || '') })).filter((a) => MA_URI_RE.test(a.uri)) });
 }
 async function handleMaPlay(client, msg) {

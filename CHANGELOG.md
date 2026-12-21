@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.81
+- Muziek: artiest zoeken werkt ook met kleine letters (eerste letter van elk woord wordt hoofdletter; daarna wordt de tekst zoals getypt geprobeerd).
+- Muziek: de zoekdienst kiest een geladen Music Assistant-integratie.
+- Verificatie: zoeken is in Home Assistant getest. Het zoeken vanuit het dashboard en het afspelen zijn nog niet gecontroleerd op het echte scherm.
+
+
 ## 0.2.80
 - Muziek: artiest zoeken via Music Assistant (zoekdienst in Home Assistant). Kies een ruimte (Woonkamer, Keuken, Gang, Badkamer), selecteer een artiest en speel hem af in die ruimte.
 - Muziek: volume-regelaar per gekozen ruimte.
