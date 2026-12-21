@@ -82,6 +82,11 @@ let retry = 0;
 // ---------- DOM-hulpen (veilig: geen innerHTML) ----------
 // Eigen iconen (lucide-stijl, 24×24) die niet in icons.js staan.
 const EXTRA_ICONS = {
+  heart: [['path', { d: 'M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z' }]],
+  gift: [['rect', { x: 3, y: 8, width: 18, height: 4, rx: 1 }], ['path', { d: 'M12 8v13' }], ['path', { d: 'M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7' }], ['path', { d: 'M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5' }]],
+  palmtree: [['path', { d: 'M12 22V10' }], ['path', { d: 'M12 10c-4 0-7-3-7-6 3 0 5 1 7 3 2-2 4-3 7-3 0 3-3 6-7 6Z' }]],
+  ticket: [['path', { d: 'M2 9a3 3 0 0 1 0 6v3h20v-3a3 3 0 0 1 0-6V6H2v3Z' }]],
+  star: [['path', { d: 'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z' }]],
   timer: [['circle', { cx: 12, cy: 13, r: 8 }], ['path', { d: 'M12 9v4l2 2' }], ['path', { d: 'M10 2h4' }]],
   'shopping-cart': [['circle', { cx: 8, cy: 21, r: 1 }], ['circle', { cx: 19, cy: 21, r: 1 }], ['path', { d: 'M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12' }]],
   maximize: [['path', { d: 'M8 3H5a2 2 0 0 0-2 2v3' }], ['path', { d: 'M21 8V5a2 2 0 0 0-2-2h-3' }], ['path', { d: 'M3 16v3a2 2 0 0 0 2 2h3' }], ['path', { d: 'M16 21h3a2 2 0 0 0 2-2v-3' }]],
@@ -665,30 +670,19 @@ function renderCountdowns() {
   const box = document.getElementById('countdowns');
   if (!box) return;
   box.replaceChildren();
-  const now = new Date();
-  const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const items = [];
-  for (const c of allCountdowns()) {
-    const [y, m, d] = String(c.date).split('-').map(Number);
-    if (!y || !m || !d) continue;
-    let target = new Date(y, m - 1, d);
-    if (c.kind === 'verjaardag') {
-      target = new Date(now.getFullYear(), m - 1, d);
-      if (target < t0) target = new Date(now.getFullYear() + 1, m - 1, d);
-    }
-    if (c.kind !== 'verjaardag' && target < t0) continue;   // afgelopen gebeurtenis weglaten
-    const days = Math.round((target - t0) / 86400000);
-    items.push({ title: c.kind === 'verjaardag' ? String(c.title).split(' ')[0] : c.title, days, kind: c.kind, icon: iconFor(c), date: target });
-  }
-  items.sort((a, b) => a.days - b.days);
-  for (const it of items.slice(0, 4)) {
-    const chip = el('div', 'cdchip' + (it.days === 0 ? ' today' : it.days <= 7 ? ' soon' : ''));
-    const cdt = el('div', 'cdtitle'); cdt.appendChild(icon(it.icon)); cdt.appendChild(document.createTextNode(' ' + it.title)); chip.appendChild(cdt);
-    const num = el('div', 'cdnum', it.days === 0 ? 'Vandaag' : String(it.days));
-    if (it.days !== 0) num.appendChild(el('small', null, 'dagen'));
+  // Zelfde bron als de pagina Aftellen: vastgepinde eerst, daarna de eerstvolgende.
+  const list = aftAll().filter((c) => !c.past);
+  list.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || a.days - b.days);
+  for (const c of list.slice(0, 4)) {
+    const chip = el('div', 'cdchip' + (c.days === 0 ? ' today' : c.days <= 7 ? ' soon' : '') + ' clickable');
+    const cdt = el('div', 'cdtitle');
+    cdt.appendChild(icon(c.icon || (c.kind === 'verjaardag' ? 'cake' : 'calendar-days')));
+    cdt.appendChild(document.createTextNode(' ' + (c.kind === 'verjaardag' ? String(c.title).split(' ')[0] : c.title)));
+    chip.appendChild(cdt);
+    const num = el('div', 'cdnum', c.days === 0 ? 'Vandaag' : c.days === 1 ? 'Morgen' : String(c.days));
+    if (c.days > 1) num.appendChild(el('small', null, 'dagen'));
     chip.appendChild(num);
-    chip.classList.add('clickable');
-    chip.addEventListener('click', () => openCountdownDay(it.date));
+    chip.addEventListener('click', () => { aftDetailId = c.id; aftOverlay = 'detail'; showPage('aftel'); });
     box.appendChild(chip);
   }
 }
@@ -3220,7 +3214,7 @@ function showPage(page) {
   if (page === 'garden') { requestGardenHistory(); renderGarden(); }
   if (page === 'shop') renderShop();
   if (page === 'weer') { wxRequest(false); renderWeerPage(); }
-  if (page === 'aftel') renderAftelPage();
+  if (page === 'aftel') { send({ type: 'countdown_get' }); aftRequestAgenda(false); renderAftelPage(); }
   if (page === 'calendar') { calView = 'month'; calAnchor = new Date(); calNew = null; calDetail = null; calRequest(); renderCalendar(); }
   if (page === 'settings') renderSettings();
 }
@@ -3458,6 +3452,14 @@ function connect() {
       onHistory(m);
     } else if (m.type === 'stats') {
       onStats(m);
+    } else if (m.type === 'countdowns') {
+      onCountdownsMsg(m);
+    } else if (m.type === 'countdown_result') {
+      onCountdownResult(m);
+    } else if (m.type === 'countdown_imported') {
+      onCountdownImported(m);
+    } else if (m.type === 'agenda_year') {
+      onAgendaYear(m);
     } else if (m.type === 'weather_detail') {
       onWeatherDetail(m);
     } else if (m.type === 'recording_avail') {
@@ -3943,45 +3945,353 @@ function renderWeerPage() {
 }
 
 // Aftellen: alle aftellingen en verjaardagen (uit de add-on-opties), op volgorde; tik = de agenda op die dag.
+// ---------- Aftellen (0.2.117): visuele tegels, filters, uitgelicht, detail, formulier, agenda-suggesties ----------
+// Eén bron: de server (serveropties + eigen aftellingen). Het Overzicht gebruikt dezelfde lijst.
+let aftErrors = [];
+let aftDup = 0;
+let aftAgendaCount = 0;
+let aftAgendaItems = null;   // suggesties uit de agenda (komend jaar); null = nog niet opgehaald
+let aftFilter = 'alle';
+let aftShowPast = false;
+let aftOverlay = null;       // 'detail' | 'form' | 'agenda'
+let aftDetailId = null;
+let aftForm = null;
+let aftPendingImage = null;
+let aftMigrated = false;
+let aftAgendaReqAt = 0;
+const AFT_FILTERS = [['alle', 'Alles'], ['gezin', 'Gezin'], ['verjaardag', 'Verjaardagen'], ['vakantie', 'Vakanties'], ['evenement', 'Evenementen'], ['overige', 'Overige']];
+const AFT_ICON_CHOICES = ['cake', 'plane', 'sparkles', 'music', 'sun', 'tree-pine', 'heart', 'gift', 'palmtree', 'ticket', 'star', 'calendar-days'];
+const AFT_CAT_LABEL = { gezin: 'Gezin', verjaardag: 'Verjaardag', vakantie: 'Vakantie', evenement: 'Evenement', overige: 'Overige' };
+function aftDir() { return location.pathname.slice(0, location.pathname.lastIndexOf('/') + 1); }
+// Volgende datum van een aftelling. Verjaardagen en jaarlijkse items tellen automatisch naar het volgende jaar.
+function aftNext(c, now) {
+  const [y, m, d] = String(c.date).split('-').map(Number);
+  const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let t;
+  if (c.kind === 'verjaardag' || c.repeat) { t = new Date(now.getFullYear(), m - 1, d); if (t < t0) t = new Date(now.getFullYear() + 1, m - 1, d); }
+  else t = new Date(y, m - 1, d);
+  const days = Math.round((t - t0) / 86400000);
+  return { t, days, past: days < 0 };
+}
+// Leeftijd alleen tonen als het geboortejaar echt bekend is (1900 is een placeholder).
+function aftAge(c, t) {
+  const y = Number(String(c.date).slice(0, 4));
+  if (c.kind !== 'verjaardag' || !y || y <= 1900) return null;
+  return t.getFullYear() - y;
+}
+function aftTone(days) { return days <= 0 ? 'today' : days === 1 ? 'tomorrow' : days <= 7 ? 'soon' : days <= 30 ? 'near' : 'far'; }
+function aftDaysText(days) { return days === 0 ? 'Vandaag!' : days === 1 ? 'Morgen!' : null; }
+function aftSourceLabel(c) { return c.source === 'agenda' ? 'Uit agenda' : c.source === 'opties' ? 'Serveroptie' : 'Handmatig'; }
+function aftMatches(c) {
+  if (aftFilter === 'alle') return true;
+  if (aftFilter === 'verjaardag') return c.kind === 'verjaardag' || c.category === 'verjaardag';
+  return c.category === aftFilter;
+}
+// Alle aftellingen (één bron), met de volgende datum erbij.
+function aftAll() {
+  const now = new Date();
+  return (Array.isArray(countdowns) ? countdowns : []).map((c) => Object.assign({}, c, aftNext(c, now)));
+}
+function aftTile(c, big) {
+  const dir = aftDir();
+  const tone = aftTone(c.days);
+  const t = el('button', 'aft-t ' + tone + (big ? ' big' : '') + (c.kind === 'verjaardag' ? ' bday' : '') + (c.pinned ? ' pinned' : ''));
+  t.type = 'button';
+  if (c.image) t.style.backgroundImage = 'url("' + dir + 'aftel-img/' + String(c.image).split('/').pop() + '")';
+  t.setAttribute('aria-label', c.title);
+  const top = el('div', 'aft-top');
+  const ic = el('div', 'aft-ic'); ic.appendChild(icon(c.icon || (c.kind === 'verjaardag' ? 'cake' : 'calendar-days'))); top.appendChild(ic);
+  top.appendChild(el('span', 'aft-src', aftSourceLabel(c)));
+  if (c.featured) top.appendChild(el('span', 'aft-star', '★'));
+  t.appendChild(top);
+  const name = el('div', 'aft-name', String(c.title));
+  t.appendChild(name);
+  const age = aftAge(c, c.t);
+  t.appendChild(el('div', 'aft-date', c.t.toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' }) + (age !== null && age > 0 ? ' · wordt ' + age : '')));
+  const word = aftDaysText(c.days);
+  const num = el('div', 'aft-num');
+  if (word) num.appendChild(el('span', 'aft-word', word));
+  else { num.appendChild(el('span', 'aft-count', String(c.days))); num.appendChild(el('span', 'aft-unit', c.days === 1 ? 'dag' : 'dagen')); }
+  t.appendChild(num);
+  if (c.kind === 'verjaardag') for (let i = 0; i < 6; i++) t.appendChild(el('span', 'aft-spark s' + i, ''));
+  t.addEventListener('click', () => { aftDetailId = c.id; aftOverlay = 'detail'; renderAftelPage(); });
+  return t;
+}
 function renderAftelPage() {
   const box = document.getElementById('aftelpage');
   if (!box) return;
   box.replaceChildren();
-  const head = el('div', 'en-top');
-  const t = el('div', 'cl-title'); t.appendChild(el('h2', null, 'Aftellen')); t.appendChild(el('div', 'lp-sub', 'Verjaardagen en gebeurtenissen; tik om de agenda op die dag te openen'));
-  head.appendChild(t);
+  if (!aftMigrated) { /* migratie wordt bij het eerste bericht van de server afgehandeld */ }
+  const head = el('div', 'en-top aft-head');
+  const t = el('div', 'cl-title'); t.appendChild(el('h2', null, 'Aftellen')); t.appendChild(el('div', 'lp-sub', 'Naar wat we hebben om naar uit te kijken')); head.appendChild(t);
   box.appendChild(head);
-  const now = new Date();
-  const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const rows = [];
-  for (const c of allCountdowns()) {
-    const [y, m, d] = String(c.date).split('-').map(Number);
-    if (!m || !d) continue;
-    let target;
-    if (c.kind === 'verjaardag') {
-      target = new Date(now.getFullYear(), m - 1, d);
-      if (target < t0) target = new Date(now.getFullYear() + 1, m - 1, d);
-    } else {
-      target = new Date(y, m - 1, d);
-      if (target < t0) continue;
-    }
-    rows.push({ c, target, days: Math.round((target - t0) / 86400000) });
+  const bar = el('div', 'aft-bar');
+  for (const [v, lab] of AFT_FILTERS) {
+    const b = el('button', 'aft-chip' + (aftFilter === v ? ' on' : ''), lab); b.type = 'button';
+    b.addEventListener('click', () => { aftFilter = v; renderAftelPage(); });
+    bar.appendChild(b);
   }
-  rows.sort((a, b) => a.days - b.days);
-  const card = el('section', 'card aft-card');
-  const list = el('div', 'aft-list');
-  if (!rows.length) list.appendChild(el('div', 'note', 'Geen aftellingen ingesteld. Voeg ze toe in de add-on-opties (aftellingen).'));
-  for (const r of rows) {
-    const row = el('div', 'aft-row' + (r.days === 0 ? ' today' : r.days <= 7 ? ' soon' : '') + ' clickable');
-    row.appendChild(icon(iconFor(r.c)));
-    const txt = el('div', 'aft-txt');
-    txt.appendChild(el('div', 'aft-name', String(r.c.title)));
-    txt.appendChild(el('div', 'aft-date', r.target.toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' })));
-    row.appendChild(txt);
-    row.appendChild(el('div', 'aft-days', r.days === 0 ? 'Vandaag' : r.days === 1 ? 'Morgen' : r.days + ' dagen'));
-    row.addEventListener('click', () => openCountdownDay(r.target));
+  const spacer = el('div', 'aft-spacer'); bar.appendChild(spacer);
+  const past = el('button', 'aft-chip' + (aftShowPast ? ' on' : ''), 'Toon voorbije'); past.type = 'button';
+  past.addEventListener('click', () => { aftShowPast = !aftShowPast; renderAftelPage(); });
+  bar.appendChild(past);
+  const ag = el('button', 'aft-btn', 'Uit agenda' + (aftAgendaCount ? ' (' + aftAgendaCount + ')' : '')); ag.type = 'button';
+  ag.addEventListener('click', () => { aftOverlay = 'agenda'; aftRequestAgenda(false); renderAftelPage(); });
+  bar.appendChild(ag);
+  const add = el('button', 'aft-btn primary', '+ Aftelling'); add.type = 'button';
+  add.addEventListener('click', () => { aftForm = null; aftOpenForm({}); });
+  bar.appendChild(add);
+  box.appendChild(bar);
+  const all = aftAll().filter(aftMatches);
+  const upcoming = all.filter((c) => !c.past).sort((a, b) => a.days - b.days || String(a.title).localeCompare(String(b.title)));
+  const pastList = all.filter((c) => c.past).sort((a, b) => b.days - a.days);
+  const featured = upcoming.filter((c) => c.featured).slice(0, 3);
+  const rest = upcoming.filter((c) => !featured.includes(c));
+  if (featured.length) {
+    box.appendChild(el('div', 'aft-sec', 'Om naar uit te kijken'));
+    const fr = el('div', 'aft-featured n' + featured.length);
+    for (const c of featured) fr.appendChild(aftTile(c, true));
+    box.appendChild(fr);
+  }
+  const grid = el('div', 'aft-grid');
+  if (!upcoming.length && !(aftShowPast && pastList.length)) {
+    grid.appendChild(el('div', 'aft-empty', (Array.isArray(countdowns) && countdowns.length) ? 'Geen aftellingen in deze categorie.' : 'Nog geen aftellingen. Voeg er een toe met "+ Aftelling".'));
+  }
+  for (const c of rest) grid.appendChild(aftTile(c, false));
+  if (aftShowPast) for (const c of pastList) { const tt = aftTile(c, false); tt.classList.add('past'); grid.appendChild(tt); }
+  box.appendChild(grid);
+  if (aftErrors.length) {
+    const det = el('details', 'aft-notes');
+    det.appendChild(el('summary', null, aftErrors.length + ' regel(s) niet opgenomen of dubbel: bekijk de reden'));
+    for (const e of aftErrors) det.appendChild(el('div', 'aft-note-line', (e.tekst ? '“' + e.tekst + '” — ' : '') + e.reden));
+    box.appendChild(det);
+  }
+  box.appendChild(el('div', 'aft-foot', 'Aftellingen uit de serveropties worden in Home Assistant beheerd. Eigen aftellingen worden op de server bewaard.'));
+  if (aftOverlay === 'detail' && aftDetailId) renderAftDetail(box);
+  if (aftOverlay === 'form' && aftForm) renderAftForm(box);
+  if (aftOverlay === 'agenda') renderAftAgenda(box);
+}
+function aftOverlayBox(box, cls) {
+  const ov = el('div', 'aft-ov ' + (cls || ''));
+  ov.addEventListener('click', (e) => { if (e.target === ov) aftCloseOverlay(); });
+  box.appendChild(ov);
+  return ov;
+}
+function aftCloseOverlay() { aftOverlay = null; aftDetailId = null; aftForm = null; aftPendingImage = null; renderAftelPage(); }
+function aftFindById(id) { return aftAll().find((c) => c.id === id) || null; }
+function renderAftDetail(box) {
+  const c = aftFindById(aftDetailId);
+  if (!c) { aftOverlay = null; return; }
+  const ov = aftOverlayBox(box, 'detail');
+  const card = el('section', 'card aft-detail');
+  const hero = el('div', 'aft-dhero ' + aftTone(c.days) + (c.image ? '' : ' noimg'));
+  if (c.image) hero.style.backgroundImage = 'url("' + aftDir() + 'aftel-img/' + String(c.image).split('/').pop() + '")';
+  const hi = el('div', 'aft-dico'); hi.appendChild(icon(c.icon || 'calendar-days')); hero.appendChild(hi);
+  card.appendChild(hero);
+  card.appendChild(el('h3', null, c.title));
+  const age = aftAge(c, c.t);
+  const txt = c.t.toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + (age !== null && age > 0 ? ' · wordt ' + age : '');
+  card.appendChild(el('div', 'aft-ddate', txt));
+  card.appendChild(el('div', 'aft-dleft', aftDaysText(c.days) || (c.days + (c.days === 1 ? ' dag' : ' dagen') + ' te gaan')));
+  card.appendChild(el('div', 'aft-dmeta', 'Categorie: ' + (AFT_CAT_LABEL[c.category] || 'Overige') + ' · Bron: ' + aftSourceLabel(c) + (c.repeat ? ' · jaarlijks' : '')));
+  const row = el('div', 'aft-dbtns');
+  const openAg = el('button', 'aft-btn', 'Open in gezinsagenda'); openAg.type = 'button';
+  openAg.addEventListener('click', () => { aftOverlay = null; aftDetailId = null; openCountdownDay(c.t); });
+  row.appendChild(openAg);
+  const pin = el('button', 'aft-btn' + (c.pinned ? ' on' : ''), c.pinned ? 'Niet meer op Overzicht' : 'Vastpinnen op Overzicht'); pin.type = 'button';
+  pin.addEventListener('click', () => aftToggle(c, 'pinned'));
+  row.appendChild(pin);
+  const feat = el('button', 'aft-btn' + (c.featured ? ' on' : ''), c.featured ? 'Niet meer uitlichten' : 'Uitlichten'); feat.type = 'button';
+  feat.addEventListener('click', () => aftToggle(c, 'featured'));
+  row.appendChild(feat);
+  if (c.source !== 'opties') {
+    const edit = el('button', 'aft-btn', 'Bewerken'); edit.type = 'button';
+    edit.addEventListener('click', () => { aftOpenForm(c); });
+    row.appendChild(edit);
+    const del = el('button', 'aft-btn danger', 'Verwijderen'); del.type = 'button';
+    del.addEventListener('click', () => askConfirm('Aftelling verwijderen?', '“' + c.title + '” wordt van het tabblad Aftellen gehaald.' + (c.source === 'agenda' ? ' De afspraak in de agenda blijft bestaan.' : ''), () => {
+      send({ type: 'countdown_delete', id: c.id });
+      aftOverlay = null; aftDetailId = null; renderAftelPage();
+    }));
+    row.appendChild(del);
+  }
+  card.appendChild(row);
+  if (c.source === 'opties') card.appendChild(el('div', 'aft-dnote', 'Deze aftelling staat in de serveropties van Home Assistant. Je kunt hem hier alleen uitlichten of vastpinnen.'));
+  if (c.source === 'agenda') card.appendChild(el('div', 'aft-dnote', 'Deze aftelling komt uit de agenda. Verwijderen haalt alleen de aftelling weg, niet de afspraak.'));
+  const close = el('button', 'aft-btn sec', 'Sluiten'); close.type = 'button';
+  close.addEventListener('click', aftCloseOverlay);
+  card.appendChild(close);
+  ov.appendChild(card);
+}
+// Uitlichten en vastpinnen: voor eigen aftellingen en serveropties.
+function aftToggle(c, key) {
+  const next = !c[key];
+  const base = { id: c.id, featured: c.featured, pinned: c.pinned };
+  base[key] = next;
+  if (c.source === 'opties') { send({ type: 'countdown_save', id: c.id, featured: base.featured, pinned: base.pinned }); return; }
+  send({ type: 'countdown_save', id: c.id, item: { title: c.title, date: String(c.date).slice(0, 10), kind: c.kind, category: c.category, icon: c.icon, repeat: c.repeat === true, featured: base.featured, pinned: base.pinned, source: c.source, agenda: c.agenda || null } });
+}
+// Formulier: nieuw of bewerken. Serveropties: alleen uitlichten en vastpinnen.
+function aftOpenForm(pre) {
+  const now = new Date();
+  const f = Object.assign({ id: '', title: '', date: calDayKey(now), kind: 'event', category: 'overige', icon: 'calendar-days', repeat: false, featured: false, pinned: false, source: 'eigen', agenda: null }, pre || {});
+  if (f.date) f.date = String(f.date).slice(0, 10);
+  aftForm = f;
+  aftOverlay = 'form';
+  aftPendingImage = null;
+  renderAftelPage();
+}
+function renderAftForm(box) {
+  const f = aftForm;
+  const locked = f.source === 'opties';
+  const ov = aftOverlayBox(box, 'form');
+  const card = el('section', 'card aft-formcard');
+  card.appendChild(el('h3', null, f.id ? (locked ? 'Aftelling' : 'Aftelling bewerken') : 'Nieuwe aftelling'));
+  const err = el('div', 'aft-err', '');
+  const field = (lab, input) => { const r = el('label', 'aft-frow'); r.appendChild(el('span', 'aft-flab', lab)); r.appendChild(input); card.appendChild(r); };
+  const title = document.createElement('input'); title.type = 'text'; title.maxLength = 60; title.value = f.title; title.placeholder = 'Bijv. Lara of Lanzarote'; title.className = 'aft-in';
+  title.disabled = locked;
+  title.addEventListener('input', () => { f.title = title.value; });
+  field('Naam', title);
+  const date = document.createElement('input'); date.type = 'date'; date.value = f.date; date.className = 'aft-in'; date.disabled = locked;
+  date.addEventListener('change', () => { f.date = date.value; });
+  field('Datum', date);
+  const kindRow = el('div', 'aft-chips');
+  for (const [v, lab] of [['verjaardag', 'Verjaardag'], ['event', 'Gebeurtenis']]) {
+    const b = el('button', 'aft-chip' + (f.kind === v ? ' on' : ''), lab); b.type = 'button'; b.disabled = locked;
+    b.addEventListener('click', () => { f.kind = v; if (v === 'verjaardag') { f.repeat = true; f.category = 'verjaardag'; f.icon = 'cake'; } renderAftelPage(); });
+    kindRow.appendChild(b);
+  }
+  field('Type', kindRow);
+  const catRow = el('div', 'aft-chips');
+  for (const k of ['gezin', 'verjaardag', 'vakantie', 'evenement', 'overige']) {
+    const b = el('button', 'aft-chip' + (f.category === k ? ' on' : ''), AFT_CAT_LABEL[k]); b.type = 'button'; b.disabled = locked;
+    b.addEventListener('click', () => { f.category = k; renderAftelPage(); });
+    catRow.appendChild(b);
+  }
+  field('Categorie', catRow);
+  const iconRow = el('div', 'aft-chips icons');
+  for (const ic of AFT_ICON_CHOICES) {
+    const b = el('button', 'aft-icbtn' + (f.icon === ic ? ' on' : '')); b.type = 'button'; b.disabled = locked;
+    b.appendChild(icon(ic));
+    b.setAttribute('aria-label', ic);
+    b.addEventListener('click', () => { f.icon = ic; renderAftelPage(); });
+    iconRow.appendChild(b);
+  }
+  field('Icoon', iconRow);
+  const tg = (lab, key, dis) => {
+    const b = el('button', 'aft-toggle' + (f[key] ? ' on' : ''), (f[key] ? 'Aan' : 'Uit')); b.type = 'button'; b.disabled = !!dis;
+    b.addEventListener('click', () => { f[key] = !f[key]; renderAftelPage(); });
+    field(lab, b);
+  };
+  if (f.kind === 'event') tg('Jaarlijks herhalen', 'repeat', locked);
+  tg('Uitlichten', 'featured', false);
+  tg('Vastpinnen op Overzicht', 'pinned', false);
+  // Afbeelding (optioneel, max. 1,5 MB)
+  const imgRow = el('div', 'aft-frow');
+  imgRow.appendChild(el('span', 'aft-flab', 'Afbeelding'));
+  const file = document.createElement('input'); file.type = 'file'; file.accept = 'image/png,image/jpeg,image/webp'; file.className = 'aft-file';
+  file.disabled = locked || !f.id && false;
+  const prevHint = el('span', 'aft-hint', aftPendingImage ? 'Gekozen' : (f.id && f.image ? 'Huidige afbeelding wordt vervangen als je een nieuwe kiest' : 'Optioneel'));
+  file.addEventListener('change', () => {
+    const fl = file.files && file.files[0];
+    if (!fl) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(fl.type) || fl.size > 1500 * 1024) { err.textContent = 'Kies een PNG, JPEG of WebP van maximaal 1,5 MB.'; file.value = ''; return; }
+    const r = new FileReader();
+    r.onload = () => { aftPendingImage = String(r.result); err.textContent = ''; prevHint.textContent = 'Gekozen: ' + fl.name; };
+    r.readAsDataURL(fl);
+  });
+  imgRow.appendChild(file); imgRow.appendChild(prevHint);
+  card.appendChild(imgRow);
+  card.appendChild(err);
+  const btns = el('div', 'aft-dbtns');
+  const cancel = el('button', 'aft-btn sec', 'Annuleren'); cancel.type = 'button';
+  cancel.addEventListener('click', aftCloseOverlay);
+  const save = el('button', 'aft-btn primary', 'Opslaan'); save.type = 'button';
+  save.addEventListener('click', () => {
+    if (!locked) {
+      if (!String(f.title || '').trim()) { err.textContent = 'Vul een naam in.'; return; }
+      if (!f.date || isNaN(new Date(f.date + 'T12:00:00'))) { err.textContent = 'Kies een datum.'; return; }
+    }
+    const item = locked ? null : { title: String(f.title).trim(), date: f.date, kind: f.kind === 'verjaardag' ? 'verjaardag' : 'event', category: f.category, icon: f.icon, repeat: f.kind === 'verjaardag' ? true : f.repeat === true, featured: f.featured === true, pinned: f.pinned === true, source: f.source || 'eigen', agenda: f.agenda || null };
+    if (locked) send({ type: 'countdown_save', id: f.id, featured: f.featured === true, pinned: f.pinned === true });
+    else send({ type: 'countdown_save', id: f.id || '', item, source: f.source || 'eigen' });
+    aftForm = Object.assign({}, f, { saving: true });
+    err.textContent = 'Opslaan…';
+  });
+  btns.appendChild(cancel); btns.appendChild(save);
+  card.appendChild(btns);
+  ov.appendChild(card);
+}
+// Agenda-suggesties: komend jaar; verjaardagen (woord in de titel) staan bovenaan.
+function aftRequestAgenda(force) {
+  if (!force && aftAgendaItems && Date.now() - aftAgendaReqAt < 10 * 60 * 1000) return;
+  aftAgendaReqAt = Date.now();
+  send({ type: 'agenda_year' });
+}
+function renderAftAgenda(box) {
+  const ov = aftOverlayBox(box, 'agenda');
+  const card = el('section', 'card aft-agcard');
+  card.appendChild(el('h3', null, 'Uit de gezinsagenda'));
+  card.appendChild(el('div', 'aft-dmeta', 'Kies een afspraak om als aftelling toe te voegen. De agenda-afspraak zelf verandert niet.'));
+  const list = el('div', 'aft-aglist');
+  if (aftAgendaItems === null) list.appendChild(el('div', 'note', 'Agenda laden…'));
+  else if (!aftAgendaItems.length) list.appendChild(el('div', 'note', 'Geen afspraken gevonden in het komende jaar (of de agenda is niet gekoppeld).'));
+  const already = new Set((Array.isArray(countdowns) ? countdowns : []).filter((c) => c.source === 'agenda').map((c) => c.agenda ? c.agenda.start : ''));
+  const sorted = aftAgendaItems ? aftAgendaItems.slice().sort((a, b) => (b.birthday ? 1 : 0) - (a.birthday ? 1 : 0) || a.date.localeCompare(b.date)) : [];
+  for (const a of sorted) {
+    const row = el('div', 'aft-agrow' + (a.birthday ? ' bday' : ''));
+    const d = new Date(a.date + 'T12:00:00');
+    row.appendChild(el('span', 'aft-agd', isNaN(d) ? a.date : d.toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })));
+    row.appendChild(el('span', 'aft-agt', a.title || '(zonder titel)'));
+    if (a.birthday) row.appendChild(el('span', 'aft-agb', 'Verjaardag'));
+    const isIn = already.has(a.start);
+    const use = el('button', 'aft-btn' + (isIn ? ' on' : ''), isIn ? 'Staat al in Aftellen' : 'Toevoegen'); use.type = 'button'; use.disabled = isIn;
+    use.addEventListener('click', () => {
+      aftOpenForm({ id: '', title: a.title || 'Afspraak', date: a.date, kind: a.birthday ? 'verjaardag' : 'event', category: a.birthday ? 'verjaardag' : 'overige', icon: a.birthday ? 'cake' : 'calendar-days', repeat: a.birthday, source: 'agenda', agenda: { cal: a.cal, start: a.start } });
+    });
+    row.appendChild(use);
     list.appendChild(row);
   }
   card.appendChild(list);
-  box.appendChild(card);
+  const close = el('button', 'aft-btn sec', 'Sluiten'); close.type = 'button';
+  close.addEventListener('click', aftCloseOverlay);
+  card.appendChild(close);
+  ov.appendChild(card);
 }
+// Berichten van de server.
+function onCountdownsMsg(m) {
+  countdowns = Array.isArray(m.items) ? m.items : [];
+  aftErrors = Array.isArray(m.errors) ? m.errors : [];
+  aftDup = m.dup || 0;
+  aftAgendaCount = m.agendaCount || 0;
+  // Eenmalige overname van eerder browser-aftellingen
+  const local = settings().aftellingen;
+  if (!aftMigrated && Array.isArray(local) && local.length) {
+    aftMigrated = true;
+    send({ type: 'countdown_import', items: local.map((x) => ({ title: x.title, date: x.date, kind: x.kind === 'verjaardag' ? 'verjaardag' : 'event' })) });
+  }
+  if (currentPage === 'aftel' || currentPage === 'home') { renderAftelPage(); renderCountdowns(); }
+  if (currentPage !== 'aftel') renderCountdowns();
+}
+function onCountdownResult(m) {
+  if (!m.ok) { if (aftForm) aftForm = Object.assign({}, aftForm, { saving: false }); showToast('Aftellingen', m.error || 'Opslaan mislukt.'); if (aftOverlay === 'form') renderAftelPage(); return; }
+  if (aftPendingImage && m.id) {
+    send({ type: 'countdown_image', id: m.id, dataUrl: aftPendingImage });
+    aftPendingImage = null;
+  }
+  aftForm = null; aftOverlay = null; aftDetailId = null;
+  renderAftelPage();
+}
+function onCountdownImported(m) {
+  const s = settings();
+  s.aftellingen = [];
+  saveSettings();
+  showToast('Aftellingen overgenomen', (m.count || 0) + ' eigen aftelling(en) staan nu op het tabblad Aftellen.');
+}
+function onAgendaYear(m) {
+  aftAgendaItems = Array.isArray(m.items) ? m.items : [];
+  if (currentPage === 'aftel' && aftOverlay === 'agenda') renderAftelPage();
+}
+// Ververs elke minuut (dagwisselingen) zolang de pagina open is.
+setInterval(() => { if (currentPage === 'aftel' && !aftOverlay) renderAftelPage(); }, 60000);

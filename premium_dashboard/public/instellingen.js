@@ -373,30 +373,8 @@ function renderSettings() {
   rowB.appendChild(ci);
   // Aftelkalenders: eigen aftellingen toevoegen en verwijderen (op dit scherm). Serveropties blijven zichtbaar.
   const rowA = el('div', 'set-row');
-  const ca = setCard('Aftelkalenders', 'Eigen aftellingen en verjaardagen. Aftellingen uit de serveropties blijven staan.');
-  const own = Array.isArray(s.aftellingen) ? s.aftellingen : [];
-  for (const [i, c] of own.entries()) {
-    const r = el('div', 'set-item');
-    r.appendChild(el('span', 'set-name', c.title + ' · ' + c.date + (c.kind === 'verjaardag' ? ' · verjaardag' : '')));
-    const del = el('button', 'set-mv', '✕'); del.type = 'button'; del.setAttribute('aria-label', 'Verwijder ' + c.title);
-    del.addEventListener('click', () => { s.aftellingen = own.filter((_, j) => j !== i); saveSettings(); renderSettings(); });
-    r.appendChild(del); ca.appendChild(r);
-  }
-  if (!own.length) ca.appendChild(el('div', 'set-hint', 'Nog geen eigen aftellingen.'));
-  const form = el('div', 'set-item');
-  const ti = document.createElement('input'); ti.type = 'text'; ti.maxLength = 40; ti.className = 'set-input'; ti.placeholder = 'Titel'; ti.setAttribute('aria-label', 'Titel aftelling');
-  const di = document.createElement('input'); di.type = 'date'; di.className = 'set-input'; di.setAttribute('aria-label', 'Datum aftelling');
-  let kind = aftelKind;
-  const kindRow = segmented([['gebeurtenis', 'Gebeurtenis'], ['verjaardag', 'Verjaardag']], kind, (k) => { aftelKind = k; renderSettings(); }, 'Soort');
-  const add = el('button', 'lp-chip on', 'Toevoegen'); add.type = 'button';
-  add.addEventListener('click', () => {
-    const t = ti.value.trim();
-    if (!t || !di.value) { showToast('Aftelling niet opgeslagen', 'Vul een titel en een datum in.'); return; }
-    s.aftellingen = own.concat([{ title: t, date: di.value, kind }]);
-    saveSettings(); renderCountdowns(); renderSettings();
-  });
-  form.appendChild(ti); form.appendChild(di); form.appendChild(kindRow); form.appendChild(add);
-  ca.appendChild(form);
+  const ca = setCard('Aftelkalenders', 'Aftellingen beheer je op het tabblad Aftellen.');
+  ca.appendChild(el('div', 'set-hint', 'Eigen aftellingen, afspraken uit de agenda, uitlichten en vastpinnen staan op het tabblad Aftellen. Serveropties blijven in Home Assistant.'));
   rowA.appendChild(ca);
   box.appendChild(rowA);
   // Ruimte-indeling: per lamp de kamer en verdieping (op dit scherm; leeg = standaard uit de serveropties).
@@ -454,7 +432,7 @@ function renderSettings() {
   box.appendChild(cEn);
   const cAg = setCard('Agenda', 'Centraal: gelden voor alle schermen.');
   cAg.appendChild(el('div', 'set-hint', 'Zichtbare kalenders: ' + (agendaCals.length ? agendaCals.map((c) => calName(c)).join(', ') : 'nog geen (serveropties: agenda_calendars).')));
-  cAg.appendChild(el('div', 'set-hint', 'Verjaardagen komen uit de aftellingen (serveropties) en uit je eigen aftellingen hierboven.'));
+  cAg.appendChild(el('div', 'set-hint', 'Verjaardagen komen van het tabblad Aftellen.'));
   cAg.appendChild(el('div', 'set-hint', 'Afspraken wijzigen en verwijderen: niet beschikbaar via de agendakoppeling.'));
   box.appendChild(cAg);
   const cVo = setCard('Voertuigen', 'Centraal: gelden voor alle schermen.');
@@ -521,10 +499,8 @@ function sfeerScenes(mode) {
   return Array.isArray(o) && o.length ? o : mode.scenes;
 }
 // Alle aftellingen: uit de serveropties plus de eigen aftellingen op dit scherm.
-function allCountdowns() {
-  const own = Array.isArray(settings().aftellingen) ? settings().aftellingen : [];
-  return (countdowns || []).concat(own);
-}
+// Eén bron: de server (serveropties + eigen aftellingen). Het tabblad Aftellen beheert de eigen aftellingen.
+function allCountdowns() { return Array.isArray(countdowns) ? countdowns : []; }
 // Bediening zichtbaar? Standaard aan.
 function bedienOn(key) { const b = settings().bediening || {}; return b[key] !== false; }
 // Schermprofiel direct toepassen bij het laden (het dimmer-element staat al in de pagina).

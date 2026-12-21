@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.117
+- Aftellen herwerkt: visuele tegels in een raster, uitgelichte gebeurtenissen bovenaan, filters per categorie, en dynamische accenten die naar de datum toe veranderen. Verjaardagen tellen automatisch door naar het volgende jaar.
+- Aftellingen zijn één centrale bron op de server: serveropties (alleen lezen), eigen aftellingen en agenda-afspraken. Overzicht en Aftellen tonen dezelfde lijst. Browser-aftellingen worden eenmalig overgenomen.
+- Regels in de serveropties die niet kloppen, worden gemeld met de reden op het tabblad Aftellen. Het Overzicht toont de vier eerstvolgende of vastgepinde aftellingen.
+- Eigen aftellingen kunnen worden toegevoegd, bewerkt, verwijderd, uitgelicht, vastgepind en van een afbeelding voorzien. Verwijderen haalt nooit een agenda-afspraak weg.
+- Verificatie: tests van de parser, de datumberekening en de jaarovergang. Nog niet gecontroleerd op het echte scherm en met de echte agenda en serveropties.
+
+
 ## 0.2.116
 - Weer: volwaardige pagina met vier secties. Actueel weer met gevoelstemperatuur, luchtvochtigheid, wind, windrichting en neerslag. Zeven dagtegels: tik op een dag om de uurgrafiek aan te passen. Buienradar met animatie, afspeelknop en schuifbalk, rond Knesselare. Uurgrafieken voor temperatuur, neerslag en wind. Aanvullend: zonsopgang, zonsondergang, daglengte, maanfase, UV-index, luchtkwaliteit en luchtdruk. Waarschuwingen op basis van de verwachting.
 - Weer: gegevens uit Home Assistant, Open-Meteo (zon, UV, luchtkwaliteit) en RainViewer (radar). Alles wordt 10 minuten gecachet.

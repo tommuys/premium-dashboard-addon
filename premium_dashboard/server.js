@@ -245,20 +245,8 @@ for (const id of Object.keys(ALLOW.entities)) {
   ROOM_INFO[id] = { room, floor, name: ov.name || cleanName(obj, room) };
 }
 
-// ---------- Aftellingen (verjaardagen en gebeurtenissen; alleen in de add-on-opties, niet in Git) ----------
-// Formaat per item, gescheiden door ';': Titel|dd/mm/jjjj|verjaardag  of  Titel|dd/mm/jjjj|event
-const COUNTDOWNS = (() => {
-  try {
-    const raw = JSON.parse(fs.readFileSync('/data/options.json', 'utf8')).aftellingen;
-    if (typeof raw !== 'string') return [];
-    const out = [];
-    for (const part of raw.split(';')) {
-      const m = /^\s*([^|]{1,60})\|\s*(\d{2})\/(\d{2})\/(\d{4})\s*\|\s*(verjaardag|event)\s*$/.exec(part);
-      if (m && out.length < 40) out.push({ title: m[1].trim(), date: `${m[4]}-${m[3]}-${m[2]}`, kind: m[5] });
-    }
-    return out;
-  } catch { return []; }
-})();
+// Aftellingen: zie het blok "Aftellingen (0.2.117)" hieronder.
+const COUNTDOWNS = [];
 
 // ---------- Afvalkalender (ICS-link uit de add-on-opties; alleen https) ----------
 const WASTE_URL = (() => {
@@ -451,6 +439,212 @@ async function serveRadarTile(k, x, y, res) {
   } catch (e) { res.writeHead(502); res.end(); }
 }
 
+// ---------- Aftellingen (0.2.117): één centrale bron: serveropties (alleen lezen) + eigen aftellingen in /data + agenda-suggesties ----------
+const AFT_FILE = '/data/aftellingen-eigen.json';
+const AFT_IMG_DIR = '/data/aftel-img';
+const AFT_CATS = ['gezin', 'verjaardag', 'vakantie', 'evenement', 'overige'];
+const AFT_ICONS = ['cake', 'plane', 'sparkles', 'music', 'sun', 'tree-pine', 'heart', 'gift', 'palmtree', 'ticket', 'star', 'calendar-days'];
+const AFT_MAX_CUSTOM = 200;
+const AFT_IMG_MAX = 1500 * 1024;
+function aftKeyOf(title, date, kind) {
+  const [, m, d] = String(date).split('-');
+  return String(title).trim().toLowerCase() + '|' + m + '-' + d + '|' + kind;
+}
+// Serveropties: zelfde formaat als voorheen (Titel|dd/mm/jjjj|verjaardag of event). Geen limiet meer van 12.
+// Regels die niet kloppen worden NIET stil genegeerd: ze komen in de lijst "niet opgenomen" met de reden.
+const AFT_OPT = (() => {
+  const out = { items: [], skipped: [] };
+  let raw = '';
+  try { raw = JSON.parse(fs.readFileSync('/data/options.json', 'utf8')).aftellingen; } catch { return out; }
+  if (typeof raw !== 'string' || !raw.trim()) return out;
+  const crypto = require('crypto');
+  const seen = new Set();
+  for (const part of raw.split(';')) {
+    if (!part.trim()) continue;
+    const m = /^\s*([^|]{1,60})\|\s*(\d{2})\/(\d{2})\/(\d{4})\s*\|\s*(verjaardag|event)\s*$/i.exec(part);
+    if (!m) { out.skipped.push({ tekst: part.trim().slice(0, 80), reden: 'Formaat klopt niet: Titel|dd/mm/jjjj|verjaardag of event' }); continue; }
+    const date = m[4] + '-' + m[3] + '-' + m[2];
+    const dt = new Date(date + 'T12:00:00Z');
+    if (isNaN(dt) || dt.getUTCDate() !== Number(m[2]) || dt.getUTCMonth() + 1 !== Number(m[3])) { out.skipped.push({ tekst: part.trim().slice(0, 80), reden: 'Ongeldige datum' }); continue; }
+    const kind = m[5].toLowerCase();
+    const title = m[1].trim();
+    const key = aftKeyOf(title, date, kind);
+    if (seen.has(key)) { out.skipped.push({ tekst: part.trim().slice(0, 80), reden: 'Dubbel in de serveropties' }); continue; }
+    seen.add(key);
+    out.items.push({ id: 'opt-' + crypto.createHash('sha1').update(key).digest('hex').slice(0, 10), title, date, kind, category: kind === 'verjaardag' ? 'verjaardag' : 'evenement', icon: kind === 'verjaardag' ? 'cake' : 'calendar-days', repeat: kind === 'verjaardag', featured: false, pinned: false, image: null, source: 'opties' });
+  }
+  return out;
+})();
+// Eigen aftellingen (browser-onafhankelijk): items + overschrijvingen (uitlichten/vastpinnen) ook voor serveropties.
+let AFT_CUSTOM = { items: [], overrides: {} };
+try {
+  const j = JSON.parse(fs.readFileSync(AFT_FILE, 'utf8'));
+  if (j && Array.isArray(j.items)) AFT_CUSTOM.items = j.items.filter((x) => x && typeof x.id === 'string' && typeof x.title === 'string' && typeof x.date === 'string');
+  if (j && j.overrides && typeof j.overrides === 'object') AFT_CUSTOM.overrides = j.overrides;
+} catch { /* nog geen eigen aftellingen */ }
+function aftSave() {
+  try {
+    fs.mkdirSync('/data', { recursive: true });
+    const tmp = AFT_FILE + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(AFT_CUSTOM));
+    fs.renameSync(tmp, AFT_FILE);
+    return true;
+  } catch (e) { console.error('Aftellingen opslaan mislukt: ' + (e && e.message ? e.message : e)); return false; }
+}
+// Centrale lijst: serveropties + eigen aftellingen. Een eigen aftelling die dezelfde is als een serveroptie telt niet dubbel.
+function aftList() {
+  const items = [], errors = [...AFT_OPT.skipped.map((s) => ({ tekst: s.tekst, reden: s.reden }))];
+  const optKeys = new Set();
+  for (const o of AFT_OPT.items) {
+    const ov = AFT_CUSTOM.overrides[o.id] || {};
+    optKeys.add(aftKeyOf(o.title, o.date, o.kind));
+    items.push({ ...o, featured: ov.featured === true, pinned: ov.pinned === true });
+  }
+  let dup = 0;
+  for (const c of AFT_CUSTOM.items) {
+    if (c.source !== 'agenda' && optKeys.has(aftKeyOf(c.title, c.date, c.kind))) { dup++; errors.push({ tekst: c.title, reden: 'Dubbel met een serveroptie; de serveroptie wordt getoond.' }); continue; }
+    items.push({ ...c, image: c.image ? '/aftel-img/' + c.image : null });
+  }
+  return { items, errors, dup };
+}
+function aftPublic() {
+  const l = aftList();
+  const agendaCount = AFT_CUSTOM.items.filter((c) => c.source === 'agenda').length;
+  return { type: 'countdowns', items: l.items, errors: l.errors, dup: l.dup, agendaCount };
+}
+function aftSendAll() { broadcast(aftPublic()); }
+function aftSanitize(x, prev) {
+  if (!x || typeof x !== 'object') return { error: 'Ongeldige gegevens.' };
+  const title = typeof x.title === 'string' ? x.title.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 60) : '';
+  if (!title) return { error: 'Vul een naam in.' };
+  if (typeof x.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(x.date)) return { error: 'Kies een geldige datum.' };
+  const dt = new Date(x.date + 'T12:00:00Z');
+  if (isNaN(dt) || dt.toISOString().slice(0, 10) !== x.date) return { error: 'Kies een geldige datum.' };
+  const kind = x.kind === 'verjaardag' ? 'verjaardag' : 'event';
+  const category = AFT_CATS.includes(x.category) ? x.category : (kind === 'verjaardag' ? 'verjaardag' : 'overige');
+  const icon = AFT_ICONS.includes(x.icon) ? x.icon : (kind === 'verjaardag' ? 'cake' : 'calendar-days');
+  const repeat = kind === 'verjaardag' ? true : x.repeat === true;
+  const item = { id: prev && prev.id ? prev.id : require('crypto').randomBytes(8).toString('hex'), title, date: x.date, kind, category, icon, repeat, featured: x.featured === true, pinned: x.pinned === true, image: prev && prev.image ? prev.image : null, source: prev && prev.source ? prev.source : 'eigen' };
+  if (prev && prev.agenda) item.agenda = prev.agenda;
+  return { item };
+}
+function aftFindCustom(id) { return AFT_CUSTOM.items.find((c) => c.id === id) || null; }
+async function handleCountdownMsg(client, msg) {
+  const reply = (o) => { if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify({ type: 'countdown_result', ...o })); };
+  const id = typeof msg.id === 'string' ? msg.id.slice(0, 40) : '';
+  if (msg.type === 'countdown_save') {
+    const isNew = !id;
+    if (id && id.startsWith('opt-')) {
+      // Serveropties: alleen uitlichten en vastpinnen; titel en datum blijven in Home Assistant.
+      const ov = AFT_CUSTOM.overrides[id] || {};
+      if (typeof msg.featured === 'boolean') ov.featured = msg.featured;
+      if (typeof msg.pinned === 'boolean') ov.pinned = msg.pinned;
+      AFT_CUSTOM.overrides[id] = ov;
+      if (!aftSave()) return reply({ ok: false, error: 'Opslaan is niet gelukt (geen schrijfrechten op /data).' });
+      aftSendAll();
+      return reply({ ok: true, id });
+    }
+    let prev = null;
+    if (!isNew) { prev = aftFindCustom(id); if (!prev) return reply({ ok: false, error: 'Aftelling niet gevonden.' }); }
+    if (isNew && AFT_CUSTOM.items.length >= AFT_MAX_CUSTOM) return reply({ ok: false, error: 'Maximum aantal eigen aftellingen bereikt.' });
+    const s = aftSanitize(msg.item, prev);
+    if (s.error) return reply({ ok: false, error: s.error });
+    if (msg.item && msg.item.agenda && typeof msg.item.agenda === 'object' && isNew) {
+      const a = msg.item.agenda;
+      if (Number.isInteger(a.cal) && a.cal >= 0 && a.cal < 4 && typeof a.start === 'string' && a.start.length <= 40) { s.item.agenda = { cal: a.cal, start: a.start }; s.item.source = 'agenda'; }
+    }
+    if (isNew) AFT_CUSTOM.items.push(s.item); else AFT_CUSTOM.items = AFT_CUSTOM.items.map((c) => (c.id === id ? { ...c, ...s.item } : c));
+    if (!aftSave()) return reply({ ok: false, error: 'Opslaan is niet gelukt (geen schrijfrechten op /data).' });
+    aftSendAll();
+    return reply({ ok: true, id: s.item.id });
+  }
+  if (msg.type === 'countdown_delete') {
+    if (id.startsWith('opt-')) return reply({ ok: false, error: 'Serveropties kun je hier niet verwijderen; dat doe je in Home Assistant.' });
+    const c = aftFindCustom(id);
+    if (!c) return reply({ ok: false, error: 'Aftelling niet gevonden.' });
+    AFT_CUSTOM.items = AFT_CUSTOM.items.filter((x) => x.id !== id);
+    if (c.image) { try { fs.unlinkSync(AFT_IMG_DIR + '/' + c.image); } catch { /* al weg */ } }
+    if (!aftSave()) return reply({ ok: false, error: 'Verwijderen is niet gelukt (geen schrijfrechten op /data).' });
+    aftSendAll();
+    // Let op: een agenda-afspraak wordt nooit verwijderd; alleen de aftelling.
+    return reply({ ok: true, id });
+  }
+  if (msg.type === 'countdown_image') {
+    const c = aftFindCustom(id);
+    if (!c) return reply({ ok: false, error: 'Kies eerst de aftelling en sla die op.' });
+    const m = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(msg.dataUrl || ''));
+    if (!m) return reply({ ok: false, error: 'Alleen PNG, JPEG of WebP.' });
+    const buf = Buffer.from(m[2], 'base64');
+    if (buf.length > AFT_IMG_MAX) return reply({ ok: false, error: 'De afbeelding is te groot (max. 1,5 MB).' });
+    const magicOk = (m[1] === 'png' && buf.readUInt32BE(0) === 0x89504e47) || (m[1] === 'jpeg' && buf[0] === 0xff && buf[1] === 0xd8) || (m[1] === 'webp' && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP');
+    if (!magicOk) return reply({ ok: false, error: 'Het bestand is geen geldige afbeelding.' });
+    const ext = m[1] === 'jpeg' ? 'jpg' : m[1];
+    const fname = require('crypto').randomBytes(10).toString('hex') + '.' + ext;
+    try {
+      fs.mkdirSync(AFT_IMG_DIR, { recursive: true });
+      fs.writeFileSync(AFT_IMG_DIR + '/' + fname, buf);
+      if (c.image) { try { fs.unlinkSync(AFT_IMG_DIR + '/' + c.image); } catch { /* weg */ } }
+    } catch (e) { return reply({ ok: false, error: 'Afbeelding opslaan mislukt.' }); }
+    c.image = fname;
+    if (!aftSave()) return reply({ ok: false, error: 'Opslaan is niet gelukt.' });
+    aftSendAll();
+    return reply({ ok: true, id });
+  }
+  if (msg.type === 'countdown_import') {
+    // Eenmalige overname van aftellingen die eerder alleen in de browser stonden.
+    const list = Array.isArray(msg.items) ? msg.items.slice(0, 100) : [];
+    let added = 0;
+    for (const x of list) {
+      const s = aftSanitize(x, null);
+      if (s.error) continue;
+      const k = aftKeyOf(s.item.title, s.item.date, s.item.kind);
+      if (AFT_CUSTOM.items.some((c) => aftKeyOf(c.title, c.date, c.kind) === k) || AFT_OPT.items.some((o) => aftKeyOf(o.title, o.date, o.kind) === k)) continue;
+      if (AFT_CUSTOM.items.length >= AFT_MAX_CUSTOM) break;
+      AFT_CUSTOM.items.push(s.item); added++;
+    }
+    if (!aftSave()) return reply({ ok: false, error: 'Overnemen is niet gelukt.' });
+    aftSendAll();
+    if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify({ type: 'countdown_imported', count: added, total: list.length }));
+    return;
+  }
+}
+// Agenda-suggesties voor het komende jaar (alleen lezen); verjaardagen worden herkend op het woord in de titel.
+let aftAgendaCache = null;
+async function aftAgendaYear() {
+  if (aftAgendaCache && Date.now() - aftAgendaCache.at < 60 * 60 * 1000) return aftAgendaCache.items;
+  if (!haReady || AGENDA_CALS.length === 0) return [];
+  const start = new Date(), end = new Date(start.getTime() + 366 * 86400000);
+  const out = [];
+  for (let i = 0; i < AGENDA_CALS.length; i++) {
+    const ent = AGENDA_CALS[i];
+    const res = await request({ type: 'call_service', domain: 'calendar', service: 'get_events', service_data: { start_date_time: start.toISOString(), end_date_time: end.toISOString() }, target: { entity_id: ent }, return_response: true });
+    if (!res.success) continue;
+    const list = (res.result && res.result.response && res.result.response[ent] && res.result.response[ent].events) || [];
+    for (const e of list.slice(0, 1000)) {
+      if (typeof e.start !== 'string') continue;
+      const title = String(e.summary || '').slice(0, 120);
+      out.push({ title, date: e.start.slice(0, 10), start: e.start.slice(0, 30), cal: i, allDay: e.start.length === 10, birthday: /verjaardag|jarig|birthday/i.test(title) });
+    }
+  }
+  out.sort((a, b) => a.date.localeCompare(b.date));
+  aftAgendaCache = { at: Date.now(), items: out.slice(0, 800) };
+  return aftAgendaCache.items;
+}
+async function sendAgendaYear(client) {
+  const items = await aftAgendaYear();
+  if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify({ type: 'agenda_year', items }));
+}
+// Aftellingsafbeelding: /aftel-img/<bestand>
+function serveAftelImg(name, res) {
+  if (!/^[a-f0-9]{20}\.(png|jpg|webp)$/.test(name)) { res.writeHead(404); return res.end(); }
+  fs.readFile(AFT_IMG_DIR + '/' + name, (err, buf) => {
+    if (err) { res.writeHead(404); return res.end(); }
+    const type = name.endsWith('.png') ? 'image/png' : name.endsWith('.jpg') ? 'image/jpeg' : 'image/webp';
+    res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'max-age=86400', 'X-Content-Type-Options': 'nosniff' });
+    res.end(buf);
+  });
+}
+
 async function fetchForecast() {
   if (!haReady) return;
   const res = await request({ type: 'call_service', domain: 'weather', service: 'get_forecasts',
@@ -593,6 +787,9 @@ async function handleHistory(client, msg) {
 }
 function handleStream(client, msg) {
   if (typeof msg.rid !== 'string' || msg.rid.length > 40) return;
+  if (msg.type === 'countdown_get') { client.send(JSON.stringify(aftPublic())); return; }
+  if (msg.type && msg.type.startsWith('countdown_')) { handleCountdownMsg(client, msg).catch((e) => console.error('Aftelling mislukt: ' + (e && e.message ? e.message : e))); return; }
+  if (msg.type === 'agenda_year') { sendAgendaYear(client).catch((e) => console.error('Agenda-jaar mislukt: ' + (e && e.message ? e.message : e))); return; }
   if (msg.type === 'weather_req') { sendWeatherDetail(client).catch((e) => console.error('Weerdetail mislukt: ' + (e && e.message ? e.message : e))); return; }
   if (msg.type === 'recording_avail') { handleRecordingAvail(client, msg).catch((e) => console.error('Opnamecontrole mislukt: ' + (e && e.message ? e.message : e))); return; }
   if (msg.type === 'recording') { handleRecording(client, msg).catch((e) => console.error('Opname ophalen mislukt: ' + (e && e.message ? e.message : e))); return; }
@@ -698,7 +895,7 @@ function clean(s) {
   };
 }
 function broadcastSnapshot() {
-  broadcast({ type: 'snapshot', connected: haReady, states: [...states.values()].map(clean), forecast: forecastCache, agenda: agendaState(), waste: wasteState(), countdowns: COUNTDOWNS, rooms: ROOM_INFO, tariffs: TARIFFS, agendaCals: AGENDA_CALS, vehicles: VEH_EXTRA, cameraMelding: CAMERA_MELDING, speakers: SPEAKERS, garden: GARDEN_EXTRA, roles: ROLES, version: APP_VERSION });
+  broadcast({ type: 'snapshot', connected: haReady, states: [...states.values()].map(clean), forecast: forecastCache, agenda: agendaState(), waste: wasteState(), countdowns: aftList().items, rooms: ROOM_INFO, tariffs: TARIFFS, agendaCals: AGENDA_CALS, vehicles: VEH_EXTRA, cameraMelding: CAMERA_MELDING, speakers: SPEAKERS, garden: GARDEN_EXTRA, roles: ROLES, version: APP_VERSION });
 }
 
 // ---------- Bediening ----------
@@ -978,6 +1175,8 @@ const server = http.createServer((req, res) => {
   if (!isIngress(req)) { res.writeHead(403); return res.end('Alleen via Home Assistant (Ingress).'); }
   if ((req.url || '').split('?')[0] === '/media/art') { serveMediaArt(req, res); return; }
   if ((req.url || '').split('?')[0] === '/ma/img') { serveMaImage(req, res); return; }
+  const aftPath = /^\/aftel-img\/([^/]+)$/.exec((req.url || '').split('?')[0]);
+  if (aftPath) { serveAftelImg(aftPath[1], res); return; }
   const radarPath = /^\/radar\/(\d{1,2})\/(\d{1,3})\/(\d{1,3})\.png$/.exec((req.url || '').split('?')[0]);
   if (radarPath) { serveRadarTile(radarPath[1], radarPath[2], radarPath[3], res); return; }
   const recPath = /^\/recording\/([a-f0-9]{32})\.mp4$/.exec((req.url || '').split('?')[0]);
@@ -1035,7 +1234,7 @@ wss.on('connection', (client) => {
   browsers.add(client);
   let tokens = RATE_PER_SEC;
   const refill = setInterval(() => { tokens = RATE_PER_SEC; }, 1000);
-  client.send(JSON.stringify({ type: 'snapshot', connected: haReady, states: [...states.values()].map(clean), forecast: forecastCache, agenda: agendaState(), waste: wasteState(), countdowns: COUNTDOWNS, rooms: ROOM_INFO, tariffs: TARIFFS, agendaCals: AGENDA_CALS, vehicles: VEH_EXTRA, cameraMelding: CAMERA_MELDING, speakers: SPEAKERS, garden: GARDEN_EXTRA, roles: ROLES, version: APP_VERSION }));
+  client.send(JSON.stringify({ type: 'snapshot', connected: haReady, states: [...states.values()].map(clean), forecast: forecastCache, agenda: agendaState(), waste: wasteState(), countdowns: aftList().items, rooms: ROOM_INFO, tariffs: TARIFFS, agendaCals: AGENDA_CALS, vehicles: VEH_EXTRA, cameraMelding: CAMERA_MELDING, speakers: SPEAKERS, garden: GARDEN_EXTRA, roles: ROLES, version: APP_VERSION }));
   client.on('message', async (raw) => {
     let msg;
     try { msg = JSON.parse(raw); } catch { return; }
