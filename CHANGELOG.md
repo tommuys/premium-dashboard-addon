@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.54
+- Energie: nieuwe indeling met vier kpi-tegels (netafname, teruglevering, gas, water), stroomschema met woning centraal, grootverbruikers met actief/inactief, elektriciteitsgrafiek onderaan, gas en water rechts.
+- Energie: periodekeuze Vandaag, Gisteren, Week, Maand en Jaar; verbruik over de periode in kWh, actuele vermogens in kW.
+- Energie: ontbrekende gegevens worden als streepje getoond, nooit als nul. Zonnepanelen en thuisbatterij staan gestippeld als niet gekoppeld.
+- Energie: meterstanden onderaan; geen kostentegel.
+- Energie: grotere waarden, iconen en periodeknoppen; meer contrast.
+- Klimaat: gedeelde Y-as voor Beneden en Boven, legenda met gewenste temperatuur, historiek elke 5 minuten vernieuwd. Ventileren en ontvochtigen verwijderd; drie modi.
+- Let op: de energiegrafieken zijn met testgegevens gecontroleerd, niet met echte meetgegevens.
+
+
 ## 0.2.53
 - Klimaat: grafiek vult de breedte van de rechterkolom; aslabels, datum- en tijdsaanduidingen en legenda zijn groter.
 - Klimaat: eenheid °C groter in de temperatuurcirkel; "Gewenste temperatuur" in gewone schrijfwijze.

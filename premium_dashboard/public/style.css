@@ -1190,3 +1190,129 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 /* Klimaat 0.2.56: ring en gewenste temperatuur iets lager, meer afstand tot de schakelaar */
 .main.climate-on .cl-dial{margin-top:14px}
 .main.climate-on .cl-target{margin-top:2px}
+
+/* Energie 0.2.54 (werkmap): nieuwe indeling */
+.energypage{gap:12px}
+.en-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.en-kpi{padding:14px 18px;display:flex;flex-direction:column;gap:4px}
+.en-kpi-lab{font-size:17px;color:#b9c6e0}
+.en-kpi-val{font-size:44px;font-weight:300;color:#eef3ff;line-height:1.05}
+.en-kpi-u{font-size:20px;color:#b9c6e0}
+.en-kpi-sub{font-size:14px;color:#8fa3c9}
+.kpi-imp .en-kpi-val{color:#ffd98a}
+.kpi-exp .en-kpi-val{color:#7fe0a0}
+.en-row2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px}
+.en-card3{padding:14px 18px;display:flex;flex-direction:column;gap:6px;min-height:0}
+.en-c3-head{display:flex;align-items:center;gap:10px}
+.en-c3-head .ico svg{width:24px;height:24px;color:#8fb4ff}
+.en-c3-title{font-size:22px;font-weight:500;color:#eef3ff;margin-right:auto}
+.en-c3-peak{font-size:17px;color:#ffd98a}
+.en-flow3{width:100%}
+.en-flow3 .en-svg{width:100%;height:auto;display:block}
+.en-box{fill:rgba(20,32,70,.72);stroke:rgba(150,190,255,.22);stroke-width:1.5}
+.en-node.grid .en-box{stroke:rgba(143,180,255,.55)}
+.en-node.off .en-box{stroke-dasharray:6 6;fill:rgba(20,28,52,.45)}
+.en-node.off{opacity:.6}
+.en-t{fill:#b9c6e0;font-size:19px}
+.en-v{fill:#eef3ff;font-size:30px;font-weight:300}
+.en-s{fill:#8fa3c9;font-size:15px}
+.en-ico{color:#c3cde6;stroke:#c3cde6;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.en-line{fill:none;stroke-width:4;stroke-linecap:round}
+.en-line.off{stroke:#3b4a6b;stroke-dasharray:4 8}
+.en-line.idle{stroke:#2c3b62}
+.en-line.imp{stroke:#ffc86b;stroke-dasharray:4 12;animation:enflow 1.4s linear infinite}
+.en-line.exp{stroke:#7fe0a0;stroke-dasharray:4 12;animation:enflow 1.4s linear infinite}
+.en-line.laad{stroke:#ffc86b;stroke-dasharray:4 12;animation:enflow 1.4s linear infinite}
+.en-line.airco{stroke:#8fb4ff;stroke-dasharray:4 12;animation:enflow 1.4s linear infinite}
+.en-groot{display:flex;flex-direction:column;gap:8px}
+.en-gv{display:flex;align-items:center;gap:14px;padding:8px 10px;border-radius:16px;background:rgba(255,255,255,.03)}
+.en-gv .ico svg{width:32px;height:32px;color:#8fb4ff}
+.en-gv-tx{display:flex;flex-direction:column;min-width:0}
+.en-gv-n{font-size:18px;color:#e6edfb}
+.en-gv-v{font-size:26px;font-weight:300;color:#eef3ff}
+.en-gv-s{font-size:14px;color:#8fa3c9}
+.en-row4{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.en-meters{font-size:14px;color:#8fa3c9;text-align:right}
+.en-power .cl-svg{height:230px;width:100%}
+.en-power{min-height:300px}
+/* Energie: alles past op 1920×1080 */
+.en-power{min-height:0 !important}
+.en-power .cl-svg{height:185px !important}
+.energypage .en-kpi{padding:10px 16px}
+.energypage .en-kpi-val{font-size:38px}
+.energypage .en-row2{flex:none}
+.energypage .en-row4 .card{min-height:0}
+
+/* Energie 0.2.55 (werkmap): vast raster 60/40 */
+.energypage{display:flex;flex-direction:column;gap:12px;min-height:0}
+.energypage .en-row2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;flex:0 0 auto}
+.energypage .en-bottom{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;flex:1 1 0;min-height:0}
+.energypage .en-power{min-height:0;height:100%}
+.energypage .en-power .cl-svg{height:auto;flex:1 1 0;min-height:150px}
+.energypage .en-stack{display:flex;flex-direction:column;gap:12px;min-height:0}
+.energypage .en-stack .en-card3{flex:1 1 0;min-height:0}
+.energypage .en-stack .en-card3 .cl-svg{height:auto;flex:1 1 0;min-height:110px}
+.energypage .en-stack .en-card3 .cl-svg{height:auto}
+.energypage .en-kpis{flex:0 0 auto}
+.energypage .en-kpi-top{display:flex;align-items:center;gap:10px}
+.energypage .en-kpi-top .ico svg{width:26px;height:26px;color:#8fb4ff}
+.energypage .en-kpi-val{font-size:50px}
+.energypage .en-kpi-u{font-size:22px}
+.energypage .en-kpi-sub{font-size:15px}
+.energypage .en-kpi-lab{font-size:19px}
+.energypage .en-gv-n{font-size:20px}
+.energypage .en-gv-v{font-size:30px}
+.energypage .en-gv-s{font-size:16px}
+.energypage .en-gv .ico svg{width:38px;height:38px}
+.energypage .en-c3-title{font-size:24px}
+.energypage .en-svg{max-height:100%}
+.energypage .en-flow3{height:100%}
+.energypage .en-meters{font-size:16px;color:#b9c6e0;text-align:right}
+.en-bar.gas{fill:#c3cde6}
+.en-bar.water{fill:#7fb2ff}
+.en-bar.today{opacity:1}
+.kpi-imp .en-kpi-val{color:#ffc86b}
+.kpi-exp .en-kpi-val{color:#7fe0a0}
+.kpi-water .en-kpi-val{color:#7fb2ff}
+.en-periods .cl-tab{font-size:17px;height:44px;padding:0 16px}
+.en-bar.water.today{fill:#7fb2ff}
+.en-bar.gas.today{fill:#e6edfb}
+
+/* Energie 0.2.56 (werkmap): leesbaarder, grotere waarden, duidelijk actief/inactief */
+.energypage .en-kpi{padding:10px 18px 12px;min-height:118px;justify-content:center}
+.energypage .en-kpi-val{font-size:76px;line-height:1}
+.energypage .en-kpi-u{font-size:30px}
+.energypage .en-kpi-lab{font-size:21px;font-weight:600;color:#d5dfef}
+.energypage .en-kpi-sub{font-size:17px;color:#b9c6e0}
+.energypage .en-row2{height:auto}
+.energypage .en-svg{max-height:none}
+.energypage .en-t{font-size:24px;fill:#d5dfef;font-weight:500}
+.energypage .en-v{font-size:42px;fill:#eef3ff;font-weight:300}
+.energypage .en-s{font-size:19px;fill:#b9c6e0}
+.energypage .en-node .en-ico{color:#dbe6fb;stroke:#dbe6fb}
+.energypage .en-power .cl-svg{min-height:230px;flex:1 1 0}
+.energypage .en-gv{padding:12px 14px;border-radius:18px;border:1px solid rgba(150,190,255,.12)}
+.energypage .en-gv.on{background:linear-gradient(160deg,rgba(255,200,110,.20),rgba(14,22,46,.6));border-color:rgba(255,200,110,.5)}
+.energypage .en-gv.on .en-gv-v{color:#ffd98a}
+.energypage .en-gv.on .ico svg{color:#ffd98a}
+.energypage .en-gv.off{opacity:.78}
+.energypage .en-gv.off .en-gv-n,.energypage .en-gv.off .en-gv-v{color:#9fb0cf}
+.energypage .en-gv-v{font-size:42px;font-weight:300}
+.energypage .en-gv-n{font-size:22px;font-weight:600}
+.energypage .en-gv-s{font-size:18px}
+.energypage .en-gv .ico svg{width:44px;height:44px}
+.energypage .en-c3-title{font-size:28px;font-weight:600;color:#f2f6ff}
+.energypage .en-meters{font-size:21px;font-weight:500;color:#e2e9f7;text-align:center;padding:6px 0 2px;border-top:1px solid rgba(150,190,255,.14)}
+.energypage .en-periods .cl-tab{height:58px;font-size:21px;padding:0 24px;min-width:118px}
+.energypage .en-top h2{font-weight:600}
+.energypage .en-top .lp-sub{font-size:20px;color:#c9d5ea}
+.energypage .cl-legend{font-size:19px;color:#d5dfef}
+.energypage .cl-lg{font-size:19px}
+.energypage .cl-ax{font-size:19px;fill:#d5dfef}
+
+/* Energie 0.2.57 (werkmap): schema-teksten passen in de knooppunten; meldingen in staven groter */
+.energypage .en-t{font-size:22px}
+.energypage .en-v{font-size:36px}
+.energypage .en-s{font-size:17px}
+.energypage .en-stack .cl-msg{font-size:34px}
+.energypage .en-power .cl-msg{font-size:30px}

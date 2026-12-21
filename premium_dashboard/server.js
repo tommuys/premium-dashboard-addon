@@ -399,7 +399,7 @@ function routeStream(msg) {
 // Historiek (alleen voor geopende pagina's): sensoren en klimaat op de allowlist; max. 7 dagen.
 async function handleHistory(client, msg) {
   const ent = typeof msg.entity === 'string' ? msg.entity : '';
-  const hours = [24, 168, 720, 2160].includes(msg.hours) ? msg.hours : 24; // 1 dag, 7 dagen, 30 dagen, 90 dagen (seizoen)
+  const hours = [24, 48, 168, 720, 2160, 8760].includes(msg.hours) ? msg.hours : 24; // 1 dag, 7 dagen, 30 dagen, 90 dagen (seizoen)
   if (!ENTITY_IDS.has(ent) || !/^(sensor|climate|lawn_mower|binary_sensor|event)\./.test(ent)) { client.send(JSON.stringify({ type: 'history', entity: ent, hours, error: 'niet toegestaan' })); return; }
   const end = new Date(), start = new Date(end.getTime() - hours * 3600e3);
   const res = await request({ type: 'history/history_during_period', start_time: start.toISOString(), end_time: end.toISOString(), entity_ids: [ent], minimal_response: true, no_attributes: true });
