@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.113
+- Voertuigen: de foto's van de BMW iX en de Volvo EX40 zijn vervangen door de nieuwe foto's. Ze zijn transparant en bijgesneden op de auto. Op het Overzicht en op de pagina Voertuigen en laden zijn de auto's ongeveer even groot.
+- Verificatie: de afbeeldingen zijn gecontroleerd op afmetingen en transparantie. Nog niet gecontroleerd op het echte scherm.
+
+
 ## 0.2.112
 - Verjaardagsmodus: op een verjaardag verschijnt een persoonlijke begroeting ("Gefeliciteerd, [naam]!", bij meerdere jarigen met "en"). De begroeting bovenaan wordt "Hoera!".
 - Verjaardagsmodus: subtiele confetti achter de tegels en feestelijke goud- en roze accenten. Alleen op de verjaardag zelf, en uit bij "verminder beweging".
