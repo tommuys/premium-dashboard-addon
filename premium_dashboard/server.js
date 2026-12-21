@@ -397,6 +397,23 @@ function routeStream(msg) {
   out({ event: msg.event });
 }
 // Historiek (alleen voor geopende pagina's): sensoren en klimaat op de allowlist; max. 7 dagen.
+// Uitdunnen naar maximaal 240 punten, maar per tijdsvak de LAATSTE meting bewaren.
+// Zo blijft een meterstand (teller) correct: het verbruik van een periode is eindstand − beginstand.
+function downsampleKeepLast(pts, startMs, endMs, maxPts = 240) {
+  if (pts.length <= maxPts) return pts;
+  const bucket = Math.max(1, (endMs - startMs) / maxPts);
+  const out = [];
+  let cur = null, curB = -1;
+  for (const p of pts) {
+    const b = Math.floor((p[0] - startMs) / bucket);
+    if (b !== curB) { if (cur) out.push(cur); curB = b; }
+    cur = p;
+  }
+  if (cur) out.push(cur);
+  // Het eerste punt altijd bewaren: dat is de beginstand van het venster.
+  if (out[0] !== pts[0]) out.unshift(pts[0]);
+  return out;
+}
 async function handleHistory(client, msg) {
   const ent = typeof msg.entity === 'string' ? msg.entity : '';
   const hours = [24, 48, 168, 720, 2160, 8760].includes(msg.hours) ? msg.hours : 24; // 1 dag, 7 dagen, 30 dagen, 90 dagen (seizoen)
@@ -415,8 +432,7 @@ async function handleHistory(client, msg) {
     if (!Number.isFinite(v)) continue;
     pts.push([Math.round(t), Math.round(v * 100) / 100]);
   }
-  const step = Math.max(1, Math.ceil(pts.length / 240));
-  client.send(JSON.stringify({ type: 'history', entity: ent, hours, points: pts.filter((_, i) => i % step === 0) }));
+  client.send(JSON.stringify({ type: 'history', entity: ent, hours, points: downsampleKeepLast(pts, start.getTime(), end.getTime()) }));
 }
 function handleStream(client, msg) {
   if (typeof msg.rid !== 'string' || msg.rid.length > 40) return;

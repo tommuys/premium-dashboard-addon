@@ -1605,7 +1605,7 @@ function renderEnergyPage() {
   const impC = energyCardV3('Netafname per dag (kWh)', 'en-imp-bars', 'plug');
   impC.appendChild(barChart(periodBarsSum(EN.t1, EN.t2), 'imp'));
   row5.appendChild(impC);
-  const expC = energyCardV3('Teruglevering per dag (kWh)', 'en-exp-bars', 'sun');
+  const expC = energyCardV3('Teruglevering per dag (kWh)', 'en-exp-bars', 'inject');
   expC.appendChild(barChart(periodBarsSum(EN.p1, EN.p2), 'exp'));
   row5.appendChild(expC);
   box.appendChild(row5);

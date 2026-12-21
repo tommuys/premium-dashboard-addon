@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.57
+- Historiek: bij het uitdunnen wordt per tijdsvak de laatste meting bewaard en altijd de beginstand. Meterstanden blijven daardoor correct, en het periodeverbruik (kWh, m³, liter) klopt beter.
+- Energie: injectie-icoon bij teruglevering per dag.
+- Verificatie: getest met testgegevens en de automatische tests. Nog niet met echte meetgegevens. Nog open: verticale assen en schaal van de staafdiagrammen, en de ruimte in de elektriciteitsgrafiek.
+
+
 ## 0.2.56
 - Energie: stroomschema benut de hoogte; iconen, titels en waarden overlappen niet meer; airco is volledig zichtbaar.
 - Energie: staafdiagrammen tonen een nulwaarde als nulbalk; de schaal start bij nul.
