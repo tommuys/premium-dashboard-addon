@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.51
+- Klimaat: aan/uit-schakelaar rechts naast de naam van de verdieping; geen "Nu" meer in de temperatuurcirkel; min- en plusknop dichter bij de doeltemperatuur.
+- Klimaat: meetwaarden onderaan groter en zonder binnenkaders; beide verdiepingen passen op 1920×1080 zonder scrollen.
+- Klimaat grafiek: grotere grafiek met fijne lijnen (goud binnen, lichtblauw buiten), gewenste temperatuur als stippellijn, ronde Y-as, datum en tijd op twee regels, en de laatst gemeten waarde met tijdstip aan het einde van de lijn. Bij aanwijzen of aanraken verschijnen het tijdstip en de gemeten waarden.
+- Klimaat: de knop "Geavanceerde instellingen" (ventilator, luchtstroom, streamer) is op verzoek verwijderd van de pagina. De code blijft bewaard.
+
+
 ## 0.2.50
 - Klimaat: temperatuurcirkel 30% groter, met de actuele temperatuur en eenheid (bijvoorbeeld 21,5 °C).
 - Klimaat: aan/uit-schakelaar direct naast Beneden of Boven; geen dubbele statusvermelding meer.

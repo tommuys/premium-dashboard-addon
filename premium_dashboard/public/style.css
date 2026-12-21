@@ -1117,3 +1117,38 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .main.climate-on .cl-adv{margin-top:0}
 .main.climate-on .cl-svg{height:120px}
 .main.climate-on .cl-right{gap:4px}
+
+/* Klimaat 0.2.51: schakelaar rechts van de naam, compact, grotere grafieken, fijne lijnen */
+.main.climate-on .cl-switch{order:0}
+.main.climate-on .cl-head{gap:10px}
+.main.climate-on .cl-unit{padding:8px 16px;gap:8px}
+.main.climate-on .cl-left{gap:2px}
+.main.climate-on .cl-dial{height:190px;width:190px}
+.main.climate-on .cl-ring{width:190px;height:190px}
+.main.climate-on .cl-target{gap:6px}
+.main.climate-on .cl-target .cl-tv{min-width:140px}
+.main.climate-on .cl-target .cl-step{width:56px;height:56px}
+.main.climate-on .cl-m5{height:58px}
+.main.climate-on .cl-advs{height:38px}
+.main.climate-on .cl-right{display:flex;flex-direction:column;gap:2px;min-height:0}
+.main.climate-on .cl-svg{flex:1 1 0;min-height:260px;height:auto;width:100%}
+.main.climate-on .cl-stats{margin-top:2px}
+.main.climate-on .cl-stat{padding:2px 10px}
+.cl-grid{stroke:rgba(150,190,255,.09);stroke-width:1}
+.cl-target-line{stroke:rgba(255,200,110,.6);stroke-width:1.4;stroke-dasharray:3 6}
+.cl-tgt-lab{fill:#ffd98a;font-size:15px}
+.cl-line{stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.cl-line.gold{stroke:#ffc86b}
+.cl-line.blue{stroke:#9fc4ff;stroke-dasharray:none;opacity:.9}
+.cl-endv{font-size:19px;font-weight:600}
+.cl-endv.gold{fill:#ffc86b}
+.cl-endv.blue{fill:#9fc4ff}
+.cl-endt{font-size:13px;fill:#b9c6e0}
+.cl-ax{font-size:15px;fill:#b9c6e0}
+.cl-axt{fill:#8fa3c9;font-size:13px}
+.cl-cursor-line{stroke:rgba(238,243,255,.45);stroke-width:1;stroke-dasharray:2 4}
+.cl-tip-bg{fill:rgba(8,12,28,.92);stroke:rgba(150,190,255,.3)}
+.cl-tip-t{fill:#eef3ff;font-size:16px;font-weight:600}
+.cl-tip-v{fill:#c3cde6;font-size:14px}
+/* Klimaat: geavanceerde instellingen verborgen op verzoek (code blijft bewaard, terug te zetten door deze regel te verwijderen) */
+.main.climate-on .cl-adv{display:none !important}
