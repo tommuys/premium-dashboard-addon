@@ -1448,7 +1448,7 @@ function periodBars(ents) { return energyBucketValues(ents); }
 function periodBarsSum(a, b) { return energyBucketValues([a, b]); }
 function barChart(items, cls, unit) {
   const NS = 'http://www.w3.org/2000/svg';
-  const W = 620, H = 170, pl = 84, pb = 30, pt = 14;
+  const W = 620, H = 240, pl = 84, pb = 30, pt = 14;
   const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('class', 'cl-svg');
   if (!items.length) { const t = document.createElementNS(NS, 'text'); t.setAttribute('x', W / 2); t.setAttribute('y', H / 2); t.setAttribute('text-anchor', 'middle'); t.setAttribute('class', 'cl-msg'); t.textContent = 'Nog geen historiek'; svg.appendChild(t); return svg; }
   const vals = items.map((i) => (typeof i.value === 'number' && isFinite(i.value) ? Math.max(0, i.value) : 0));
@@ -1651,6 +1651,7 @@ function dagMeter(ents) {
 function histKey(id, h) { return HIST[id + '|' + (h || 24)]; }
 function fmtKwNode(v) { return v === null || v === undefined ? '–' : fmtNum(v, 2) + ' kW'; }
 function fmtKwhNode(v) { return v === null || v === undefined ? '–' : fmtNum(v, 2) + ' kWh'; }
+const STATUS_NL = { available: 'Beschikbaar', charging: 'Laadt', connected: 'Aangesloten', unplugged: 'Niet aangesloten', finished: 'Klaar', idle: 'Inactief', unavailable: 'Niet beschikbaar' };
 function flowDiagramV3() {
   const NS = 'http://www.w3.org/2000/svg';
   const box = el('div', 'en-flow3');
@@ -1707,8 +1708,9 @@ function flowDiagramV3() {
   link(WR, 222, 1050, 222, 'laad', (v(laad) || 0) > 0.05);
   // Airco-pijl beweegt zolang de airco verwarmt of koelt (status van de airco zelf, niet de vermogensschatting).
   const acActief = (c) => { const cs = c ? st(c) : null; const act = cs && cs.attrs ? cs.attrs.hvac_action : null; return act === 'heating' || act === 'cooling'; };
-  link(WL, 254, 350, 368, 'air', acActief(EN.airco[0].c));
-  link(WR, 254, 1050, 368, 'air', acActief(EN.airco[1].c));
+  const acW = (r, id) => r.k === 'ok' && r.v > 0.05 && !isStale(id);
+  link(WL, 254, 350, 368, 'air', acW(airA, EN.airco[0].w));
+  link(WR, 254, 1050, 368, 'air', acW(airB, EN.airco[1].w));
   // Knooppunt: titel, grote waarde, twee regels status
   const node = (x, y, cls, ico, title, value, sub1, sub2, extra, s1y) => {
     const g = mk('g', { class: 'en-node ' + cls });
@@ -1740,14 +1742,14 @@ function flowDiagramV3() {
     soc.k === 'ok' ? { text: fmtNum(socPct, 0) + ' %' } : val(soc, (x) => fmtNum(x, 0) + ' %'), batSub, '', batExtra, 130));
   // Airco boven en beneden
   const airoNode = (x, y, a, r) => {
+    const stP = isStale(a.w), staleE = isStale(a.e, 90);
     const dag = numState(a.e);
-    const staleE = isStale(a.e, 90);
     const cs = a.c ? st(a.c) : null;
     const act = cs && cs.attrs ? cs.attrs.hvac_action : null;
     const status = cs && cs.state === 'off' ? 'uit' : (ACTION_NL[act] || 'status onbekend');
-    const enVal = staleE ? { text: '–' } : { text: dag !== null ? fmtNum(dag, 1) + ' kWh' : '–' };
-    svg.appendChild(node(x, y, r.k === 'nc' ? 'off' : r.k === 'unk' ? 'unk' : 'air', 'snowflake', 'Airco ' + a.naam.toLowerCase(),
-      enVal, staleE ? 'energie sinds ' + lastUpdText(staleE) : 'energie vandaag', status));
+    const pwVal = r.k === 'nc' ? { text: 'Niet gekoppeld', small: true } : (r.k !== 'ok' || stP) ? { text: '–' } : { text: fmtKwNode(r.v) };
+    svg.appendChild(node(x, y, r.k === 'nc' ? 'off' : (r.k !== 'ok' || stP) ? 'unk' : 'air', 'snowflake', 'Airco ' + a.naam.toLowerCase(), pwVal,
+      staleE ? 'energie sinds ' + lastUpdText(staleE) : 'vandaag ' + (dag !== null ? fmtNum(dag, 1) + ' kWh' : '–'), status));
   };
   airoNode(20, 298, EN.airco[0], airA);
   airoNode(1050, 298, EN.airco[1], airB);
@@ -1763,7 +1765,7 @@ function flowDiagramV3() {
     'vandaag afname ' + fmtKwhNode(impDag)));
   // Laadpaal
   svg.appendChild(node(1050, 152, laad.k === 'nc' ? 'off' : laad.k === 'unk' ? 'unk' : 'car', 'plug', 'Laadpaal',
-    val(laad, fmtKwNode), 'vandaag ' + fmtKwhNode(laadDag), laadStatus ? laadStatus : 'status onbekend'));
+    val(laad, fmtKwNode), 'vandaag ' + fmtKwhNode(laadDag), laadStatus ? (STATUS_NL[String(laadStatus).toLowerCase()] || laadStatus) : 'status onbekend'));
   box.appendChild(svg);
   return box;
 }
@@ -1821,12 +1823,13 @@ function renderEnergyPage() {
   const tc = energyCardV3('Teruglevering (kW)', 'en-exp-chart', 'inject');
   const pe = ptsI.filter((q) => q[0] >= w.t0 && q[0] <= w.t1);
   if (pe.length) tc.querySelector('.en-c3-head').appendChild(el('span', 'en-c3-peak', 'Piek ' + fmtKw(Math.max(...pe.map((q) => q[1]))) + ' kW'));
-  tc.appendChild(lineChart([{ pts: ptsI, cls: 'green', name: 'Teruglevering' }], energyRange, { step: false, endLabel: true, h: 300, unit: ' kW', t0: w.t0, t1: w.t1 }));
+  const mkTc = (hh) => lineChart([{ pts: ptsI, cls: 'green', name: 'Teruglevering' }], energyRange, { step: false, endLabel: true, h: hh, unit: ' kW', t0: w.t0, t1: w.t1 });
+  let tcSvg = mkTc(300); tc.appendChild(tcSvg);
   const lgE = el('div', 'cl-legend'); lgE.appendChild(el('span', 'cl-lg green', 'Teruglevering')); tc.appendChild(lgE);
   bot.appendChild(tc);
   box.appendChild(bot);
   // Grafiek vult de resterende hoogte van het scherm; breedte bepaalt de viewBox-verhouding.
-  const fitPc = () => { try { const headH = pc.querySelector('.en-c3-head').offsetHeight; const avail = (window.innerHeight - 32) - pc.getBoundingClientRect().top - headH - lg.offsetHeight - 52; const wdt = Math.max(300, pc.clientWidth - 48); const hh = Math.max(240, Math.min(640, Math.floor(avail * 760 / wdt))); pc.replaceChild(mkPc(hh), pcSvg); pcSvg = pc.querySelector('svg.cl-svg'); } catch (e) { console.error(e); } };
+  const fitPc = () => { try { const headH = pc.querySelector('.en-c3-head').offsetHeight; const avail = (window.innerHeight - 32) - pc.getBoundingClientRect().top - headH - lg.offsetHeight - 52; const wdt = Math.max(300, pc.clientWidth - 48); const hh = Math.max(240, Math.min(640, Math.floor(avail * 760 / wdt))); pc.replaceChild(mkPc(hh), pcSvg); pcSvg = pc.querySelector('svg.cl-svg'); tc.replaceChild(mkTc(hh), tcSvg); tcSvg = tc.querySelector('svg.cl-svg'); } catch (e) { console.error(e); } };
   fitPc();
   // 3) Staafdiagrammen: gas, water, netafname en teruglevering per tijdvak
   const row5 = el('div', 'en-row5');

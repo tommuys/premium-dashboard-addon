@@ -1487,3 +1487,14 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .cl-knob.off{fill:#4a5577;stroke:#8a96b5;stroke-width:4;filter:none;cursor:default}
 /* 0.2.69: lijn toont de gewenste temperatuur; uitstaande airco grijs */
 .cl-ring-arc.off{stroke:#4a5577}
+/* 0.2.73: netafname en teruglevering even groot; vier onderste grafieken in 2x2; grotere grafieken; meer contrast */
+.energypage .en-bottom{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.energypage .en-row5{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.energypage .en-row5 .card{min-height:0}
+.energypage .cl-svg .cl-ax{fill:#eef3ff;font-size:16px;font-weight:500}
+.energypage .cl-svg .cl-grid{stroke:rgba(170,200,255,.26)}
+.energypage .cl-svg .cl-endv{font-weight:700}
+.energypage .cl-svg .cl-endt{fill:#dbe5f7;font-size:15px}
+.energypage .cl-svg .cl-msg{fill:#dbe5f7}
+.energypage .cl-svg .cl-endv.green{fill:#8ef0b4}
+.energypage .cl-svg .cl-endv.gold{fill:#ffd27a}

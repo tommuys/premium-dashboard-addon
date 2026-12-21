@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.73
+- Energie: netafname en teruglevering zijn even groot. De vier onderste grafieken staan in een raster van 2 × 2 en zijn groter.
+- Energie: bij de airco's staan het actuele vermogen (kW) en daaronder het dagverbruik (kWh). De stroompijl beweegt alleen bij actueel vermogen.
+- Energie: betere leesbaarheid van assen en grafiekwaarden. "Available" is vertaald naar "Beschikbaar".
+- Verificatie: getest met synthetische data en de automatische tests. Nog niet gecontroleerd met echte meetgegevens.
+
+
 ## 0.2.72
 - Stroomschema: de pijl naar een airco beweegt zolang die verwarmt of koelt, op basis van de status van de airco zelf.
 - Verificatie: getest met synthetische data en de automatische tests. Nog niet gecontroleerd op de echte airco's.
