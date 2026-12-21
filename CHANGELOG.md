@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.116
+- Weer: volwaardige pagina met vier secties. Actueel weer met gevoelstemperatuur, luchtvochtigheid, wind, windrichting en neerslag. Zeven dagtegels: tik op een dag om de uurgrafiek aan te passen. Buienradar met animatie, afspeelknop en schuifbalk, rond Knesselare. Uurgrafieken voor temperatuur, neerslag en wind. Aanvullend: zonsopgang, zonsondergang, daglengte, maanfase, UV-index, luchtkwaliteit en luchtdruk. Waarschuwingen op basis van de verwachting.
+- Weer: gegevens uit Home Assistant, Open-Meteo (zon, UV, luchtkwaliteit) en RainViewer (radar). Alles wordt 10 minuten gecachet.
+- Allowlist: thuiszone (coördinaten) en extra weerattributen.
+- Verificatie: tests van maanfase, windrichting, radarmarker en de radarroute. Nog niet gecontroleerd op het echte scherm en op de echte gegevens.
+
+
 ## 0.2.115
 - Aftellen: de lijst is verticaal scrollbaar, zodat ook verre datums bereikbaar zijn.
 - Verificatie: syntaxiscontrole. Nog niet gecontroleerd op het echte scherm.

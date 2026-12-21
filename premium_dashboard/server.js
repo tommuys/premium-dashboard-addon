@@ -367,6 +367,90 @@ async function fetchAgenda() {
   broadcast({ type: 'agenda', ...agendaState() });
 }
 
+// ---------- Weerdetail (0.2.116): uur- en dagverwachting (Home Assistant), zon/UV/luchtkwaliteit (Open-Meteo), buienradar (RainViewer) ----------
+// Alles gecachet (10 minuten); de browser krijgt alleen de radarindex, nooit een externe URL.
+const WD_TTL_MS = 10 * 60 * 1000;
+let wdCache = null;           // { at, data }
+let wdPending = null;
+let radarHost = 'https://tilecache.rainviewer.com';
+let radarPaths = [];          // paden van de laatste radarbundel; de browser kent alleen de index
+const radarTileCache = new Map();  // 'k/x/y' -> { at, buf }
+const RADAR_Z = 7;
+function homeLoc() {
+  const z = states.get('zone.home');
+  const a = z && z.attributes ? z.attributes : null;
+  const lat = a && typeof a.latitude === 'number' ? a.latitude : null;
+  const lon = a && typeof a.longitude === 'number' ? a.longitude : null;
+  return lat !== null && lon !== null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null;
+}
+async function jget(url) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(10000), headers: { 'User-Agent': 'PremiumDashboard' } });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+async function buildWeatherDetail() {
+  const errors = [];
+  const loc = homeLoc();
+  const out = { loc, at: Date.now(), hourly: null, daily: null, uv: null, aq: null, radar: null, errors };
+  // 1. Uurverwachting via Home Assistant (dezelfde weerentiteit als de dagverwachting)
+  if (haReady) {
+    try {
+      const res = await request({ type: 'call_service', domain: 'weather', service: 'get_forecasts', service_data: { type: 'hourly' }, target: { entity_id: FORECAST_ENTITY }, return_response: true });
+      const list = res.success && res.result && res.result.response && res.result.response[FORECAST_ENTITY] ? res.result.response[FORECAST_ENTITY].forecast : null;
+      if (Array.isArray(list)) {
+        out.hourly = list.slice(0, 72).map((f) => ({ t: String(f.datetime || '').slice(0, 30), temp: num(f.temperature), precip: num(f.precipitation), prob: num(f.precipitation_probability), wind: num(f.wind_speed), bearing: num(f.wind_bearing), cond: typeof f.condition === 'string' ? f.condition.slice(0, 30) : '' })).filter((x) => x.t);
+      } else errors.push('Uurverwachting is niet beschikbaar in Home Assistant.');
+    } catch (e) { errors.push('Uurverwachting: ophalen mislukt.'); }
+  } else errors.push('Geen verbinding met Home Assistant.');
+  if (!loc) {
+    errors.push('Thuislocatie (zone.home) niet beschikbaar: geen coördinaten voor zon, UV, luchtkwaliteit en radar.');
+  } else {
+    try {
+      const j = await jget(`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&hourly=uv_index&daily=sunrise,sunset,daylight_duration,uv_index_max&timezone=Europe%2FBrussels&forecast_days=7`);
+      out.daily = { sunrise: j.daily.sunrise, sunset: j.daily.sunset, daylight: j.daily.daylight_duration, uvMax: j.daily.uv_index_max };
+      out.uv = { hourly: j.hourly.time.map((t, i) => ({ t, uv: num(j.hourly.uv_index[i]) })) };
+    } catch (e) { errors.push('Zon- en UV-gegevens (Open-Meteo) zijn niet beschikbaar.'); }
+    try {
+      const j = await jget(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${loc.lat}&longitude=${loc.lon}&current=european_aqi,pm2_5,pm10`);
+      out.aq = { aqi: num(j.current.european_aqi), pm25: num(j.current.pm2_5), pm10: num(j.current.pm10) };
+    } catch (e) { errors.push('Luchtkwaliteit (Open-Meteo) is niet beschikbaar.'); }
+  }
+  // 2. Buienradar (RainViewer): historische frames en nowcast
+  try {
+    const j = await jget('https://api.rainviewer.com/public/weather-maps.json');
+    const all = [...((j.radar && j.radar.past) || []), ...((j.radar && j.radar.nowcast) || [])]
+      .filter((f) => f && typeof f.path === 'string' && /^\/v2\/radar\/[a-z0-9]{6,40}$/.test(f.path) && Number.isFinite(f.time))
+      .slice(-16);
+    if (typeof j.host === 'string' && /^https:\/\/[a-z0-9.-]+$/.test(j.host)) radarHost = j.host;
+    radarPaths = all.map((f) => f.path);
+    out.radar = { frames: all.map((f, k) => ({ time: f.time, idx: k })) };
+  } catch (e) { errors.push('Buienradar (RainViewer) is niet beschikbaar.'); }
+  return out;
+}
+async function sendWeatherDetail(client) {
+  const reply = (d) => { if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify({ type: 'weather_detail', ...d })); };
+  if (wdCache && Date.now() - wdCache.at < WD_TTL_MS) return reply(wdCache.data);
+  if (!wdPending) wdPending = buildWeatherDetail().then((data) => { wdCache = { at: Date.now(), data }; return data; }).finally(() => { wdPending = null; });
+  try { reply(await wdPending); } catch (e) { reply({ error: 'Weerdetail is niet beschikbaar.' }); }
+}
+// Radartegel: /radar/<frame>/<x>/<y>.png (zoom vast op 7). Alleen frames uit de laatste bundel.
+async function serveRadarTile(k, x, y, res) {
+  const idx = Number(k), tx = Number(x), ty = Number(y), n = 2 ** RADAR_Z;
+  if (!Number.isInteger(idx) || idx < 0 || idx >= radarPaths.length || !Number.isInteger(tx) || !Number.isInteger(ty) || tx < 0 || ty < 0 || tx >= n || ty >= n) { res.writeHead(404); return res.end(); }
+  const key = idx + '/' + tx + '/' + ty;
+  const hit = radarTileCache.get(key);
+  const send = (buf) => { res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'max-age=300', 'X-Content-Type-Options': 'nosniff' }); res.end(buf); };
+  if (hit && Date.now() - hit.at < 10 * 60 * 1000) return send(hit.buf);
+  try {
+    const r = await fetch(`${radarHost}${radarPaths[idx]}/256/${RADAR_Z}/${tx}/${ty}/2/1_1.png`, { signal: AbortSignal.timeout(10000) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (radarTileCache.size > 400) radarTileCache.delete(radarTileCache.keys().next().value);
+    radarTileCache.set(key, { at: Date.now(), buf });
+    send(buf);
+  } catch (e) { res.writeHead(502); res.end(); }
+}
+
 async function fetchForecast() {
   if (!haReady) return;
   const res = await request({ type: 'call_service', domain: 'weather', service: 'get_forecasts',
@@ -509,6 +593,7 @@ async function handleHistory(client, msg) {
 }
 function handleStream(client, msg) {
   if (typeof msg.rid !== 'string' || msg.rid.length > 40) return;
+  if (msg.type === 'weather_req') { sendWeatherDetail(client).catch((e) => console.error('Weerdetail mislukt: ' + (e && e.message ? e.message : e))); return; }
   if (msg.type === 'recording_avail') { handleRecordingAvail(client, msg).catch((e) => console.error('Opnamecontrole mislukt: ' + (e && e.message ? e.message : e))); return; }
   if (msg.type === 'recording') { handleRecording(client, msg).catch((e) => console.error('Opname ophalen mislukt: ' + (e && e.message ? e.message : e))); return; }
   if (!client.streams) client.streams = new Map();
@@ -893,6 +978,8 @@ const server = http.createServer((req, res) => {
   if (!isIngress(req)) { res.writeHead(403); return res.end('Alleen via Home Assistant (Ingress).'); }
   if ((req.url || '').split('?')[0] === '/media/art') { serveMediaArt(req, res); return; }
   if ((req.url || '').split('?')[0] === '/ma/img') { serveMaImage(req, res); return; }
+  const radarPath = /^\/radar\/(\d{1,2})\/(\d{1,3})\/(\d{1,3})\.png$/.exec((req.url || '').split('?')[0]);
+  if (radarPath) { serveRadarTile(radarPath[1], radarPath[2], radarPath[3], res); return; }
   const recPath = /^\/recording\/([a-f0-9]{32})\.mp4$/.exec((req.url || '').split('?')[0]);
   if (recPath) { serveRecording(recPath[1], req, res); return; }
   const camMatch = /^\/camera\/([a-z]+)\.jpg$/.exec((req.url || '').split('?')[0]);

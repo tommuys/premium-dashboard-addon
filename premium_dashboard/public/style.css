@@ -2033,3 +2033,74 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 /* Aftellen (0.2.115): de lijst scrolt altijd, ook voor verre datums; zichtbare balk en veegbediening */
 .aft-card{overflow:hidden}
 .aft-list{flex:1 1 0;height:0;min-height:0;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(150,190,255,.35) transparent;padding-right:6px}
+
+/* Weerpagina (0.2.116): premium donkerblauw; 15 / 25 / 45 / 15 % verdeling; geen scrollen op 1920 × 1080 */
+.weerpage{display:none}
+.main.weer-on .weerpage{display:flex;flex-direction:column;gap:12px;position:absolute;left:36px;top:36px;right:36px;bottom:32px;min-height:0;overflow:hidden;touch-action:pan-y}
+.weerpage > .en-top{flex:none}
+.wx-main{flex:1;min-height:0;display:grid;grid-template-rows:15fr 25fr 45fr 15fr;gap:12px}
+.wx-main > .card{min-height:0;overflow:hidden}
+/* 1. Actueel */
+.wx-now{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:10px 22px;flex-direction:row}
+.wx-nowl{display:flex;align-items:center;gap:18px;min-width:0;flex:none}
+.wx-bigicon{display:flex;align-items:center;justify-content:center}
+.wx-bigicon .ico,.wx-bigicon .ico svg{width:92px;height:92px}
+.wx-tbox{display:flex;flex-direction:column;gap:2px;min-width:0}
+.wx-temp{font-size:60px;font-weight:300;line-height:1;color:#f5f8ff;font-variant-numeric:tabular-nums}
+.wx-cond{font-size:22px;color:#dbe4f7}
+.wx-loc{font-size:15px;color:#9fb0cf}
+.wx-statgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;flex:1;min-width:0}
+.wx-stat{display:flex;flex-direction:column;justify-content:center;gap:3px;padding:8px 14px;border-radius:16px;background:rgba(255,255,255,.035);border:1px solid rgba(150,190,255,.14);min-width:0}
+.wx-sl{font-size:14px;color:#9fb0cf}
+.wx-sv{font-size:26px;color:#f2f6ff;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wx-ss{font-size:14px;color:#b9c6e0}
+/* 2. Weekverwachting */
+.wx-weekcard{padding:10px 12px;display:flex;flex-direction:column;justify-content:center}
+.wx-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;height:100%}
+.wx-day{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 6px;min-width:0;border-radius:16px;background:rgba(255,255,255,.03);border:1px solid rgba(150,190,255,.14);color:inherit;font-family:inherit;cursor:pointer;text-align:center}
+.wx-day.today{border-color:rgba(255,200,110,.5)}
+.wx-day.on{background:rgba(91,140,255,.22);border-color:rgba(170,200,255,.7)}
+.wx-dn{font-size:18px;color:#e6edfb;text-transform:capitalize}
+.wx-dd{font-size:13px;color:#9fb0cf}
+.wx-dicon{height:44px;display:flex;align-items:center;justify-content:center}
+.wx-dicon .ico,.wx-dicon .ico svg{width:40px;height:40px}
+.wx-dt{font-size:19px;color:#f2f6ff;font-variant-numeric:tabular-nums}
+.wx-dl{font-size:13px;color:#b9c6e0;line-height:1.25}
+/* 3. Buienradar en uurgrafiek */
+.wx-mid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px;min-height:0}
+.wx-radar,.wx-chart{display:flex;flex-direction:column;gap:8px;padding:10px 14px;min-height:0;overflow:hidden}
+.wx-ctop{display:flex;align-items:center;gap:12px;flex:none;justify-content:space-between}
+.wx-play{width:46px;height:46px;border-radius:50%;border:1px solid rgba(150,190,255,.35);background:rgba(91,140,255,.2);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none}
+.wx-play .ico,.wx-play .ico svg{width:22px;height:22px}
+.wx-rgrid{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex:1 1 0;min-height:0;align-self:center;aspect-ratio:1/1;max-width:100%;border-radius:14px;overflow:hidden;background:#0b1224}
+.wx-tile{width:100%;height:100%;display:block;object-fit:cover}
+.wx-mark{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#ffd98a;box-shadow:0 0 0 3px rgba(255,217,138,.35);pointer-events:none}
+.wx-rbar{display:flex;align-items:center;gap:12px;flex:none}
+.wx-slider{flex:1;accent-color:#7fb6ff}
+.wx-flbl{font-size:18px;color:#dbe4f7;min-width:150px;text-align:right;font-variant-numeric:tabular-nums}
+.wx-attr{font-size:12px;color:#7f8fb0;flex:none}
+.wx-tabs{display:flex;gap:8px}
+.wx-svg{width:100%;flex:1 1 0;min-height:0;height:100%}
+.wx-grid{stroke:rgba(150,190,255,.12);stroke-width:1}
+.wx-axis{font-size:20px;fill:#9fb0cf}
+.wx-val{font-size:18px;fill:#eef3ff}
+.wx-line{stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round}
+.wx-line.temp{stroke:#ffb86b}
+.wx-line.wind{stroke:#7fb6ff}
+.wx-dot{stroke:#0b1224;stroke-width:2}
+.wx-dot.temp{fill:#ffb86b}
+.wx-dot.wind{fill:#7fb6ff}
+.wx-bar{fill:#5b8cff;opacity:.85}
+/* 4. Aanvullend */
+.wx-extra{padding:10px 14px;display:flex;flex-direction:column;gap:8px;justify-content:center}
+.wx-extragrid{grid-template-columns:repeat(7,minmax(0,1fr))}
+.wx-extragrid .wx-sv{font-size:22px}
+.wx-warn{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:28px;flex:none}
+.wx-wchip{font-size:15px;padding:4px 12px;border-radius:999px;color:#ffd7a8;background:rgba(255,160,90,.14);border:1px solid rgba(255,160,90,.5)}
+.wx-wnone{font-size:15px;color:#9fb0cf}
+.wx-foot{font-size:12px;color:#7f8fb0;flex:none}
+/* Subtiele achtergrond naar weersomstandigheden */
+.weerpage.wx-bg-sun{background:radial-gradient(900px 500px at 20% 0%,rgba(255,200,110,.10),transparent 60%)}
+.weerpage.wx-bg-rain{background:radial-gradient(900px 500px at 20% 0%,rgba(110,170,255,.12),transparent 60%)}
+.weerpage.wx-bg-snow{background:radial-gradient(900px 500px at 20% 0%,rgba(200,225,255,.12),transparent 60%)}
+.weerpage.wx-bg-night{background:radial-gradient(900px 500px at 20% 0%,rgba(90,110,200,.12),transparent 60%)}
