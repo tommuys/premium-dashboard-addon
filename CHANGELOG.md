@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.72
+- Stroomschema: de pijl naar een airco beweegt zolang die verwarmt of koelt, op basis van de status van de airco zelf.
+- Verificatie: getest met synthetische data en de automatische tests. Nog niet gecontroleerd op de echte airco's.
+
+
 ## 0.2.71
 - Klimaat: "Vermogen nu" is verwijderd bij beide airco's (klimaatkaart en stroomschema). De geschatte compressorwaarde van de Daikin-integratie was niet betrouwbaar.
 - Stroomschema: de airco-knooppunten tonen de energie van vandaag. De status (verwarmt, koelt, stand-by of uit) komt uit de airco zelf.

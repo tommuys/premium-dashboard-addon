@@ -1705,8 +1705,10 @@ function flowDiagramV3() {
   else if (bv !== null && bv < -0.02) link(WL, 222, 350, 222, 'bat', true);
   else link(350, 222, WL, 222, 'bat', false);
   link(WR, 222, 1050, 222, 'laad', (v(laad) || 0) > 0.05);
-  link(WL, 254, 350, 368, 'air', airA.k === 'ok' && airA.v > 0.05);
-  link(WR, 254, 1050, 368, 'air', airB.k === 'ok' && airB.v > 0.05);
+  // Airco-pijl beweegt zolang de airco verwarmt of koelt (status van de airco zelf, niet de vermogensschatting).
+  const acActief = (c) => { const cs = c ? st(c) : null; const act = cs && cs.attrs ? cs.attrs.hvac_action : null; return act === 'heating' || act === 'cooling'; };
+  link(WL, 254, 350, 368, 'air', acActief(EN.airco[0].c));
+  link(WR, 254, 1050, 368, 'air', acActief(EN.airco[1].c));
   // Knooppunt: titel, grote waarde, twee regels status
   const node = (x, y, cls, ico, title, value, sub1, sub2, extra, s1y) => {
     const g = mk('g', { class: 'en-node ' + cls });
