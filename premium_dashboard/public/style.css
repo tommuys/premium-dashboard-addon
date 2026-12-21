@@ -1498,3 +1498,20 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .energypage .cl-svg .cl-msg{fill:#dbe5f7}
 .energypage .cl-svg .cl-endv.green{fill:#8ef0b4}
 .energypage .cl-svg .cl-endv.gold{fill:#ffd27a}
+/* 0.2.75: voertuigen en laden scrollt; kaarten krimpen niet meer weg */
+.main.car-on .carpage > *{flex:none !important;min-height:auto !important;height:auto !important}
+.main.car-on .carpage > .card{max-height:none !important}
+/* 0.2.76: voertuigen en laden: afbeelding 20% kleiner, actieradius groter, batterijkleur op niveau, grotere grafiek, tabel met laadsessies */
+.main.car-on .veh-pic{height:200px}
+.main.car-on .veh-rng{font-size:36px;font-weight:400;color:#eaf1ff}
+.main.car-on .vbar i{background:linear-gradient(90deg,#5b6c94,#7f93c4) !important}
+.main.car-on .vbar.ok i{background:linear-gradient(90deg,#2fbf78,#7fe0a0) !important}
+.main.car-on .vbar.warn i{background:linear-gradient(90deg,#e8891f,#ffb86b) !important}
+.main.car-on .vbar.crit i{background:linear-gradient(90deg,#d63b3b,#ff6b6b) !important}
+.main.car-on .veh-upd{font-size:16px;color:#c3cde6}
+.main.car-on .veh-upd.stale{color:#ffb86b;font-weight:600}
+.main.car-on .veh-card .cl-svg{height:auto !important;flex:none !important;width:100% !important}
+.veh-tbl{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+.veh-tr{display:grid;grid-template-columns:2.2fr 1fr 1fr;gap:10px;padding:6px 4px;font-size:17px;color:#e6edfb;border-bottom:1px solid rgba(150,190,255,.12)}
+.veh-tr.veh-th{font-size:14px;color:#9fb0cf;text-transform:uppercase;letter-spacing:.04em}
+.veh-tr span:nth-child(n+2){text-align:right}

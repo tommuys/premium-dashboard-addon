@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.75
+- Voertuigen en laden: scrollen werkt; de kaarten krimpen niet meer weg.
+- Voertuigen en laden: afbeeldingen 20% kleiner, actieradius groter naast het percentage, batterijbalk groen, oranje of rood op niveau.
+- Voertuigen en laden: bedieningsknoppen direct onder de actuele gegevens (alleen als de entiteiten in de add-on-opties staan).
+- Voertuigen en laden: batterijgrafiek groter, met percentages. Laatste update met datum en tijd; verouderde gegevens worden gemarkeerd.
+- Voertuigen en laden: laadsessies in een tabel (datum, kWh, laadduur).
+- Laadpaal: laatste laadsessie van de Plugchoice-lader.
+- Verificatie: getest met synthetische data en de automatische tests. Nog niet gecontroleerd met de echte gegevens en bedieningsknoppen.
+
+
 ## 0.2.74
 - Voertuigen en laden: de laatste laadsessie van de Plugchoice-lader staat in de laadpaalkaart, met kWh, start- en stoptijd en de reden van stoppen. De gegevens komen uit de Home Assistant-sensor `sensor.laatste_laadsessie`.
 - Verificatie: getest met synthetische data en de automatische tests. Nog niet gecontroleerd met de echte sensor op het scherm.

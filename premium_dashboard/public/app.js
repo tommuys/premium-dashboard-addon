@@ -1943,7 +1943,8 @@ function vehicleCard(k) {
   big.appendChild(el('span', 'veh-pct ' + batClass(bat), bat !== null ? fmt0(bat) + '%' : '–'));
   big.appendChild(el('span', 'veh-rng', rS && !unavailable(rS) && num(rS.state) !== null ? fmt0(num(rS.state)) + ' km' : '– km'));
   card.appendChild(big);
-  const bar = el('div', 'bat ' + batClass(bat)); const fill = document.createElement('i'); fill.style.width = (bat !== null ? Math.max(0, Math.min(100, bat)) : 0) + '%'; bar.appendChild(fill); card.appendChild(bar);
+  const barLvl = bat === null ? 'none' : bat > 50 ? 'ok' : bat >= 20 ? 'warn' : 'crit';
+  const bar = el('div', 'bat vbar ' + barLvl); const fill = document.createElement('i'); fill.style.width = (bat !== null ? Math.max(0, Math.min(100, bat)) : 0) + '%'; bar.appendChild(fill); card.appendChild(bar);
   const facts = el('div', 'veh-facts');
   const pw = pwS && !unavailable(pwS) && num(pwS.state) !== null ? num(pwS.state) / 1000 : null;
   // Vaste rijen voor beide voertuigen (zelfde volgorde, horizontaal uitgelijnd).
@@ -1960,9 +1961,12 @@ function vehicleCard(k) {
   facts.appendChild(energyRow('Kilometerstand', kmN !== null ? kmN.toLocaleString('nl-BE') + ' km' : '–', ''));
   facts.appendChild(energyRow('Deuren', drs.known ? (drs.open.length ? 'Open: ' + drs.open.join(', ') : 'Alle dicht') : '–', ''));
   card.appendChild(facts);
+  const ctrl = vehicleControls(k);
+  if (ctrl) card.appendChild(ctrl);
   // Laatste update van de batterijmeting.
   const lastU = bS && bS.last_updated ? new Date(bS.last_updated) : null;
-  if (lastU && !isNaN(lastU)) card.appendChild(el('div', 'veh-upd', 'Laatst bijgewerkt ' + lastU.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })));
+  const staleBat = d.bat() ? isStale(d.bat(), 30) : null;
+  if (lastU && !isNaN(lastU)) card.appendChild(el('div', 'veh-upd' + (staleBat ? ' stale' : ''), (staleBat ? 'Verouderd · ' : '') + 'Laatst bijgewerkt ' + lastU.toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })));
   const rh = el('div', 'cl-rhead'); rh.appendChild(el('span', 'cl-rtitle', 'Batterij'));
   const tabs = el('div', 'cl-tabs');
   for (const [h, lab] of [[24, '24 uur'], [168, '7 dagen']]) {
@@ -1972,7 +1976,7 @@ function vehicleCard(k) {
   }
   rh.appendChild(tabs); card.appendChild(rh);
   const bh = d.bat() ? HIST[d.bat() + '|' + vehRange] : null;
-  if (Array.isArray(bh) && bh.length > 1) card.appendChild(lineChart([{ pts: bh, cls: 'gold' }], vehRange));
+  if (Array.isArray(bh) && bh.length > 1) card.appendChild(lineChart([{ pts: bh, cls: 'gold' }], vehRange, { unit: '%', h: 250, range: { lo: 0, hi: 100 } }));
   else card.appendChild(el('div', 'note', 'Batterijgeschiedenis verschijnt na enkele uren.'));
   if (d.power()) {
     const ph = HIST[d.power() + '|168'];
@@ -1980,9 +1984,17 @@ function vehicleCard(k) {
     const sec = el('div', 'veh-sess');
     sec.appendChild(el('div', 'lbl', 'Laadsessies (7 dagen)'));
     if (!sess.length) sec.appendChild(el('div', 'note', 'Geen laadsessies gevonden in de afgelopen 7 dagen.'));
-    for (const s of sess.slice(0, 3)) {
-      const dt = new Date(s.start);
-      sec.appendChild(energyRow(dt.toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + dt.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }), fmtKwh(s.kwh) + ' kWh', fmtDur(s.end - s.start)));
+    if (sess.length) {
+      const tbl = el('div', 'veh-tbl');
+      const hd = el('div', 'veh-tr veh-th'); hd.appendChild(el('span', null, 'Datum')); hd.appendChild(el('span', null, 'kWh')); hd.appendChild(el('span', null, 'Laadduur')); tbl.appendChild(hd);
+      for (const s of sess.slice(0, 4)) {
+        const r = el('div', 'veh-tr');
+        r.appendChild(el('span', null, new Date(s.start).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })));
+        r.appendChild(el('span', null, fmtKwh(s.kwh)));
+        r.appendChild(el('span', null, fmtDur(s.end - s.start)));
+        tbl.appendChild(r);
+      }
+      sec.appendChild(tbl);
     }
     card.appendChild(sec);
   } else {
@@ -1991,8 +2003,6 @@ function vehicleCard(k) {
     sec0.appendChild(el('div', 'note', 'Niet beschikbaar: deze koppeling levert geen laadvermogen.'));
     card.appendChild(sec0);
   }
-  const ctrl = vehicleControls(k);
-  if (ctrl) card.appendChild(ctrl);
   return card;
 }
 // Compacte laadpalentegel: status, laadvermogen, sessies en geladen energie (7 dagen).
