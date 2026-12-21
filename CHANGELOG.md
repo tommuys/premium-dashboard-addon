@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.67
+- Klimaat: het wieltje reageert op slepen. De temperatuur wordt verstuurd bij loslaten.
+- Klimaat: de aan-schakelaar zet de airco op verwarmen (of auto/koelen). Voorheen werd ventileren gekozen, waardoor de compressor niet draaide.
+- Klimaat: vermogen van de compressor wordt in kW getoond, met eenheidscontrole.
+- Verificatie: getest met synthetische data en de automatische tests. Nog niet gecontroleerd op de echte airco's.
+
+
 ## 0.2.66
 - Klimaat: de grafieken zijn van de pagina verwijderd. Beneden en Boven staan naast elkaar.
 - Klimaat: per airco de bediening links en de meetwaarden onderaan in een raster. De pagina scrolt als de inhoud niet past.

@@ -1235,6 +1235,11 @@ function climateSharedRange() {
   if (!vals.length) return null;
   return { lo: Math.min(...vals), hi: Math.max(...vals) };
 }
+// Aan zetten: verwarmen of koelen, niet ventileren (fan_only heeft geen compressor en geen temperatuur).
+function pickOnMode(modes) {
+  const m = Array.isArray(modes) ? modes : [];
+  return ['heat', 'auto', 'heat_cool', 'cool'].find((x) => m.includes(x)) || 'auto';
+}
 function climateUnitCard(u) {
   const s = st(u.climate);
   const a = (s && s.attrs) || {};
@@ -1250,7 +1255,7 @@ function climateUnitCard(u) {
     const sw = el('button', 'cl-switch' + (on ? ' on' : '')); sw.type = 'button';
     sw.setAttribute('aria-label', on ? u.name + ' uitschakelen' : u.name + ' inschakelen');
     sw.appendChild(el('span', 'cl-sw-track')); sw.appendChild(el('span', 'cl-sw-txt', on ? 'Aan' : 'Uit'));
-    sw.addEventListener('click', () => send({ type: 'call_service', entity_id: u.climate, service: 'climate.set_hvac_mode', data: { hvac_mode: on ? 'off' : (a.hvac_modes || []).find((m) => m !== 'off') || 'auto' } }));
+    sw.addEventListener('click', () => send({ type: 'call_service', entity_id: u.climate, service: 'climate.set_hvac_mode', data: { hvac_mode: on ? 'off' : pickOnMode(a.hvac_modes) } }));
     head.appendChild(sw);
   }
   left.appendChild(head);
@@ -1348,7 +1353,7 @@ function climateUnitCard(u) {
   addStat('Buiten', fmt(u.buiten, 1, '°'));
   addStat('Luchtvochtigheid', fmt(u.lucht, 0, '%'));
   addStat('Energie vandaag', fmt(u.energie, 1, 'kWh'));
-  addStat('Vermogen nu', fmt(u.vermogen, 0, 'W'));
+  { const pw = sensorKw(u.vermogen); addStat('Vermogen nu', pw.k === 'ok' ? fmtNum(pw.v, 2) + ' kW' : '–'); }
   left.appendChild(stats);
   card.appendChild(left);
   return card;

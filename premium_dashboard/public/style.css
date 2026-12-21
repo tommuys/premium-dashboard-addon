@@ -1477,3 +1477,6 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .main.climate-on .cl-unit{height:auto;overflow:visible}
 .main.climate-on .cl-dial{width:260px;height:260px}
 .main.climate-on .cl-ring{width:260px;height:260px}
+/* 0.2.67: de tekst in het midden van het wieltje blokkeert het slepen niet */
+.cl-center{pointer-events:none}
+.cl-ring{pointer-events:auto}
