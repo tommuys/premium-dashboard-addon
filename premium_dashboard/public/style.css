@@ -1816,3 +1816,55 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .cal-form .veh-cbtns{display:flex;gap:14px;justify-content:flex-end}
 .cal-cancel,.cal-save{min-width:240px;min-height:64px;font-size:19px}
 .cal-missing{color:#ffd0d0}
+
+/* Gezinsagenda (0.2.96): tijdlijn 07–22 op volledig scherm, raster voor maand en hele-dagbalken, schakelaar, opvallende knop */
+.calpage{touch-action:pan-y}
+/* Maand: even hoge rijen, balken en cellen op één raster */
+.cal-month{display:grid;gap:6px;flex:1;min-height:0}
+.cal-wd{font-size:18px;font-weight:500;color:#c9d6ee;text-align:center;padding:2px 0 4px}
+.cal-wk{min-height:0;display:flex;flex-direction:column;gap:4px;overflow:hidden}
+.cal-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:6px;row-gap:3px;flex:none}
+.cal-bars .cal-bar{position:relative;height:24px;margin:0;padding:0 10px;font-size:16px;line-height:24px;min-width:0}
+.cal-cells{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;flex:1;min-height:0}
+.cal-cells .cal-cell{min-height:0;overflow:hidden;padding:5px 7px;gap:3px}
+.cal-cells .cal-chip{font-size:15px;padding:2px 6px;line-height:1.25}
+.cal-cells .cal-dnum{font-size:19px}
+.cal-cells .cal-more{font-size:14px}
+/* Week: uren links, hele-dagbalken op het kolomraster */
+.cal-whead{display:grid;grid-template-columns:70px repeat(7,minmax(0,1fr));padding-bottom:6px;border-bottom:1px solid rgba(150,190,255,.16)}
+.cal-wday{font-size:20px;font-weight:500;color:#e6edfb}
+.cal-wh.today .cal-wday{color:#ffd98a}
+.cal-gut,.cal-gut-l{font-size:15px;color:#9fb0cf;text-align:right;padding-right:12px}
+.cal-allgrid{display:grid;grid-template-columns:70px repeat(7,minmax(0,1fr));row-gap:4px;padding:6px 0;border-bottom:1px solid rgba(150,190,255,.12)}
+.cal-allgrid .cal-gut{grid-row:1 / -1;align-self:start;padding-top:6px}
+.cal-allgrid .cal-bar{position:relative;height:28px;margin:0 3px;font-size:16px;line-height:28px;min-width:0}
+.cal-tgrid{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(150,190,255,.25) transparent}
+.cal-tbody{position:relative;display:grid;grid-template-columns:70px minmax(0,1fr);height:100%;min-height:640px}
+.cal-hours{position:relative;height:100%}
+.cal-hl{position:absolute;right:12px;transform:translateY(-50%);font-size:15px;color:#9fb0cf;font-variant-numeric:tabular-nums;line-height:1}
+.cal-cols{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));height:100%}
+.cal-week .cal-col,.cal-col-day{position:relative;display:block;height:100%;padding:0;overflow:visible;background:none;border:none;border-left:1px solid rgba(150,190,255,.1);cursor:cell}
+.cal-col.today{background:rgba(255,200,107,.035)}
+.cal-hline{position:absolute;left:0;right:0;height:0;border-top:1px solid rgba(150,190,255,.1);pointer-events:none}
+.cal-blk{position:absolute;min-height:34px;padding:5px 9px;gap:1px;border-radius:12px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.cal-blk-time{font-size:14px;color:#c6d5f2}
+.cal-blk-txt{font-size:18px;font-weight:500;color:#f5f8ff}
+.cal-col-day .cal-blk-txt{font-size:23px}
+.cal-col-day .cal-blk-time{font-size:16px}
+.cal-now{position:absolute;left:0;right:0;height:1px;background:rgba(255,200,107,.55);z-index:1;pointer-events:none}
+.cal-now::before{content:"";position:absolute;left:-4px;top:-3px;width:7px;height:7px;border-radius:50%;background:rgba(255,200,107,.8)}
+/* Dag */
+.cal-day{overflow:hidden}
+.cal-dayall{display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px}
+.cal-dayall-list .cal-chip{font-size:18px;padding:6px 12px}
+.cal-tgrid-day{flex:1;min-height:0}
+/* Schakelaar "Hele dag" */
+.cal-switch{position:relative;width:132px;height:58px;padding:0;border-radius:999px;cursor:pointer;background:rgba(255,255,255,.06);border:1px solid rgba(150,190,255,.3)}
+.cal-knob{position:absolute;top:5px;left:5px;width:46px;height:46px;border-radius:50%;background:#dfe7f7;box-shadow:0 2px 8px rgba(0,0,0,.35);transition:left .2s ease,background .2s ease}
+.cal-swlab{position:absolute;top:0;bottom:0;left:64px;display:flex;align-items:center;font-size:18px;color:#c3cde6}
+.cal-switch.on{background:rgba(127,224,160,.22);border-color:rgba(127,224,160,.6)}
+.cal-switch.on .cal-knob{left:81px;background:#7fe0a0}
+.cal-switch.on .cal-swlab{left:14px;color:#cdf5dc}
+/* Opslaan opvallend, annuleren rustig */
+.cal-form .cal-save{min-width:260px;min-height:66px;font-size:21px;font-weight:600;color:#06210f;border:none;background:linear-gradient(180deg,#a6f2c4,#4fbf8f);box-shadow:0 10px 26px rgba(79,191,143,.38);cursor:pointer}
+.cal-form .cal-cancel{min-width:220px;min-height:66px;font-size:19px}

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.96
+- Gezinsagenda: dag- en weekweergave tonen 07:00 tot 22:00 op het scherm. Er wordt niet meer automatisch naar het huidige uur gescrold. Afspraken buiten die uren staan in de lijst "Hele dag".
+- Gezinsagenda: de actuele tijd is een subtiele lijn. Dagnamen zijn leesbaarder.
+- Gezinsagenda: hele-dagafspraken en meerdaagse afspraken lijnen correct uit op het kalenderraster. In de maandweergave staan alleen echte meerdaagse afspraken als balk; alle weekrijen zijn even hoog; wat niet past wordt "+X meer".
+- Gezinsagenda: gelijktijdige afspraken staan naast elkaar.
+- Gezinsagenda: tik op een vrij tijdstip om een nieuwe afspraak te openen met datum en tijd ingevuld. Tik op een datum in de maand om de dagweergave te openen.
+- Gezinsagenda: de schakelaar "Hele dag" is een moderne schakelaar. De knop Opslaan valt meer op.
+- Gezinsagenda: veeg links of rechts om naar de vorige of volgende periode te gaan. Verticaal scrollen blijft werken.
+- Verificatie: automatische tests met synthetische afspraken. Nog niet gecontroleerd op het echte scherm en op de echte iCloud-agenda's.
+
+
 ## 0.2.95
 - Gezinsagenda: dubbele en driedubbele afspraken zijn opgelost. Afspraken die in meerdere opgehaalde periodes voorkomen, tellen nu één keer. Dubbel ingevulde agenda's in de opties tellen ook één keer.
 - Gezinsagenda: dagweergave met een verticale tijdlijn en grotere afspraken. Hele-dag-afspraken staan bovenaan.

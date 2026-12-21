@@ -1,6 +1,6 @@
 {
   "name": "premium-dashboard-addon",
-  "version": "0.2.95",
+  "version": "0.2.96",
   "private": true,
   "description": "Backend van het premium dashboard (Home Assistant add-on, Ingress).",
   "main": "server.js",
