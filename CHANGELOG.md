@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.70
+- Klimaat: energie vandaag van een airco wordt pas als verouderd getoond na 90 minuten (die sensor wordt ongeveer elk uur bijgewerkt). Vermogen na 10 minuten.
+- Verificatie: getest met synthetische data en de automatische tests. Nog niet gecontroleerd op de echte airco's.
+
+
 ## 0.2.69
 - Klimaat: de gekleurde lijn toont de gewenste temperatuur en eindigt bij het bolletje (geel bij aan, grijs bij uit).
 - Klimaat: bij een airco met een verouderde energie- of vermogensmeting (langer dan 10 minuten geen update) verschijnt een streepje met de tijd van de laatste update. Ook in het stroomschema.

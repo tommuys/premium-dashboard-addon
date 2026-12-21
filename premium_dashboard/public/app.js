@@ -1363,7 +1363,7 @@ function climateUnitCard(u) {
   const fmt = (id, d, unit) => { const v = numState(id); return v !== null ? v.toFixed(d).replace('.', ',') + ' ' + unit : '–'; };
   addStat('Buiten', fmt(u.buiten, 1, '°'));
   addStat('Luchtvochtigheid', fmt(u.lucht, 0, '%'));
-  const staleEnergie = isStale(u.energie), stalePw = isStale(u.vermogen);
+  const staleEnergie = isStale(u.energie, 90), stalePw = isStale(u.vermogen);
   if (staleEnergie) addStat('Energie vandaag · sinds ' + lastUpdText(staleEnergie), '–'); else addStat('Energie vandaag', fmt(u.energie, 1, 'kWh'));
   if (stalePw) addStat('Vermogen nu · sinds ' + lastUpdText(stalePw), '–');
   else { const pw = sensorKw(u.vermogen); addStat('Vermogen nu', pw.k === 'ok' ? fmtNum(pw.v, 2) + ' kW' : '–'); }
@@ -1602,13 +1602,13 @@ const SOLAR = { power: null, day: null, aanwezig: null };
 const BATT = { soc: null, power: null, aanwezig: null };
 // Lees een sensor in kW: 'nc' = niet gekoppeld, 'unk' = gekoppeld maar geen waarde, 'ok' = waarde.
 // Eenheid van een status (uit de door de server gestuurde attributen).
-// Verouderde meting: energie- en vermogenssensoren die langer dan 10 minuten niet zijn bijgewerkt. Geeft de tijd van de laatste update, anders null.
-function isStale(id) {
+// Verouderde meting: vermogen langer dan 10 minuten, energie vandaag langer dan 90 minuten (die wordt maar ongeveer elk uur bijgewerkt). Geeft de tijd van de laatste update, anders null.
+function isStale(id, maxMin) {
   const s = st(id);
   if (!s || !s.last_updated) return null;
   const t = Date.parse(s.last_updated);
   if (!Number.isFinite(t)) return null;
-  return Date.now() - t > 10 * 60e3 ? t : null;
+  return Date.now() - t > (maxMin || 10) * 60e3 ? t : null;
 }
 function lastUpdText(t) { return new Date(t).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
 function unitOf(s) { if (!s) return ''; const at = s.attrs || s.attributes || {}; return String(at.unit_of_measurement || ''); }
@@ -1742,7 +1742,7 @@ function flowDiagramV3() {
   const airoNode = (x, y, a, r) => {
     const status = r.k === 'ok' ? (r.v > 0.05 ? 'in bedrijf' : 'stand-by') : 'status onbekend';
     const dag = numState(a.e);
-    const staleP = isStale(a.w), staleE = isStale(a.e);
+    const staleP = isStale(a.w), staleE = isStale(a.e, 90);
     const rr = staleP ? { k: 'unk' } : r;
     svg.appendChild(node(x, y, rr.k === 'nc' ? 'off' : rr.k === 'unk' ? 'unk' : 'air', 'snowflake', 'Airco ' + a.naam.toLowerCase(),
       val(rr, fmtKwNode), staleE ? 'energie sinds ' + lastUpdText(staleE) : 'vandaag ' + fmtKwhNode(dag), staleP ? 'vermogen sinds ' + lastUpdText(staleP) : status));
