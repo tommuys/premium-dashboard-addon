@@ -78,6 +78,13 @@ let ws = null;
 let retry = 0;
 
 // ---------- DOM-hulpen (veilig: geen innerHTML) ----------
+// Eigen iconen (lucide-stijl, 24×24) die niet in icons.js staan.
+const EXTRA_ICONS = {
+  user: [["circle", { cx: 12, cy: 8, r: 4 }], ["path", { d: "M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" }]],
+  package: [["rect", { x: 3, y: 7, width: 18, height: 13, rx: 2 }], ["path", { d: "M3 12h18" }], ["path", { d: "M9 7V4h6v3" }]],
+  motion: [["path", { d: "M2 12c2-4 4-4 6 0s4 4 6 0 4-4 6 0" }], ["path", { d: "M2 18c2-3 4-3 6 0s4 3 6 0 4-3 6 0" }]],
+  inject: [["path", { d: "M12 21V9" }], ["path", { d: "M7 13l5-5 5 5" }], ["path", { d: "M5 3h14" }]],
+};
 function el(tag, cls, text) {
   const n = document.createElement(tag);
   if (cls) n.className = cls;
@@ -86,7 +93,7 @@ function el(tag, cls, text) {
 }
 function icon(name, cls) {
   const wrap = el('span', 'ico' + (cls ? ' ' + cls : ''));
-  const data = typeof ICONS !== 'undefined' ? ICONS[name] : null;
+  const data = (typeof ICONS !== 'undefined' && ICONS[name]) || EXTRA_ICONS[name] || null;
   if (!data) return wrap;
   const svgNS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(svgNS, 'svg');
@@ -1071,7 +1078,7 @@ function fmtDeg(v, unit) { return v.toFixed(Number.isInteger(v) ? 0 : 1).replace
 function lineChart(series, hours, opts) {
   const o = opts || {};
   const NS = 'http://www.w3.org/2000/svg';
-  const W = 760, H = o.h || 240, pl = 58, pr = o.endLabel ? 96 : 18, pt = 16, pb = 46;
+  const W = 760, H = o.h || 240, pl = 58, pr = o.endLabel ? 128 : 18, pt = 16, pb = 46;
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('class', 'cl-svg');
   const mk = (tag, attrs, text) => { const n = document.createElementNS(NS, tag); for (const k of Object.keys(attrs || {})) n.setAttribute(k, attrs[k]); if (text !== undefined) n.textContent = text; return n; };
@@ -1114,15 +1121,15 @@ function lineChart(series, hours, opts) {
     const last = pts[pts.length - 1];
     if (o.step && t1 - last[0] <= gap) d += 'L' + x(t1).toFixed(1) + ' ' + y(last[1]).toFixed(1) + ' ';
     if (pts.length > 1 || o.step) svg.appendChild(mk('path', { d: d.trim(), class: 'cl-line ' + sr.cls }));
-    if (o.endLabel && t1 - last[0] <= gap) ends.push({ v: last[1], t: last[0], cls: sr.cls, name: sr.name || '' });
+    if (o.endLabel && t1 - last[0] <= gap) ends.push({ v: last[1], t: last[0], cls: sr.cls, name: sr.name || '', dy: series.indexOf(sr) > 0 ? 34 : 0 });
   }
   // Eindwaarde + tijdstip van de laatste meting (eerlijk: geen tussenwaarde).
   const tm = (t) => new Date(t).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' });
   for (const e of ends) {
-    const g = mk('text', { x: W - pr + 10, y: y(e.v) + 5, class: 'cl-endv ' + e.cls });
+    const g = mk('text', { x: W - pr + 10, y: y(e.v) + 5 + e.dy, class: 'cl-endv ' + e.cls });
     g.appendChild(mk('tspan', { x: W - pr + 10 }, fmtDeg(e.v, o.unit)));
     svg.appendChild(g);
-    svg.appendChild(mk('text', { x: W - pr + 10, y: y(e.v) + 20, class: 'cl-endt' }, 'gemeten ' + tm(e.t)));
+    svg.appendChild(mk('text', { x: W - pr + 10, y: y(e.v) + 20 + e.dy, class: 'cl-endt' }, 'gemeten ' + tm(e.t)));
   }
   // Tijdaanduidingen: datum boven, tijd onder; vijf standen; geen overlap.
   const fmtD = (t) => new Date(t).toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -1328,7 +1335,8 @@ function requestEnergyHistory() {
   const key = String(energyRange);
   if (energyRequested === key) return;
   energyRequested = key;
-  for (const ent of [EN.vermogenNet, EN.vermogenInj, EN.gas, EN.water, EN.t1, EN.t2, EN.p1, EN.p2]) send({ type: 'history', entity: ent, hours: energyRange });
+  for (const ent of [EN.vermogenNet, EN.vermogenInj]) send({ type: 'history', entity: ent, hours: energyRange });
+  for (const ent of [EN.gas, EN.water, EN.t1, EN.t2, EN.p1, EN.p2]) send({ type: 'history', entity: ent, hours: METER_H[energyRange] || energyRange });
 }
 function fmtKwh(v) { return v === null ? '–' : v.toLocaleString('nl-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 // Dagelijks verbruik uit een cumulatieve meterstand: laatste minus eerste waarde per dag.
@@ -1421,6 +1429,8 @@ function flowDiagram(pwNet, pwInj, pwAirco, pwLaden) {
 function fmtKw(v) { return v === null || v === undefined ? '–' : Number(v).toLocaleString('nl-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 function energyCard(title, cls) { const c = el('section', 'card en-card ' + (cls || '')); c.appendChild(el('div', 'lbl', title)); return c; }
 function energyRow(lab, v, unit) { const r = el('div', 'en-row'); r.appendChild(el('span', 'ek', lab)); r.appendChild(el('span', 'evv', v + (unit ? ' ' + unit : ''))); return r; }
+// Meters: ruim genoeg ophalen om de beginstand van de periode te kennen (anders geen verbruik).
+const METER_H = { 24: 48, 48: 48, 168: 720, 720: 2160, 8760: 8760 };
 // Periode: Gisteren is het volledige vorige kalenderdag; de overige periodes lopen tot nu.
 const ENERGY_PERIODS = [[24, 'Vandaag'], [48, 'Gisteren'], [168, 'Week'], [720, 'Maand'], [8760, 'Jaar']];
 function energyWindow() {
@@ -1435,7 +1445,7 @@ function energyWindow() {
 function meterAt(pts, t) { let v = null; for (const q of pts) { if (q[0] <= t) v = q[1]; else break; } return v; }
 // Verbruik over de periode = stand aan het einde − stand aan het begin (alleen met echte metingen).
 function periodDelta(ent) {
-  const pts = HIST[ent + '|' + energyRange];
+  const pts = HIST[ent + '|' + (METER_H[energyRange] || energyRange)];
   if (!Array.isArray(pts) || pts.length < 2) return null;
   const w = energyWindow();
   const end = meterAt(pts, w.t1), start = meterAt(pts, w.t0);
@@ -1444,7 +1454,7 @@ function periodDelta(ent) {
 }
 // Dag- of maandtotalen binnen de periode, zonder ontbrekende dagen als nul.
 function periodBars(ent, monthly) {
-  const pts = HIST[ent + '|' + energyRange];
+  const pts = HIST[ent + '|' + (METER_H[energyRange] || energyRange)];
   if (!Array.isArray(pts)) return [];
   const w = energyWindow();
   const inW = pts.filter((q) => q[0] >= w.t0 && q[0] <= w.t1);
@@ -1455,6 +1465,15 @@ function periodBars(ent, monthly) {
     items = [...byM.values()];
   }
   return items;
+}
+// Dagtotalen van meter a plus meter b (per dag), zodat tarief 1 en 2 samen worden getoond.
+function periodBarsSum(a, b) {
+  const m = new Map();
+  for (const it of [...periodBars(a, false), ...periodBars(b, false)]) {
+    const d = new Date(it.t); const k = d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
+    const cur = m.get(k) || { t: it.t, value: 0 }; cur.value += it.value; m.set(k, cur);
+  }
+  return [...m.values()].sort((x, y) => x.t - y.t);
 }
 function kpiTile(label, value, unit, sub, cls, ico) {
   const t = el('section', 'card en-kpi ' + (cls || ''));
@@ -1473,34 +1492,34 @@ function flowDiagramV3(pwNet, pwInj, pwAirco, pwLaden) {
   const NS = 'http://www.w3.org/2000/svg';
   const box = el('div', 'en-flow3');
   const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 940 300'); svg.setAttribute('class', 'en-svg');
+  svg.setAttribute('viewBox', '0 0 940 210'); svg.setAttribute('class', 'en-svg');
   svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Energiestroomschema');
   const mk = (tag, attrs, text) => { const n = document.createElementNS(NS, tag); for (const k of Object.keys(attrs || {})) n.setAttribute(k, attrs[k]); if (text !== undefined) n.textContent = text; return n; };
   const kwNet = pwNet !== null ? (pwNet - (pwInj || 0)) / 1000 : null;
   const kwLaden = pwLaden !== null ? pwLaden / 1000 : null;
   const kwAirco = pwAirco !== null ? pwAirco / 1000 : null;
   const path = (d, cls) => svg.appendChild(mk('path', { d, class: 'en-line ' + cls }));
-  path('M260,69 C300,69 300,95 350,95', 'off');
-  path('M260,231 C300,231 300,95 350,95', 'off');
-  if (kwNet !== null && Math.abs(kwNet) > 0.02) path(kwNet >= 0 ? 'M680,69 C640,69 640,95 590,95' : 'M590,95 C640,95 640,69 680,69', kwNet >= 0 ? 'imp' : 'exp');
-  else path('M680,69 C640,69 640,95 590,95', 'idle');
-  if (kwLaden !== null && kwLaden > 0.05) path('M590,95 C640,95 640,231 680,231', 'laad'); else path('M590,95 C640,95 640,231 680,231', 'idle');
-  if (kwAirco !== null && kwAirco > 0.05) path('M470,150 L470,200', 'airco'); else path('M470,150 L470,200', 'idle');
+  path('M260,48 C300,48 300,67 350,67', 'off');
+  path('M260,160 C300,160 300,67 350,67', 'off');
+  if (kwNet !== null && Math.abs(kwNet) > 0.02) path(kwNet >= 0 ? 'M680,48 C640,48 640,67 590,67' : 'M590,67 C640,67 640,48 680,48', kwNet >= 0 ? 'imp' : 'exp');
+  else path('M680,48 C640,48 640,67 590,67', 'idle');
+  if (kwLaden !== null && kwLaden > 0.05) path('M590,67 C640,67 640,160 680,160', 'laad'); else path('M590,67 C640,67 640,160 680,160', 'idle');
+  if (kwAirco !== null && kwAirco > 0.05) path('M470,112 L470,122', 'airco'); else path('M470,112 L470,122', 'idle');
   const node = (x, y, w, h, cls, ico, title, value, sub) => {
     const g = mk('g', { class: 'en-node ' + cls });
-    g.appendChild(mk('rect', { x, y, width: w, height: h, rx: 20, class: 'en-box' }));
-    g.appendChild(svgIcon(ico, x + 16, y + 14, 40));
-    g.appendChild(mk('text', { x: x + 66, y: y + 36, class: 'en-t' }, title));
-    g.appendChild(mk('text', { x: x + 18, y: y + h - 30, class: 'en-v' }, value));
-    if (sub) g.appendChild(mk('text', { x: x + 18, y: y + h - 10, class: 'en-s' }, sub));
+    g.appendChild(mk('rect', { x, y, width: w, height: h, rx: 18, class: 'en-box' }));
+    g.appendChild(svgIcon(ico, x + 14, y + 10, 34));
+    g.appendChild(mk('text', { x: x + 56, y: y + 30, class: 'en-t' }, title));
+    g.appendChild(mk('text', { x: x + 16, y: y + h - 26, class: 'en-v' }, value));
+    if (sub) g.appendChild(mk('text', { x: x + 16, y: y + h - 6, class: 'en-s' }, sub));
     return g;
   };
-  svg.appendChild(node(20, 14, 240, 110, 'sun off', 'sun', 'Zonnepanelen', 'Niet gekoppeld', 'productie onbekend'));
-  svg.appendChild(node(20, 176, 240, 110, 'batt off', 'battery-full', 'Thuisbatterij', 'Niet gekoppeld', 'niveau onbekend'));
-  svg.appendChild(node(350, 40, 240, 110, 'home', 'house', 'Woning', '–', 'verbruik nog onbekend'));
-  svg.appendChild(node(350, 200, 240, 85, 'air', 'snowflake', 'Airco', kwAirco !== null ? fmtKw(kwAirco) + ' kW' : '–', 'beneden en boven'));
-  svg.appendChild(node(680, 14, 240, 110, 'grid', 'zap', 'Elektriciteitsnet', kwNet === null ? '–' : fmtKw(Math.abs(kwNet)) + ' kW', kwNet === null ? 'geen gegevens' : (kwNet >= 0 ? 'afname van het net' : 'teruglevering')));
-  svg.appendChild(node(680, 176, 240, 110, 'car', 'plug', 'Laadpaal', kwLaden === null ? '–' : fmtKw(kwLaden) + ' kW', kwLaden !== null && kwLaden > 0.05 ? 'Volvo laadt' : 'niet aan het laden'));
+  svg.appendChild(node(20, 6, 240, 85, 'sun off', 'sun', 'Zonnepanelen', 'Niet gekoppeld', 'productie onbekend'));
+  svg.appendChild(node(20, 118, 240, 85, 'batt off', 'battery-full', 'Thuisbatterij', 'Niet gekoppeld', 'niveau onbekend'));
+  svg.appendChild(node(350, 22, 240, 90, 'home', 'house', 'Woning', '–', 'verbruik nog onbekend'));
+  svg.appendChild(node(350, 122, 240, 80, 'air', 'snowflake', 'Airco', kwAirco !== null ? fmtKw(kwAirco) + ' kW' : '–', 'beneden en boven'));
+  svg.appendChild(node(680, 6, 240, 85, 'grid', 'zap', 'Elektriciteitsnet', kwNet === null ? '–' : fmtKw(Math.abs(kwNet)) + ' kW', kwNet === null ? 'geen gegevens' : (kwNet >= 0 ? 'afname van het net' : 'teruglevering')));
+  svg.appendChild(node(680, 118, 240, 85, 'car', 'plug', 'Laadpaal', kwLaden === null ? '–' : fmtKw(kwLaden) + ' kW', kwLaden !== null && kwLaden > 0.05 ? 'Volvo laadt' : 'niet aan het laden'));
   box.appendChild(svg);
   return box;
 }
@@ -1534,7 +1553,7 @@ function renderEnergyPage() {
   // 1) Vier gelijkwaardige tegels
   const kpis = el('div', 'en-kpis');
   kpis.appendChild(kpiTile('Netafname', dImp !== null ? fmtKwh(dImp) : '–', 'kWh', per + ' · ' + meterSub(numState(EN.t1) !== null ? (numState(EN.t1) + (numState(EN.t2) || 0)) : null, 'kWh'), 'kpi-imp', 'plug'));
-  kpis.appendChild(kpiTile('Teruglevering', dExp !== null ? fmtKwh(dExp) : '–', 'kWh', per + ' · ' + meterSub(numState(EN.p1) !== null ? (numState(EN.p1) + (numState(EN.p2) || 0)) : null, 'kWh'), 'kpi-exp', 'sun'));
+  kpis.appendChild(kpiTile('Teruglevering', dExp !== null ? fmtKwh(dExp) : '–', 'kWh', per + ' · ' + meterSub(numState(EN.p1) !== null ? (numState(EN.p1) + (numState(EN.p2) || 0)) : null, 'kWh'), 'kpi-exp', 'inject'));
   kpis.appendChild(kpiTile('Gasverbruik', dGas !== null ? fmtKwh(dGas) : '–', 'm³', per + ' · ' + meterSub(numState(EN.gas), 'm³'), 'kpi-gas', 'flame'));
   kpis.appendChild(kpiTile('Waterverbruik', dWater !== null ? Math.round(dWater * 1000).toLocaleString('nl-BE') : '–', 'liter', per + ' · ' + meterSub(numState(EN.water), 'm³'), 'kpi-water', 'droplets'));
   box.appendChild(kpis);
@@ -1580,7 +1599,16 @@ function renderEnergyPage() {
   stack.appendChild(wC);
   bot.appendChild(stack);
   box.appendChild(bot);
-  box.appendChild(el('div', 'en-meters', 'Cumulatieve meterstanden sinds installatie: afname ' + (numState(EN.t1) !== null ? fmtKwh(numState(EN.t1) + (numState(EN.t2) || 0)) : '–') + ' kWh · teruglevering ' + (numState(EN.p1) !== null ? fmtKwh(numState(EN.p1) + (numState(EN.p2) || 0)) : '–') + ' kWh · gas ' + fmtKwh(numState(EN.gas)) + ' m³ · water ' + (numState(EN.water) !== null ? Math.round(numState(EN.water) * 1000).toLocaleString('nl-BE') : '–') + ' liter'));
+  // 4) Extra: netafname en teruglevering per dag (kWh)
+  const row5 = el('div', 'en-row5');
+  const impC = energyCardV3('Netafname per dag (kWh)', 'en-imp-bars', 'plug');
+  impC.appendChild(barChart(periodBarsSum(EN.t1, EN.t2), 'imp'));
+  row5.appendChild(impC);
+  const expC = energyCardV3('Teruglevering per dag (kWh)', 'en-exp-bars', 'sun');
+  expC.appendChild(barChart(periodBarsSum(EN.p1, EN.p2), 'exp'));
+  row5.appendChild(expC);
+  box.appendChild(row5);
+  void (el('div', 'en-meters', 'Cumulatieve meterstanden sinds installatie: afname ' + (numState(EN.t1) !== null ? fmtKwh(numState(EN.t1) + (numState(EN.t2) || 0)) : '–') + ' kWh · teruglevering ' + (numState(EN.p1) !== null ? fmtKwh(numState(EN.p1) + (numState(EN.p2) || 0)) : '–') + ' kWh · gas ' + fmtKwh(numState(EN.gas)) + ' m³ · water ' + (numState(EN.water) !== null ? Math.round(numState(EN.water) * 1000).toLocaleString('nl-BE') : '–') + ' liter'));
 }
 
 // ---------- Voertuigen (detailpagina, fase 4) ----------

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.55
+- Energie: periodeverbruik in de vier bovenste tegels hersteld: meters worden over een ruimere periode opgehaald, zodat de beginstand bekend is. Ontbrekende gegevens tonen een streepje, nooit een nul.
+- Energie: periodes Vandaag, Gisteren, Week, Maand en Jaar.
+- Energie: stroomschema ongeveer 30% lager; teksten en airco zonder overlap.
+- Energie: grootverbruikers compacter, met duidelijk onderscheid tussen actief en inactief.
+- Energie: drie grafieken groter: elektriciteit onderaan links, gas en water rechts. Eindlabels zonder overlap.
+- Energie: injectie-icoon bij teruglevering; dubbele meterstanden onderaan verwijderd.
+- Energie: pagina mag scrollen; extra grafieken voor netafname en teruglevering per dag (kWh).
+- Herstel: eigen iconen voor camera's (persoon, beweging, pakket) werden niet geladen en zijn hersteld.
+- Klimaat: zie 0.2.53 en 0.2.54 hierboven.
+
+
 ## 0.2.54
 - Energie: nieuwe indeling met vier kpi-tegels (netafname, teruglevering, gas, water), stroomschema met woning centraal, grootverbruikers met actief/inactief, elektriciteitsgrafiek onderaan, gas en water rechts.
 - Energie: periodekeuze Vandaag, Gisteren, Week, Maand en Jaar; verbruik over de periode in kWh, actuele vermogens in kW.

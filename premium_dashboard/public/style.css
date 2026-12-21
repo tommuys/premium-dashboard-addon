@@ -1316,3 +1316,40 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .energypage .en-s{font-size:17px}
 .energypage .en-stack .cl-msg{font-size:34px}
 .energypage .en-power .cl-msg{font-size:30px}
+
+/* Energie 0.2.58 (werkmap): compacter schema en grootverbruikers; drie grafieken vullen de ruimte */
+.energypage .en-flow3 .en-svg{height:auto}
+.energypage .en-t{font-size:22px}
+.energypage .en-v{font-size:34px}
+.energypage .en-s{font-size:16px}
+.energypage .en-gv{padding:6px 10px;gap:10px}
+.energypage .en-gv .ico svg{width:34px;height:34px}
+.energypage .en-gv-n{font-size:18px}
+.energypage .en-gv-v{font-size:30px;line-height:1.1}
+.energypage .en-gv-s{font-size:15px}
+.energypage .en-groot{gap:6px}
+.energypage .en-bottom{flex:1 1 0;min-height:0}
+.energypage .en-power{display:flex;flex-direction:column;min-height:0}
+.energypage .en-power .cl-svg{flex:1 1 0;min-height:220px;height:auto}
+.energypage .en-stack{min-height:0}
+.energypage .en-stack .en-card3{display:flex;flex-direction:column;min-height:0}
+.energypage .en-stack .en-card3 .cl-svg{flex:1 1 0;min-height:120px;height:auto}
+.energypage .en-stack .en-card3 .cl-msg{font-size:34px}
+.energypage .en-v{font-size:28px}
+.energypage .en-s{font-size:15px}
+
+/* Energie 0.2.59 (werkmap): de pagina mag scrollen; meer ruimte voor grafieken en extra kWh-staven */
+.energypage{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:transparent transparent;padding-bottom:24px}
+.energypage .en-bottom{flex:none;height:auto}
+.energypage .en-power{min-height:440px}
+.energypage .en-power .cl-svg{min-height:340px;height:340px;flex:none}
+.energypage .en-stack{display:flex;flex-direction:column;gap:12px}
+.energypage .en-stack .en-card3{min-height:300px}
+.energypage .en-stack .en-card3 .cl-svg{min-height:230px;height:230px;flex:none}
+.energypage .en-row5{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+.energypage .en-row5 .en-card3{min-height:300px}
+.energypage .en-row5 .en-card3 .cl-svg{height:230px;min-height:230px;flex:none}
+.en-bar.imp{fill:#ffc86b}
+.en-bar.exp{fill:#7fe0a0}
+.en-bar.imp.today{fill:#ffe2a8}
+.en-bar.exp.today{fill:#b8f2cf}
