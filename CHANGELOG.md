@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.53
+- Klimaat: grafiek vult de breedte van de rechterkolom; aslabels, datum- en tijdsaanduidingen en legenda zijn groter.
+- Klimaat: eenheid °C groter in de temperatuurcirkel; "Gewenste temperatuur" in gewone schrijfwijze.
+- Klimaat: legenda en onderste statistieken gecentreerd en zichtbaar; de grafiek krimpt mee als de ruimte krap is.
+- Klimaat: de knoppen Ventileren en Ontvochtigen zijn verwijderd; Verwarmen, Koelen en Auto staan op één rij.
+- Klimaat: temperatuurcirkel en gewenste temperatuur iets lager, met meer afstand tot de aan/uit-schakelaar.
+
+
 ## 0.2.52
 - Klimaat: Beneden en Boven gebruiken dezelfde Y-as met ronde temperatuurwaarden.
 - Klimaat: legenda toont de gewenste temperatuur; het doel heet nu "Gewenste temperatuur".

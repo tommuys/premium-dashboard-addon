@@ -1248,7 +1248,7 @@ function climateUnitCard(u) {
   tr.appendChild(minus); tr.appendChild(tv); tr.appendChild(plus);
   left.appendChild(tr);
   // Vijf modi op één rij, gelijke knopmaten, met icoon.
-  const MODE5 = [['heat', 'Verwarmen', 'flame'], ['cool', 'Koelen', 'snowflake'], ['auto', 'Auto', 'refresh-cw'], ['fan_only', 'Ventileren', 'fan'], ['dry', 'Ontvochtigen', 'droplets']];
+  const MODE5 = [['heat', 'Verwarmen', 'flame'], ['cool', 'Koelen', 'snowflake'], ['auto', 'Auto', 'refresh-cw']];
   const modesAvail = Array.isArray(a.hvac_modes) ? a.hvac_modes : [];
   const row5 = el('div', 'cl-modes5');
   for (const [val, lab, ico] of MODE5) {
@@ -1287,7 +1287,7 @@ function climateUnitCard(u) {
   const binPts = ptsOf(histSeries(u.binnen));
   const liveT = s && s.last_updated ? Date.parse(s.last_updated) : NaN;
   if (cur !== null && !isNaN(liveT) && (!binPts.length || liveT > binPts[binPts.length - 1][0])) binPts.push([liveT, cur]);
-  right.appendChild(lineChart([{ pts: binPts, cls: 'gold', name: 'Binnen' }, { pts: ptsOf(histSeries(u.buiten)), cls: 'blue', name: 'Buiten' }], climateRange, { step: true, endLabel: true, h: 340, target: tgt, unit: '°', range: climateSharedRange() }));
+  right.appendChild(lineChart([{ pts: binPts, cls: 'gold', name: 'Binnen' }, { pts: ptsOf(histSeries(u.buiten)), cls: 'blue', name: 'Buiten' }], climateRange, { step: true, endLabel: true, h: 292, target: tgt, unit: '°', range: climateSharedRange() }));
   const legend = el('div', 'cl-legend');
   legend.appendChild(el('span', 'cl-lg gold', 'Binnen')); legend.appendChild(el('span', 'cl-lg blue', 'Buiten')); legend.appendChild(el('span', 'cl-lg target', 'Gewenste temperatuur'));
   right.appendChild(legend);
