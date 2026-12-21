@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.78
+- Voertuigen en laden: gegevens in twee kolommen, compacter. Beter leesbare labels en waarden.
+- Voertuigen en laden: laadpaal met vier kerncijfers naast elkaar: status, laadvermogen, laadsessies en geladen energie. Status "Beschikbaar" in plaats van "Klaar".
+- Voertuigen en laden: laadsessies uit één lijst. Plugchoice is de primaire bron; overlappende Volvo-schattingen worden niet dubbel geteld. Kerncijfers en laadhistoriek tonen dezelfde getallen.
+- Voertuigen en laden: dubbele Deuren- en Slot-regels in de bedieningsblok verwijderd. Batterijlijnen groen.
+- Batterijgrafieken: de lijn blijft doorlopen tot de volgende meting (gat tot 24 uur). Verticale as 0, 25, 50, 75, 100%.
+- Stroomschema: tekst nogmaals 10% kleiner.
+- Verificatie: getest met synthetische data en de automatische tests. Nog niet gecontroleerd met de echte gegevens.
+
+
 ## 0.2.76
 - Voertuigen en laden: de voertuigtegels tonen alleen actuele gegevens en bediening. Daaronder staan de laadpaaltegel, de twee batterijgrafieken (0–100%) naast elkaar, en de laadhistoriek.
 - Voertuigen en laden: waarschuwing (oranje, met icoon) bij open deuren, open achterklep of een ontgrendeld voertuig. Bedieningsknoppen zijn groter en hebben iconen.

@@ -1535,3 +1535,24 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 /* 0.2.76b: laadpaaltegel: status, laadvermogen en geladen energie prominent */
 .main.car-on .lp-facts .evv{font-size:30px;font-weight:400;color:#fff}
 .main.car-on .lp-facts .ek{font-size:17px}
+/* 0.2.77: stroomschema-tekst nogmaals 10% kleiner */
+.energypage .en-node .en-t{font-size:20px}
+.energypage .en-node .en-v{font-size:32px}
+.energypage .en-node .en-v.sm{font-size:24px}
+.energypage .en-node .en-s{font-size:16px}
+.energypage .en-node .en-s2{font-size:14px}
+/* 0.2.78: voertuigen en laden: compacter, twee kolommen, grotere labels, groene batterijlijn, vier kerncijfers laadpaal */
+.main.car-on .veh-row{align-items:start}
+.main.car-on .veh-card{align-self:start;gap:8px}
+.main.car-on .veh-name{font-size:30px}
+.main.car-on .veh-facts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 26px}
+.main.car-on .veh-facts .ek{font-size:20px;color:#c3cde6}
+.main.car-on .veh-facts .evv{font-size:24px;color:#fff;font-weight:400}
+.main.car-on .veh-facts .veh-warn .evv{color:#ffb86b}
+.main.car-on .cl-line.gold{stroke:#7fe0a0}
+.main.car-on .lp-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+.main.car-on .lp-kpis .en-kpi-val{font-size:40px}
+.main.car-on .lp-card .en-kpi{min-width:0}
+.main.car-on .veh-histcard .veh-tr{grid-template-columns:1.4fr 0.8fr 0.9fr 1.4fr}
+.main.car-on .lp-kpis .en-kpi-top .ico,.main.car-on .lp-kpis .ico{width:26px;height:26px;display:inline-flex}
+.main.car-on .lp-kpis .ico svg{width:26px;height:26px}

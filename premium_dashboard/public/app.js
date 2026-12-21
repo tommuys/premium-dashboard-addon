@@ -6,7 +6,7 @@ const NL = {
   on: 'Aan', off: 'Uit', unavailable: 'Niet beschikbaar', unknown: 'Onbekend',
   playing: 'Speelt', paused: 'Gepauzeerd', idle: 'Inactief', standby: 'Stand-by',
   docked: 'Gedockt', mowing: 'Maait', returning: 'Keert terug', error: 'Storing',
-  Available: 'Klaar', Charging: 'Laadt', Preparing: 'Bereidt voor', Finishing: 'Afronden', Faulted: 'Storing',
+  Available: 'Beschikbaar', Charging: 'Laadt', Preparing: 'Bereidt voor', Finishing: 'Afronden', Faulted: 'Storing',
   heat: 'Verwarmen', cool: 'Koelen', auto: 'Automatisch', heat_cool: 'Automatisch', dry: 'Ontvochtigen', fan_only: 'Ventilator',
   heating: 'Verwarmt', cooling: 'Koelt', idle_action: 'Inactief',
   clear_night: 'Helder', 'clear-night': 'Helder', cloudy: 'Bewolkt', fog: 'Mist', hail: 'Hagel', lightning: 'Onweer',
@@ -374,7 +374,7 @@ function statusNl(s) {
     charging: 'Laadt', connected: 'Aangesloten', disconnected: 'Niet aangesloten', plugged: 'Aangesloten', unplugged: 'Niet aangesloten', chargingactive: 'Laadt', nocharging: 'Niet aan het laden', notcharging: 'Niet aan het laden',
     complete: 'Opgeladen', chargingended: 'Opgeladen', chargingpaused: 'Laden gepauzeerd', chargingerror: 'Laadfout',
     initialization: 'Laden voorbereiden', discharging: 'Levert stroom', idle: 'Niet aan het laden',
-    on: 'Aan', off: 'Uit', available: 'Klaar', unavailable: 'Niet beschikbaar', unknown: 'Onbekend'
+    on: 'Aan', off: 'Uit', available: 'Beschikbaar', unavailable: 'Niet beschikbaar', unknown: 'Onbekend'
   };
   return map[k] || String(s);
 }
@@ -1923,12 +1923,6 @@ function vehicleControls(k) {
   }
   box.appendChild(row);
   if (!ex && !exL && !exS) return null;
-  for (const [key, lab] of [['deuren', 'Deuren'], ['ramen', 'Ramen'], ['slot', 'Slot']]) {
-    const ent = vehicles && vehicles[k + '.' + key];
-    if (!ent) continue;
-    const s = st(ent);
-    box.appendChild(energyRow(lab, s && !unavailable(s) ? nlState(s.state) : '–', ''));
-  }
   return box;
 }
 function vehicleCard(k) {
@@ -1979,6 +1973,21 @@ function vehicleCard(k) {
   return card;
 }
 // Compacte laadpalentegel: status, laadvermogen, sessies en geladen energie (7 dagen).
+// Eén lijst met laadsessies: Plugchoice (exact) eerst; Volvo-schattingen die overlappen worden weggelaten.
+function homeSessions() {
+  const out = [];
+  const ls = st(E.laatsteSessie); const la = ls && ls.attrs ? ls.attrs : null;
+  let win = null;
+  if (ls && !unavailable(ls) && num(ls.state) !== null && la && la.started_at && la.stopped_at) {
+    const s0 = Date.parse(la.started_at), e0 = Date.parse(la.stopped_at);
+    if (Number.isFinite(s0) && Number.isFinite(e0)) { out.push({ start: s0, end: e0, kwh: num(ls.state), src: 'Plugchoice' }); win = [s0 - 30 * 60e3, e0 + 30 * 60e3]; }
+  }
+  for (const s of chargeSessions(Array.isArray(HIST[E.volvoPower + '|168']) ? HIST[E.volvoPower + '|168'] : [])) {
+    if (win && s.start >= win[0] && s.start <= win[1]) continue;
+    out.push({ start: s.start, end: s.end, kwh: s.kwh, src: 'Volvo (schatting)' });
+  }
+  return out.sort((x, y) => y.start - x.start);
+}
 function laadpaalCard() {
   const c = el('section', 'card lp-card');
   const top = el('div', 'lp-card-top');
@@ -1988,21 +1997,14 @@ function laadpaalCard() {
   c.appendChild(top);
   const pwS = st(E.volvoPower);
   const pw = pwS && !unavailable(pwS) && num(pwS.state) !== null ? num(pwS.state) / 1000 : null;
-  const facts = el('div', 'veh-facts lp-facts');
-  facts.appendChild(energyRow('Laadvermogen', pw !== null ? fmtKw(pw) + ' kW' : '–', ''));
-  const sess = chargeSessions(Array.isArray(HIST[E.volvoPower + '|168']) ? HIST[E.volvoPower + '|168'] : []);
-  const kwh = sess.reduce((x, q) => x + (q.kwh || 0), 0);
-  facts.appendChild(energyRow('Laadsessies (7 dagen)', String(sess.length), ''));
-  facts.appendChild(energyRow('Geladen energie (7 dagen)', sess.length ? fmtKwh(kwh) + ' kWh' : '–', ''));
-  // Laatste laadsessie (Plugchoice): kWh, start- en stoptijd, reden van stoppen.
-  const ls = st(E.laatsteSessie);
-  if (ls && !unavailable(ls)) {
-    const kwhLs = num(ls.state);
-    const la = ls.attrs || {};
-    const tf = (s) => { const d = s ? new Date(s) : null; return d && !isNaN(d) ? d.toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '–'; };
-    const reden = la.stop_reason ? ' · ' + (STOP_NL[la.stop_reason] || la.stop_reason) : '';
-    facts.appendChild(energyRow('Laatste laadsessie', kwhLs !== null ? fmtKwh(kwhLs) + ' kWh' : '–', tf(la.started_at) + ' – ' + tf(la.stopped_at) + reden));
-  }
+  const sess7 = homeSessions().filter((q) => q.start >= Date.now() - 7 * 86400e3);
+  const kwh7 = sess7.reduce((x, q) => x + (q.kwh || 0), 0);
+  const kpis = el('div', 'en-kpis lp-kpis');
+  kpis.appendChild(kpiTile('Status', ps && !unavailable(ps) ? statusNl(ps.state) : 'Niet gekoppeld', '', 'laadpaal', 'kpi-status', 'plug'));
+  kpis.appendChild(kpiTile('Laadvermogen', pw !== null ? fmtKw(pw) : '–', pw !== null ? 'kW' : '', 'actueel', 'kpi-imp', 'zap'));
+  kpis.appendChild(kpiTile('Laadsessies', String(sess7.length), '', '7 dagen', 'kpi-gas', 'clock'));
+  kpis.appendChild(kpiTile('Geladen energie', sess7.length ? fmtKwh(kwh7) : '–', sess7.length ? 'kWh' : '', '7 dagen', 'kpi-exp', 'flame'));
+  const facts = kpis;
   c.appendChild(facts);
   return c;
 }
@@ -2022,7 +2024,7 @@ function batteryRow() {
     const d = VEH_DEF[k];
     const c = el('section', 'card veh-batcard'); c.appendChild(el('div', 'lbl', d.name + ' · batterijpercentage'));
     const bh = d.bat() ? HIST[d.bat() + '|' + vehRange] : null;
-    if (Array.isArray(bh) && bh.length > 1) c.appendChild(lineChart([{ pts: bh, cls: 'gold' }], vehRange, { unit: '%', h: 250, range: { lo: 0, hi: 100 }, ticks: [0, 25, 50, 75, 100] }));
+    if (Array.isArray(bh) && bh.length > 1) c.appendChild(lineChart([{ pts: bh, cls: 'gold' }], vehRange, { unit: '%', h: 250, range: { lo: 0, hi: 100 }, ticks: [0, 25, 50, 75, 100], gap: 24 * 3600e3 }));
     else c.appendChild(el('div', 'note', 'Batterijgeschiedenis verschijnt na enkele uren.'));
     pair.appendChild(c);
   }
@@ -2030,26 +2032,18 @@ function batteryRow() {
   return wrap;
 }
 function historyCard() {
-  const c = el('section', 'card veh-histcard'); c.appendChild(el('div', 'lbl', 'Laadhistoriek'));
+  const c = el('section', 'card veh-histcard'); c.appendChild(el('div', 'lbl', 'Laadhistoriek (7 dagen)'));
+  const sess = homeSessions().filter((q) => q.start >= Date.now() - 7 * 86400e3);
+  if (!sess.length) { c.appendChild(el('div', 'note', 'Geen laadsessies gevonden in de afgelopen 7 dagen.')); return c; }
   const tbl = el('div', 'veh-tbl');
   const hd = el('div', 'veh-tr veh-th'); for (const t of ['Datum', 'kWh', 'Laadduur', 'Bron']) hd.appendChild(el('span', null, t)); tbl.appendChild(hd);
-  const ls = st(E.laatsteSessie);
-  if (ls && !unavailable(ls) && num(ls.state) !== null) {
-    const la = ls.attrs || {}; const r = el('div', 'veh-tr');
-    r.appendChild(el('span', null, la.started_at ? new Date(la.started_at).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '–'));
-    r.appendChild(el('span', null, fmtKwh(num(ls.state))));
-    r.appendChild(el('span', null, la.started_at && la.stopped_at ? fmtDur(new Date(la.stopped_at) - new Date(la.started_at)) : '–'));
-    r.appendChild(el('span', null, 'Plugchoice')); tbl.appendChild(r);
-  }
-  const sess = chargeSessions(Array.isArray(HIST[E.volvoPower + '|168']) ? HIST[E.volvoPower + '|168'] : []);
-  for (const s of sess.slice(0, 6)) {
+  for (const q of sess.slice(0, 8)) {
     const r = el('div', 'veh-tr');
-    r.appendChild(el('span', null, new Date(s.start).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })));
-    r.appendChild(el('span', null, fmtKwh(s.kwh))); r.appendChild(el('span', null, fmtDur(s.end - s.start)));
-    r.appendChild(el('span', null, 'Volvo (schatting)')); tbl.appendChild(r);
+    r.appendChild(el('span', null, new Date(q.start).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })));
+    r.appendChild(el('span', null, fmtKwh(q.kwh))); r.appendChild(el('span', null, fmtDur(q.end - q.start))); r.appendChild(el('span', null, q.src));
+    tbl.appendChild(r);
   }
-  if (tbl.childNodes.length === 1) c.appendChild(el('div', 'note', 'Geen laadsessies gevonden in de afgelopen 7 dagen.'));
-  else c.appendChild(tbl);
+  c.appendChild(tbl);
   return c;
 }
 function renderVehicles() {
