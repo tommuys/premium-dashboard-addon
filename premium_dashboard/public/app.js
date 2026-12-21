@@ -3687,34 +3687,50 @@ function moonInfo(d) {
 }
 function uvLabel(v) { return v === null ? '–' : v < 3 ? 'Laag' : v < 6 ? 'Matig' : v < 8 ? 'Hoog' : v < 11 ? 'Zeer hoog' : 'Extreem'; }
 function aqiLabel(v) { return v === null ? '–' : v <= 20 ? 'Goed' : v <= 40 ? 'Redelijk' : v <= 60 ? 'Matig' : v <= 80 ? 'Slecht' : v <= 100 ? 'Zeer slecht' : 'Extreem slecht'; }
-function wxTile(parent, label, value, sub) {
-  const t = el('div', 'wx-stat');
-  t.appendChild(el('div', 'wx-sl', label));
+// Weer: één decimaal bij temperatuur, gekleurde iconen per meting, reserve-bron (Open-Meteo) waar Home Assistant iets mist.
+const WX_TILE_ICON = { feel: 'thermometer', hum: 'droplets', wind: 'wind', rain: 'cloud-rain', uv: 'sun', aqi: 'cloud', pres: 'zap', sun: 'sun', day: 'sun' };
+function wxT(v, unit) {
+  if (v === null || v === undefined || isNaN(Number(v))) return '–';
+  return Number(v).toLocaleString('nl-BE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + (unit === undefined ? '°' : unit);
+}
+function wxTile(parent, label, value, sub, kind) {
+  const t = el('div', 'wx-stat' + (kind ? ' c-' + kind : ''));
+  if (kind && WX_TILE_ICON[kind]) {
+    const top = el('div', 'wx-slrow');
+    const ic = el('span', 'wx-sic'); ic.appendChild(icon(WX_TILE_ICON[kind])); top.appendChild(ic);
+    top.appendChild(el('span', 'wx-sl', label));
+    t.appendChild(top);
+  } else t.appendChild(el('div', 'wx-sl', label));
   t.appendChild(el('div', 'wx-sv', value));
   if (sub) t.appendChild(el('div', 'wx-ss', sub));
   parent.appendChild(t);
   return t;
 }
-// Actueel weer-tegel: groot icoon, temperatuur en de metingen.
 function wxNowCard(det, w, gw) {
   const card = el('section', 'card wx-now');
   const left = el('div', 'wx-nowl');
   const ic = el('div', 'wx-bigicon'); ic.appendChild(wxIcon(w && !unavailable(w) ? (GARDEN_CONDITION_ICON[w.state] || 'cloud') : 'cloud')); left.appendChild(ic);
   const tb = el('div', 'wx-tbox');
-  tb.appendChild(el('div', 'wx-temp', gw.temp !== null ? fmtKw(gw.temp) + '°' : '–°'));
+  const tempNow = gw.temp !== null ? gw.temp : (det && det.current ? det.current.temp : null);
+  tb.appendChild(el('div', 'wx-temp', wxT(tempNow)));
   tb.appendChild(el('div', 'wx-cond', w && !unavailable(w) ? (GARDEN_CONDITION_NL[w.state] || capFirst(String(w.state))) : 'Niet beschikbaar'));
   tb.appendChild(el('div', 'wx-loc', 'Knesselare'));
   left.appendChild(tb);
   card.appendChild(left);
   const grid = el('div', 'wx-statgrid');
   const a = w && w.attrs ? w.attrs : {};
-  const feel = num(a.apparent_temperature);
-  const wind = num(a.wind_speed);
+  const cur = det && det.current ? det.current : {};
+  const feel = num(a.apparent_temperature) !== null ? num(a.apparent_temperature) : cur.feel;
+  const hum = gw.hum !== null ? gw.hum : cur.hum;
+  const wind = num(a.wind_speed) !== null ? num(a.wind_speed) : cur.wind;
+  const bearing = num(a.wind_bearing) !== null ? num(a.wind_bearing) : cur.bearing;
   const next = det && Array.isArray(det.hourly) && det.hourly.length ? det.hourly[0] : null;
-  wxTile(grid, 'Gevoelstemperatuur', feel !== null ? fmtKw(feel) + ' °C' : '–');
-  wxTile(grid, 'Luchtvochtigheid', gw.hum !== null ? fmt0(gw.hum) + ' %' : '–');
-  wxTile(grid, 'Wind', wind !== null ? fmt0(wind) + ' km/u' : '–', num(a.wind_bearing) !== null ? 'uit ' + wxDir(num(a.wind_bearing)) : null);
-  wxTile(grid, 'Neerslag komend uur', next && next.precip !== null ? fmtKw(next.precip) + ' mm' : '–', next && next.prob !== null ? 'kans ' + fmt0(next.prob) + ' %' : null);
+  const precipNext = next && next.precip !== null && next.precip !== undefined ? next.precip : cur.precip;
+  const probNext = next && next.prob !== null && next.prob !== undefined ? next.prob : null;
+  wxTile(grid, 'Gevoelstemperatuur', wxT(feel), null, 'feel');
+  wxTile(grid, 'Luchtvochtigheid', hum !== null && hum !== undefined ? fmt0(hum) + ' %' : '–', null, 'hum');
+  wxTile(grid, 'Wind', wind !== null && wind !== undefined ? fmt0(wind) + ' km/u' : '–', bearing !== null && bearing !== undefined ? 'uit ' + wxDir(bearing) : null, 'wind');
+  wxTile(grid, 'Neerslag komend uur', precipNext !== null && precipNext !== undefined ? wxT(precipNext, ' mm') : '–', probNext !== null ? 'kans ' + fmt0(probNext) + ' %' : null, 'rain');
   card.appendChild(grid);
   return card;
 }
@@ -3731,7 +3747,7 @@ function wxWeekRow(parent) {
     tile.appendChild(el('div', 'wx-dn', i === 0 ? 'Vandaag' : d.toLocaleDateString('nl-BE', { weekday: 'short' })));
     tile.appendChild(el('div', 'wx-dd', d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' })));
     const ic = el('div', 'wx-dicon'); ic.appendChild(wxIcon(f && f.condition ? (GARDEN_CONDITION_ICON[f.condition] || 'cloud') : 'cloud')); tile.appendChild(ic);
-    tile.appendChild(el('div', 'wx-dt', f && f.temperature !== null ? fmt0(f.temperature) + '° / ' + (f.templow !== null ? fmt0(f.templow) + '°' : '–') : '– / –'));
+    tile.appendChild(el('div', 'wx-dt', f && f.temperature !== null ? wxT(f.temperature) + ' / ' + (f.templow !== null ? wxT(f.templow) : '–') : '– / –'));
     tile.appendChild(el('div', 'wx-dl', 'Neerslag ' + (f && f.precipitation !== null ? fmtKw(f.precipitation) + ' mm' : '–')));
     tile.appendChild(el('div', 'wx-dl', 'Kans ' + (f && f.precipitation_probability !== null ? fmt0(f.precipitation_probability) + ' %' : '–')));
     tile.appendChild(el('div', 'wx-dl', 'Wind ' + (f && f.wind_speed !== null ? fmt0(f.wind_speed) + ' km/u' : '–')));
@@ -3868,22 +3884,18 @@ function wxChartSvg(pts, kind) {
 // Aanvullende gegevens: zon, daglengte, maanfase, UV, luchtkwaliteit en luchtdruk.
 function wxExtra(parent, det, w) {
   const a = w && w.attrs ? w.attrs : {};
-  const today = det && det.daily ? 0 : -1;
   const sunrise = det && det.daily && det.daily.sunrise ? String(det.daily.sunrise[0] || '').slice(11, 16) : null;
   const sunset = det && det.daily && det.daily.sunset ? String(det.daily.sunset[0] || '').slice(11, 16) : null;
   const dl = det && det.daily && det.daily.daylight !== null && det.daily.daylight !== undefined ? det.daily.daylight[0] : null;
-  const moon = moonInfo(new Date());
   const uv = det && det.daily && det.daily.uvMax ? num(det.daily.uvMax[0]) : null;
   const aqi = det && det.aq ? det.aq.aqi : null;
-  const pressure = num(a.pressure);
-  wxTile(parent, 'Zonsopgang', sunrise || '–');
-  wxTile(parent, 'Zonsondergang', sunset || '–');
-  wxTile(parent, 'Daglengte', dl !== null && dl !== undefined ? Math.floor(dl / 3600) + ' u ' + String(Math.round((dl % 3600) / 60)).padStart(2, '0') + ' min' : '–');
-  wxTile(parent, 'Maanfase', moon.name, moon.illum + ' % verlicht');
-  wxTile(parent, 'UV-index (max vandaag)', uv !== null ? fmt0(uv) : '–', uvLabel(uv));
-  wxTile(parent, 'Luchtkwaliteit', aqi !== null ? 'EAQI ' + fmt0(aqi) : '–', aqiLabel(aqi));
-  wxTile(parent, 'Luchtdruk', pressure !== null ? fmt0(pressure) + ' hPa' : '–');
-  void today;
+  const pressure = num(a.pressure) !== null ? num(a.pressure) : (det && det.current ? det.current.pressure : null);
+  wxTile(parent, 'Zonsopgang', sunrise || '–', null, 'sun');
+  wxTile(parent, 'Zonsondergang', sunset || '–', null, 'day');
+  wxTile(parent, 'Daglengte', dl !== null && dl !== undefined ? Math.floor(dl / 3600) + ' u ' + String(Math.round((dl % 3600) / 60)).padStart(2, '0') + ' min' : '–', null, 'sun');
+  wxTile(parent, 'UV-index (max vandaag)', uv !== null ? fmt0(uv) : '–', uvLabel(uv), 'uv');
+  wxTile(parent, 'Luchtkwaliteit', aqi !== null ? 'EAQI ' + fmt0(aqi) : '–', aqiLabel(aqi), 'aqi');
+  wxTile(parent, 'Luchtdruk', pressure !== null && pressure !== undefined ? fmt0(pressure) + ' hPa' : '–', null, 'pres');
 }
 // Waarschuwingen: indicatief, afgeleid van de verwachting. Officiële KMI-waarschuwingen zijn niet gekoppeld.
 function wxWarnings(det) {
@@ -4001,7 +4013,7 @@ function aftTile(c, big) {
   t.setAttribute('aria-label', c.title);
   const top = el('div', 'aft-top');
   const ic = el('div', 'aft-ic'); ic.appendChild(icon(c.icon || (c.kind === 'verjaardag' ? 'cake' : 'calendar-days'))); top.appendChild(ic);
-  top.appendChild(el('span', 'aft-src', aftSourceLabel(c)));
+  top.appendChild(el('span', 'aft-src', AFT_CAT_LABEL[c.category] || 'Overige'));
   if (c.featured) top.appendChild(el('span', 'aft-star', '★'));
   t.appendChild(top);
   const name = el('div', 'aft-name', String(c.title));

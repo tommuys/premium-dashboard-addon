@@ -2214,3 +2214,20 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 /* Overzicht: tegels sluiten aan op de centrale lijst */
 .cdchip.clickable{cursor:pointer}
 .cdchip.clickable:hover{border-color:rgba(127,224,160,.45)}
+
+/* Weer (0.2.118): grotere temperatuur, kleurrijke meeticonen */
+.wx-temp{font-size:104px;font-weight:300;line-height:.95}
+.wx-stat{border-left:3px solid var(--kc,rgba(150,190,255,.14))}
+.wx-slrow{display:flex;align-items:center;gap:8px}
+.wx-sic{display:inline-flex;align-items:center;justify-content:center;flex:none}
+.wx-sic .ico,.wx-sic .ico svg{width:22px;height:22px}
+.c-feel{--kc:#ff9a6b}.c-feel .wx-sic{color:#ff9a6b}
+.c-hum{--kc:#6fd3ff}.c-hum .wx-sic{color:#6fd3ff}
+.c-wind{--kc:#8fe3d0}.c-wind .wx-sic{color:#8fe3d0}
+.c-rain{--kc:#5fb3ff}.c-rain .wx-sic{color:#5fb3ff}
+.c-uv{--kc:#ffd54a}.c-uv .wx-sic{color:#ffd54a}
+.c-aqi{--kc:#a6e88a}.c-aqi .wx-sic{color:#a6e88a}
+.c-pres{--kc:#c39bff}.c-pres .wx-sic{color:#c39bff}
+.c-sun{--kc:#ffb86b}.c-sun .wx-sic{color:#ffb86b}
+.c-day{--kc:#ff8fb0}.c-day .wx-sic{color:#ff8fb0}
+.wx-sl{font-size:15px}

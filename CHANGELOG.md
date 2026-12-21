@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.118
+- Herstel: berichten voor het weer, aftellingen en opnamen werden door de server genegeerd. Het weerdetail, het beheer van aftellingen en de opnamecontrole werken nu.
+- Weer: ontbrekende gegevens (gevoelstemperatuur, luchtdruk, wind, neerslag komend uur, uurverwachting, zon, UV, luchtkwaliteit) worden aangevuld met Open-Meteo. Maanfase verwijderd. Temperatuur met één decimaal en groter. Kleurrijke meeticonen.
+- Aftellen: tegels tonen de categorie in plaats van "Serveroptie". Aftellingen en het Overzicht gebruiken dezelfde lijst.
+- Verificatie: tests van de parser, de datumberekening, het weer en de agenda. Nog niet gecontroleerd op het echte scherm en met de echte gegevens.
+
+
 ## 0.2.117
 - Aftellen herwerkt: visuele tegels in een raster, uitgelichte gebeurtenissen bovenaan, filters per categorie, en dynamische accenten die naar de datum toe veranderen. Verjaardagen tellen automatisch door naar het volgende jaar.
 - Aftellingen zijn één centrale bron op de server: serveropties (alleen lezen), eigen aftellingen en agenda-afspraken. Overzicht en Aftellen tonen dezelfde lijst. Browser-aftellingen worden eenmalig overgenomen.

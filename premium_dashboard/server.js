@@ -394,15 +394,21 @@ async function buildWeatherDetail() {
     errors.push('Thuislocatie (zone.home) niet beschikbaar: geen coördinaten voor zon, UV, luchtkwaliteit en radar.');
   } else {
     try {
-      const j = await jget(`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&hourly=uv_index&daily=sunrise,sunset,daylight_duration,uv_index_max&timezone=Europe%2FBrussels&forecast_days=7`);
+      const j = await jget(`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&current=apparent_temperature,relative_humidity_2m,pressure_msl,wind_speed_10m,wind_direction_10m,precipitation&hourly=uv_index,temperature_2m,apparent_temperature,precipitation,precipitation_probability,wind_speed_10m,wind_direction_10m&daily=sunrise,sunset,daylight_duration,uv_index_max&timezone=Europe%2FBrussels&forecast_days=7`);
       out.daily = { sunrise: j.daily.sunrise, sunset: j.daily.sunset, daylight: j.daily.daylight_duration, uvMax: j.daily.uv_index_max };
       out.uv = { hourly: j.hourly.time.map((t, i) => ({ t, uv: num(j.hourly.uv_index[i]) })) };
+      const c = j.current || {};
+      out.current = { feel: num(c.apparent_temperature), hum: num(c.relative_humidity_2m), pressure: num(c.pressure_msl), wind: num(c.wind_speed_10m), bearing: num(c.wind_direction_10m), precip: num(c.precipitation), temp: num(c.temperature_2m) };
+      const h = j.hourly;
+      out.openMeteoHourly = h.time.map((t, i) => ({ t, temp: num(h.temperature_2m[i]), feel: num(h.apparent_temperature[i]), precip: num(h.precipitation[i]), prob: num(h.precipitation_probability[i]), wind: num(h.wind_speed_10m[i]), bearing: num(h.wind_direction_10m[i]), uv: num(h.uv_index[i]), cond: '' })).slice(0, 72);
     } catch (e) { errors.push('Zon- en UV-gegevens (Open-Meteo) zijn niet beschikbaar.'); }
     try {
       const j = await jget(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${loc.lat}&longitude=${loc.lon}&current=european_aqi,pm2_5,pm10`);
       out.aq = { aqi: num(j.current.european_aqi), pm25: num(j.current.pm2_5), pm10: num(j.current.pm10) };
     } catch (e) { errors.push('Luchtkwaliteit (Open-Meteo) is niet beschikbaar.'); }
   }
+  if (!out.hourly && out.openMeteoHourly) { out.hourly = out.openMeteoHourly; out.hourlySource = 'open-meteo'; }
+  if (!out.current) out.current = null;
   // 2. Buienradar (RainViewer): historische frames en nowcast
   try {
     const j = await jget('https://api.rainviewer.com/public/weather-maps.json');
@@ -787,12 +793,6 @@ async function handleHistory(client, msg) {
 }
 function handleStream(client, msg) {
   if (typeof msg.rid !== 'string' || msg.rid.length > 40) return;
-  if (msg.type === 'countdown_get') { client.send(JSON.stringify(aftPublic())); return; }
-  if (msg.type && msg.type.startsWith('countdown_')) { handleCountdownMsg(client, msg).catch((e) => console.error('Aftelling mislukt: ' + (e && e.message ? e.message : e))); return; }
-  if (msg.type === 'agenda_year') { sendAgendaYear(client).catch((e) => console.error('Agenda-jaar mislukt: ' + (e && e.message ? e.message : e))); return; }
-  if (msg.type === 'weather_req') { sendWeatherDetail(client).catch((e) => console.error('Weerdetail mislukt: ' + (e && e.message ? e.message : e))); return; }
-  if (msg.type === 'recording_avail') { handleRecordingAvail(client, msg).catch((e) => console.error('Opnamecontrole mislukt: ' + (e && e.message ? e.message : e))); return; }
-  if (msg.type === 'recording') { handleRecording(client, msg).catch((e) => console.error('Opname ophalen mislukt: ' + (e && e.message ? e.message : e))); return; }
   if (!client.streams) client.streams = new Map();
   if (msg.type === 'webrtc_stop') {
     const hid = client.streams.get(msg.rid);
@@ -1244,6 +1244,12 @@ wss.on('connection', (client) => {
     if (msg.type === 'browse') { handleBrowse(client, msg); return; }
     if (msg.type === 'ma_search') { handleMaSearch(client, msg); return; }
     if (msg.type === 'ma_play') { handleMaPlay(client, msg); return; }
+  if (msg.type === 'countdown_get') { client.send(JSON.stringify(aftPublic())); return; }
+  if (msg.type && msg.type.startsWith('countdown_')) { handleCountdownMsg(client, msg).catch((e) => console.error('Aftelling mislukt: ' + (e && e.message ? e.message : e))); return; }
+  if (msg.type === 'agenda_year') { sendAgendaYear(client).catch((e) => console.error('Agenda-jaar mislukt: ' + (e && e.message ? e.message : e))); return; }
+  if (msg.type === 'weather_req') { sendWeatherDetail(client).catch((e) => console.error('Weerdetail mislukt: ' + (e && e.message ? e.message : e))); return; }
+  if (msg.type === 'recording_avail') { handleRecordingAvail(client, msg).catch((e) => console.error('Opnamecontrole mislukt: ' + (e && e.message ? e.message : e))); return; }
+  if (msg.type === 'recording') { handleRecording(client, msg).catch((e) => console.error('Opname ophalen mislukt: ' + (e && e.message ? e.message : e))); return; }
     if (typeof msg.type === 'string' && msg.type.startsWith('webrtc_')) { handleStream(client, msg); return; }
     if (msg.type !== 'call_service') return;
     if (tokens <= 0) { client.send(JSON.stringify({ type: 'error', message: 'Te veel opdrachten, probeer het zo opnieuw.' })); return; }
