@@ -26,6 +26,7 @@ const CAMERA_REFRESH_SECONDS = 10;   // configureerbaar; wordt pas actief zodra 
 
 // Entiteiten (moeten op de allowlist van de backend staan).
 const E = {
+  laatsteSessie: 'sensor.laatste_laadsessie',
   weather: 'weather.thuis',
   climBeneden: 'climate.keuken_daikin_beneden',
   climBoven: 'climate.gang_daikin_boven',
@@ -2010,6 +2011,15 @@ function laadpaalCard() {
   const kwh = sess.reduce((x, q) => x + (q.kwh || 0), 0);
   facts.appendChild(energyRow('Laadsessies (7 dagen)', String(sess.length), ''));
   facts.appendChild(energyRow('Geladen energie (7 dagen)', sess.length ? fmtKwh(kwh) + ' kWh' : '–', ''));
+  // Laatste laadsessie (Plugchoice): kWh, start- en stoptijd, reden van stoppen.
+  const ls = st(E.laatsteSessie);
+  if (ls && !unavailable(ls)) {
+    const kwhLs = num(ls.state);
+    const la = ls.attrs || {};
+    const tf = (s) => { const d = s ? new Date(s) : null; return d && !isNaN(d) ? d.toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '–'; };
+    const reden = la.stop_reason ? ' · ' + la.stop_reason : '';
+    facts.appendChild(energyRow('Laatste laadsessie', kwhLs !== null ? fmtKwh(kwhLs) + ' kWh' : '–', tf(la.started_at) + ' – ' + tf(la.stopped_at) + reden));
+  }
   facts.appendChild(energyRow('Kosten', 'Niet ingesteld', ''));
   facts.appendChild(energyRow('Terugbetaling thuisladen', 'Niet ingesteld', ''));
   c.appendChild(facts);

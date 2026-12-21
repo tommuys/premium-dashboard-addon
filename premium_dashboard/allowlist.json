@@ -1040,6 +1040,15 @@
         "friendly_name",
         "device_class"
       ]
+    },
+    "sensor.laatste_laadsessie": {
+      "actions": [],
+      "attributes": [
+        "started_at",
+        "stopped_at",
+        "stop_reason",
+        "unit_of_measurement"
+      ]
     }
   }
 }
