@@ -179,7 +179,6 @@ function render() {
   if (currentPage === 'climate') renderClimate();
   if (currentPage === 'energy') renderEnergyPage();
   const now = new Date();
-  applyTheme(now);
   // Weer nu (zijbalk)
   const w = st(E.weather);
   const wNow = document.getElementById('nowwx');
@@ -191,7 +190,7 @@ function render() {
   wt.appendChild(el('div', 'co', w ? nl(w.state) : 'Weer laden…'));
   wNow.appendChild(wt);
   // Begroeting
-  document.getElementById('greet').textContent = seasonTheme(now) === 'feest' ? 'Hoera!' : greetingFor(now) + '!';
+  document.getElementById('greet').textContent = greetingFor(now) + '!';
   document.getElementById('subline').textContent = boodschapFor(now, w && w.state);
   renderWeather();
   renderClimateTile('clim-beneden', E.climBeneden, 'Beneden');
@@ -3614,31 +3613,4 @@ function boodschapFor(d, cond) {
   if (others.length) return others[Math.floor(Date.now() / 600000) % others.length];
   // 6. Standaardadvies (incl. avond- en nachtregels)
   return sublineFor(d, cond);
-}
-
-// Seizoen- en feestthema: subtiele accentkleuren via een klasse op het scherm (geen extra tegels of teksten).
-// Volgorde: verjaardag > Pasen > Halloween > Kerst/Nieuwjaar > seizoen.
-function seasonTheme(d) {
-  const m = d.getMonth() + 1, dd = d.getDate();
-  if (allCountdowns().some((c) => { if (c.kind !== 'verjaardag') return false; const p = String(c.date).split('-').map(Number); return p[1] === m && p[2] === dd; })) return 'feest';
-  const today = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  const e = easterDate(d.getFullYear());
-  const diff = Math.round((today - new Date(e.getFullYear(), e.getMonth(), e.getDate())) / 86400000);
-  if (diff >= -3 && diff <= 1) return 'pasen';
-  if (m === 10 && dd >= 25) return 'halloween';
-  if (m === 1 && dd <= 3) return 'nieuwjaar';
-  if ((m === 12 && dd >= 15) || (m === 1 && dd <= 6)) return 'kerst';
-  if ((m === 3 && dd >= 20) || m === 4 || m === 5 || (m === 6 && dd < 21)) return 'lente';
-  if ((m === 6 && dd >= 21) || m === 7 || m === 8 || (m === 9 && dd < 22)) return 'zomer';
-  return '';
-}
-function applyTheme(d) {
-  const st = document.getElementById('stage');
-  if (!st) return;
-  const t = seasonTheme(d);
-  const want = t ? 'th-' + t : '';
-  const cur = [...st.classList].filter((c) => c.startsWith('th-'));
-  if (cur.join(' ') === want) return;
-  cur.forEach((c) => st.classList.remove(c));
-  if (want) st.classList.add(want);
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.111
+- Seizoen- en feestthema verwijderd. De accentkleuren voor Kerst, Nieuwjaar, Pasen, Halloween, lente en zomer zijn teruggedraaid, en de begroeting op verjaardagen is weer de standaardtekst.
+- Verificatie: syntaxiscontrole. Nog niet gecontroleerd op het echte scherm.
+
+
 ## 0.2.110
 - Seizoen- en feestthema: het scherm krijgt automatisch subtiele accentkleuren. Kerst, Nieuwjaar, Pasen (rond Eerste Paasdag), Halloween (vanaf 25 oktober), lente en zomer.
 - Op een verjaardag wordt de begroeting "Hoera!" en krijgt het scherm een feestelijk accent.
