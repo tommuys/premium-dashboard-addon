@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.125
+- Overzicht: de vier eerstvolgende aftellingen op datum staan altijd op het Overzicht. Vastpinnen bepaalt die selectie niet meer.
+- Menu: Voertuigen en laden heet nu Voertuigen.
+- Verificatie: syntaxiscontrole. Nog niet gecontroleerd op het echte scherm.
+
+## 0.2.124
+- Menu: Voertuigen en laden heet nu Voertuigen (paginatitel ook aangepast).
+
+
 ## 0.2.123
 - Weer: tekstballonnen in de weekweergave zijn minder opvallend.
 - Weer: temperaturen op hele graden afgerond. Neerslag blijft met decimalen.

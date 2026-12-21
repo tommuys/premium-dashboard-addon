@@ -672,10 +672,9 @@ function renderCountdowns() {
   box.replaceChildren();
   // Zelfde bron als de pagina Aftellen: vastgepinde eerst, daarna de eerstvolgende.
   const list = aftAll().filter((c) => !c.past);
-  // Vastgepinde altijd zichtbaar; daarna de eerstvolgende tot er 4 zijn. Weergave altijd chronologisch.
-  const pinned = list.filter((c) => c.pinned);
-  const pick = pinned.concat(list.filter((c) => !c.pinned)).slice(0, Math.max(4, pinned.length));
-  pick.sort((a, b) => a.days - b.days);
+  // De vier eerstvolgende aftellingen op datum, altijd.
+  list.sort((a, b) => a.days - b.days);
+  const pick = list.slice(0, 4);
   for (const c of pick) {
     const chip = el('div', 'cdchip' + (c.days === 0 ? ' today' : c.days <= 7 ? ' soon' : '') + ' clickable');
     const cdt = el('div', 'cdtitle');
@@ -2144,7 +2143,7 @@ function renderVehicles() {
   if (!box) return;
   box.replaceChildren();
   const head = el('div', 'en-top');
-  const t = el('div', 'cl-title'); t.appendChild(el('h2', null, 'Voertuigen en laden')); t.appendChild(el('div', 'lp-sub', 'BMW iX M70 en Volvo EX40')); head.appendChild(t);
+  const t = el('div', 'cl-title'); t.appendChild(el('h2', null, 'Voertuigen')); t.appendChild(el('div', 'lp-sub', 'BMW iX M70 en Volvo EX40')); head.appendChild(t);
   box.appendChild(head);
   const row = el('div', 'veh-row');
   for (const k of VEH_ORDER) row.appendChild(vehicleCard(k));
@@ -3157,7 +3156,7 @@ function calNextDay(s) { const [y, m, d] = s.split('-').map(Number); const x = n
 // ---------- Klok, datum, navigatie ----------
 const NAV = [
   ['layout-grid', 'Overzicht', true], ['cloud-sun', 'Weer'], ['lightbulb', 'Verlichting'], ['thermometer', "Airco's"], ['zap', 'Energie'],
-  ['car', 'Voertuigen en laden'], ['music', 'Muziek'], ['tree-pine', 'Tuin'], ['cctv', "Camera's"],
+  ['car', 'Voertuigen'], ['music', 'Muziek'], ['tree-pine', 'Tuin'], ['cctv', "Camera's"],
   ['calendar-days', 'Gezinsagenda'], ['shopping-cart', 'Boodschappenlijst'], ['timer', 'Aftellen'], ['settings', 'Instellingen']
 ];
 function buildNav() {
@@ -3174,7 +3173,7 @@ function buildNav() {
       else if (label === 'Weer') showPage('weer');
       else if (label === 'Aftellen') showPage('aftel');
       else if (label === 'Energie') showPage('energy');
-      else if (label === 'Voertuigen en laden') showPage('vehicles');
+      else if (label === 'Voertuigen') showPage('vehicles');
       else if (label === 'Muziek') showPage('music');
       else if (label === 'Tuin') showPage('garden');
       else if (label === 'Gezinsagenda') showPage('calendar');
@@ -3205,7 +3204,7 @@ function showPage(page) {
   main.classList.toggle('weer-on', page === 'weer');
   main.classList.toggle('aftel-on', page === 'aftel');
   main.classList.toggle('settings-on', page === 'settings');
-  const active = page === 'weer' ? 'Weer' : page === 'aftel' ? 'Aftellen' : page === 'shop' ? 'Boodschappenlijst' : page === 'cams' ? "Camera's" : page === 'lights' ? 'Verlichting' : page === 'climate' ? "Airco's" : page === 'energy' ? 'Energie' : page === 'vehicles' ? 'Voertuigen en laden' : page === 'music' ? 'Muziek' : page === 'garden' ? 'Tuin' : page === 'calendar' ? 'Gezinsagenda' : page === 'settings' ? 'Instellingen' : 'Overzicht';
+  const active = page === 'weer' ? 'Weer' : page === 'aftel' ? 'Aftellen' : page === 'shop' ? 'Boodschappenlijst' : page === 'cams' ? "Camera's" : page === 'lights' ? 'Verlichting' : page === 'climate' ? "Airco's" : page === 'energy' ? 'Energie' : page === 'vehicles' ? 'Voertuigen' : page === 'music' ? 'Muziek' : page === 'garden' ? 'Tuin' : page === 'calendar' ? 'Gezinsagenda' : page === 'settings' ? 'Instellingen' : 'Overzicht';
   for (const item of document.getElementById('nav').children) item.classList.toggle('on', item.dataset.label === active);
   for (const k of [...camImgs.keys()]) if (k.startsWith('grid-') && page !== 'cams') camImgs.delete(k);
   if (page === 'cams') renderCams();
