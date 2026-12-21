@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.114
+- Menu Klimaat heet nu Airco's.
+- Nieuw menu Weer: de verwachting voor de komende 7 dagen, met temperatuur, neerslag, kans en wind per dag.
+- Nieuw menu Aftellen: alle aftellingen en verjaardagen uit de add-on-opties, op volgorde. Tik op een item om de agenda op die dag te openen.
+- De limiet voor aftellingen is verhoogd van 12 naar 40.
+- Verificatie: syntaxiscontrole en een controle van het formaat van de aftellingen. Nog niet gecontroleerd op het echte scherm.
+
+
 ## 0.2.113
 - Voertuigen: de foto's van de BMW iX en de Volvo EX40 zijn vervangen door de nieuwe foto's. Ze zijn transparant en bijgesneden op de auto. Op het Overzicht en op de pagina Voertuigen en laden zijn de auto's ongeveer even groot.
 - Verificatie: de afbeeldingen zijn gecontroleerd op afmetingen en transparantie. Nog niet gecontroleerd op het echte scherm.

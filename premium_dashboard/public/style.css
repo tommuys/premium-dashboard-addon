@@ -1995,3 +1995,37 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .confetti span{position:absolute;top:-24px;width:9px;height:9px;border-radius:2px;background:var(--c);opacity:.45;animation:confFall linear infinite}
 @keyframes confFall{0%{transform:translateY(0) rotate(0deg)}100%{transform:translateY(1120px) rotate(540deg)}}
 @media (prefers-reduced-motion: reduce){.confetti span{animation:none;display:none}}
+
+/* Weer- en Aftelmenu (0.2.114) */
+.weerpage,.aftelpage{display:none}
+.main.weer-on > :not(.weerpage),.main.aftel-on > :not(.aftelpage){display:none}
+.main.weer-on > .lp-dlg,.main.aftel-on > .lp-dlg{display:flex}
+.main.weer-on .weerpage,.main.aftel-on .aftelpage{display:flex;flex-direction:column;gap:14px;position:absolute;left:36px;top:36px;right:36px;bottom:32px;min-height:0;overflow:hidden}
+.weer-now{display:flex;align-items:center;gap:28px;padding:16px 26px;flex:none}
+.weer-big{font-size:72px;font-weight:300;color:#f2f6ff;line-height:1}
+.weer-cur{display:flex;flex-direction:column;gap:6px}
+.weer-cond{font-size:26px;color:#dbe4f7}
+.weer-sub{font-size:18px;color:#b9c6e0}
+.weer-card{flex:1;min-height:0;padding:18px 20px}
+.weer-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;height:100%}
+.weer-day{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 10px;min-width:0;border-radius:18px;background:rgba(255,255,255,.03);border:1px solid rgba(150,190,255,.14);text-align:center}
+.weer-day.today{border-color:rgba(255,200,110,.55)}
+.weer-dname{font-size:20px;color:#e6edfb;text-transform:capitalize}
+.weer-ddate{font-size:15px;color:#9fb0cf}
+.weer-icon{width:56px;height:56px;display:flex;align-items:center;justify-content:center;color:#b3c0dc}
+.weer-icon .ico,.weer-icon .ico svg{width:46px;height:46px}
+.weer-cond2{font-size:16px;color:#c3cde6;min-height:20px}
+.weer-temp{font-size:26px;color:#f2f6ff;font-variant-numeric:tabular-nums}
+.weer-line{font-size:15px;color:#b9c6e0;line-height:1.35}
+.aft-card{flex:1;min-height:0;padding:14px 18px;display:flex;flex-direction:column}
+.aft-list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+.aft-row{display:flex;align-items:center;gap:18px;padding:14px 10px;border-bottom:1px solid rgba(150,190,255,.1);cursor:pointer;border-radius:12px}
+.aft-row:hover{background:rgba(255,255,255,.03)}
+.aft-row .ico{width:30px;height:30px;color:#8fb4ff;flex:none}
+.aft-row .ico svg{width:30px;height:30px}
+.aft-txt{flex:1;min-width:0}
+.aft-name{font-size:24px;color:#eef3ff}
+.aft-date{font-size:17px;color:#9fb0cf;text-transform:capitalize}
+.aft-days{font-size:24px;color:#dbe4f7;font-variant-numeric:tabular-nums;white-space:nowrap}
+.aft-row.soon .aft-days{color:#ffd98a}
+.aft-row.today .aft-days{color:#ffd98a;font-weight:600}

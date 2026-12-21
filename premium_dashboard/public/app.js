@@ -82,6 +82,7 @@ let retry = 0;
 // ---------- DOM-hulpen (veilig: geen innerHTML) ----------
 // Eigen iconen (lucide-stijl, 24×24) die niet in icons.js staan.
 const EXTRA_ICONS = {
+  timer: [['circle', { cx: 12, cy: 13, r: 8 }], ['path', { d: 'M12 9v4l2 2' }], ['path', { d: 'M10 2h4' }]],
   'shopping-cart': [['circle', { cx: 8, cy: 21, r: 1 }], ['circle', { cx: 19, cy: 21, r: 1 }], ['path', { d: 'M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12' }]],
   maximize: [['path', { d: 'M8 3H5a2 2 0 0 0-2 2v3' }], ['path', { d: 'M21 8V5a2 2 0 0 0-2-2h-3' }], ['path', { d: 'M3 16v3a2 2 0 0 0 2 2h3' }], ['path', { d: 'M16 21h3a2 2 0 0 0 2-2v-3' }]],
   link: [['path', { d: 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71' }], ['path', { d: 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71' }]],
@@ -1473,7 +1474,7 @@ function renderClimate() {
   if (!box) return;
   box.replaceChildren();
   const head = el('div', 'cl-top');
-  const t = el('div', 'cl-title'); t.appendChild(el('h2', null, 'Klimaat')); t.appendChild(el('div', 'lp-sub', 'Daikin, per verdieping')); head.appendChild(t);
+  const t = el('div', 'cl-title'); t.appendChild(el('h2', null, "Airco's")); t.appendChild(el('div', 'lp-sub', 'Daikin, per verdieping')); head.appendChild(t);
   box.appendChild(head);
   // Beneden eerst, daarna Boven (vaste volgorde op de klimaatpagina).
   const ordered = CLIMATE_UNITS.filter((u) => u.id === 'beneden').concat(CLIMATE_UNITS.filter((u) => u.id !== 'beneden'));
@@ -3158,9 +3159,9 @@ function calNextDay(s) { const [y, m, d] = s.split('-').map(Number); const x = n
 
 // ---------- Klok, datum, navigatie ----------
 const NAV = [
-  ['layout-grid', 'Overzicht', true], ['lightbulb', 'Verlichting'], ['thermometer', 'Klimaat'], ['zap', 'Energie'],
+  ['layout-grid', 'Overzicht', true], ['cloud-sun', 'Weer'], ['lightbulb', 'Verlichting'], ['thermometer', "Airco's"], ['zap', 'Energie'],
   ['car', 'Voertuigen en laden'], ['music', 'Muziek'], ['tree-pine', 'Tuin'], ['cctv', "Camera's"],
-  ['calendar-days', 'Gezinsagenda'], ['shopping-cart', 'Boodschappenlijst'], ['settings', 'Instellingen']
+  ['calendar-days', 'Gezinsagenda'], ['shopping-cart', 'Boodschappenlijst'], ['timer', 'Aftellen'], ['settings', 'Instellingen']
 ];
 function buildNav() {
   const nav = document.getElementById('nav');
@@ -3172,7 +3173,9 @@ function buildNav() {
     item.addEventListener('click', () => {
       if (label === "Camera's") showPage('cams');
       else if (label === 'Verlichting') showPage('lights');
-      else if (label === 'Klimaat') showPage('climate');
+      else if (label === "Airco's") showPage('climate');
+      else if (label === 'Weer') showPage('weer');
+      else if (label === 'Aftellen') showPage('aftel');
       else if (label === 'Energie') showPage('energy');
       else if (label === 'Voertuigen en laden') showPage('vehicles');
       else if (label === 'Muziek') showPage('music');
@@ -3202,8 +3205,10 @@ function showPage(page) {
   main.classList.toggle('garden-on', page === 'garden');
   main.classList.toggle('cal-on', page === 'calendar');
   main.classList.toggle('shop-on', page === 'shop');
+  main.classList.toggle('weer-on', page === 'weer');
+  main.classList.toggle('aftel-on', page === 'aftel');
   main.classList.toggle('settings-on', page === 'settings');
-  const active = page === 'shop' ? 'Boodschappenlijst' : page === 'cams' ? "Camera's" : page === 'lights' ? 'Verlichting' : page === 'climate' ? 'Klimaat' : page === 'energy' ? 'Energie' : page === 'vehicles' ? 'Voertuigen en laden' : page === 'music' ? 'Muziek' : page === 'garden' ? 'Tuin' : page === 'calendar' ? 'Gezinsagenda' : page === 'settings' ? 'Instellingen' : 'Overzicht';
+  const active = page === 'weer' ? 'Weer' : page === 'aftel' ? 'Aftellen' : page === 'shop' ? 'Boodschappenlijst' : page === 'cams' ? "Camera's" : page === 'lights' ? 'Verlichting' : page === 'climate' ? "Airco's" : page === 'energy' ? 'Energie' : page === 'vehicles' ? 'Voertuigen en laden' : page === 'music' ? 'Muziek' : page === 'garden' ? 'Tuin' : page === 'calendar' ? 'Gezinsagenda' : page === 'settings' ? 'Instellingen' : 'Overzicht';
   for (const item of document.getElementById('nav').children) item.classList.toggle('on', item.dataset.label === active);
   for (const k of [...camImgs.keys()]) if (k.startsWith('grid-') && page !== 'cams') camImgs.delete(k);
   if (page === 'cams') renderCams();
@@ -3214,6 +3219,8 @@ function showPage(page) {
   if (page === 'music') renderMusic();
   if (page === 'garden') { requestGardenHistory(); renderGarden(); }
   if (page === 'shop') renderShop();
+  if (page === 'weer') renderWeerPage();
+  if (page === 'aftel') renderAftelPage();
   if (page === 'calendar') { calView = 'month'; calAnchor = new Date(); calNew = null; calDetail = null; calRequest(); renderCalendar(); }
   if (page === 'settings') renderSettings();
 }
@@ -3642,4 +3649,89 @@ function applyParty(d) {
     box.appendChild(s);
   }
   st.insertBefore(box, st.firstChild);
+}
+
+// ---------- Weer- en Aftelpagina (0.2.114) ----------
+// Weer: de zevendaagse verwachting van weer.thuis (de thuislocatie van Home Assistant).
+function renderWeerPage() {
+  const box = document.getElementById('weerpage');
+  if (!box) return;
+  box.replaceChildren();
+  const head = el('div', 'en-top');
+  const t = el('div', 'cl-title'); t.appendChild(el('h2', null, 'Weer')); t.appendChild(el('div', 'lp-sub', 'Verwachting voor de komende 7 dagen'));
+  head.appendChild(t);
+  box.appendChild(head);
+  const w = st(E.weather);
+  const gw = gardenWeather();
+  const now = w && !unavailable(w) ? (GARDEN_CONDITION_NL[w.state] || capFirst(String(w.state))) : 'Niet beschikbaar';
+  const cur = el('section', 'card weer-now');
+  cur.appendChild(el('div', 'weer-big', gw.temp !== null ? fmtKw(gw.temp) + '°' : '–°'));
+  const cc = el('div', 'weer-cur');
+  cc.appendChild(el('div', 'weer-cond', now));
+  cc.appendChild(el('div', 'weer-sub', 'Luchtvochtigheid ' + (gw.hum !== null ? fmt0(gw.hum) + ' %' : '–')));
+  cur.appendChild(cc);
+  box.appendChild(cur);
+  const card = el('section', 'card weer-card');
+  const grid = el('div', 'weer-days');
+  const days = Array.isArray(forecast) ? forecast.slice(0, 7) : [];
+  const todayKey = calDayKey(new Date());
+  for (let i = 0; i < 7; i++) {
+    const f = days[i];
+    const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + i);
+    const tile = el('div', 'weer-day' + (calDayKey(d) === todayKey ? ' today' : ''));
+    tile.appendChild(el('div', 'weer-dname', i === 0 ? 'Vandaag' : d.toLocaleDateString('nl-BE', { weekday: 'long' })));
+    tile.appendChild(el('div', 'weer-ddate', d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'long' })));
+    const ic = el('div', 'weer-icon'); ic.appendChild(wxIcon(f && f.condition ? (GARDEN_CONDITION_ICON[f.condition] || 'cloud') : 'cloud')); tile.appendChild(ic);
+    tile.appendChild(el('div', 'weer-cond2', f && f.condition ? (GARDEN_CONDITION_NL[f.condition] || '–') : 'Geen gegevens'));
+    tile.appendChild(el('div', 'weer-temp', f && f.temperature !== null ? fmt0(f.temperature) + '° / ' + (f.templow !== null ? fmt0(f.templow) + '°' : '–') : '– / –'));
+    tile.appendChild(el('div', 'weer-line', 'Neerslag ' + (f && f.precipitation !== null ? fmtKw(f.precipitation) + ' mm' : '–') + ' · kans ' + (f && f.precipitation_probability !== null ? fmt0(f.precipitation_probability) + ' %' : '–')));
+    tile.appendChild(el('div', 'weer-line', 'Wind ' + (f && f.wind_speed !== null ? fmt0(f.wind_speed) + ' km/u' : '–')));
+    grid.appendChild(tile);
+  }
+  card.appendChild(grid);
+  if (!days.length) card.appendChild(el('div', 'note', 'Geen weersverwachting ontvangen.'));
+  box.appendChild(card);
+}
+// Aftellen: alle aftellingen en verjaardagen (uit de add-on-opties), op volgorde; tik = de agenda op die dag.
+function renderAftelPage() {
+  const box = document.getElementById('aftelpage');
+  if (!box) return;
+  box.replaceChildren();
+  const head = el('div', 'en-top');
+  const t = el('div', 'cl-title'); t.appendChild(el('h2', null, 'Aftellen')); t.appendChild(el('div', 'lp-sub', 'Verjaardagen en gebeurtenissen; tik om de agenda op die dag te openen'));
+  head.appendChild(t);
+  box.appendChild(head);
+  const now = new Date();
+  const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const rows = [];
+  for (const c of allCountdowns()) {
+    const [y, m, d] = String(c.date).split('-').map(Number);
+    if (!m || !d) continue;
+    let target;
+    if (c.kind === 'verjaardag') {
+      target = new Date(now.getFullYear(), m - 1, d);
+      if (target < t0) target = new Date(now.getFullYear() + 1, m - 1, d);
+    } else {
+      target = new Date(y, m - 1, d);
+      if (target < t0) continue;
+    }
+    rows.push({ c, target, days: Math.round((target - t0) / 86400000) });
+  }
+  rows.sort((a, b) => a.days - b.days);
+  const card = el('section', 'card aft-card');
+  const list = el('div', 'aft-list');
+  if (!rows.length) list.appendChild(el('div', 'note', 'Geen aftellingen ingesteld. Voeg ze toe in de add-on-opties (aftellingen).'));
+  for (const r of rows) {
+    const row = el('div', 'aft-row' + (r.days === 0 ? ' today' : r.days <= 7 ? ' soon' : '') + ' clickable');
+    row.appendChild(icon(iconFor(r.c)));
+    const txt = el('div', 'aft-txt');
+    txt.appendChild(el('div', 'aft-name', String(r.c.title)));
+    txt.appendChild(el('div', 'aft-date', r.target.toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' })));
+    row.appendChild(txt);
+    row.appendChild(el('div', 'aft-days', r.days === 0 ? 'Vandaag' : r.days === 1 ? 'Morgen' : r.days + ' dagen'));
+    row.addEventListener('click', () => openCountdownDay(r.target));
+    list.appendChild(row);
+  }
+  card.appendChild(list);
+  box.appendChild(card);
 }

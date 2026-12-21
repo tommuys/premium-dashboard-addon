@@ -254,7 +254,7 @@ const COUNTDOWNS = (() => {
     const out = [];
     for (const part of raw.split(';')) {
       const m = /^\s*([^|]{1,60})\|\s*(\d{2})\/(\d{2})\/(\d{4})\s*\|\s*(verjaardag|event)\s*$/.exec(part);
-      if (m && out.length < 12) out.push({ title: m[1].trim(), date: `${m[4]}-${m[3]}-${m[2]}`, kind: m[5] });
+      if (m && out.length < 40) out.push({ title: m[1].trim(), date: `${m[4]}-${m[3]}-${m[2]}`, kind: m[5] });
     }
     return out;
   } catch { return []; }
