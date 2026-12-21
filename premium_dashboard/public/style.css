@@ -1485,3 +1485,5 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .cl-knob{fill:#fff3d6;stroke:#ffc86b;stroke-width:4;filter:drop-shadow(0 0 8px rgba(255,200,110,.7));cursor:grab}
 /* 0.2.68: grijs bolletje bij een uitstaande airco */
 .cl-knob.off{fill:#4a5577;stroke:#8a96b5;stroke-width:4;filter:none;cursor:default}
+/* 0.2.69: lijn toont de gewenste temperatuur; uitstaande airco grijs */
+.cl-ring-arc.off{stroke:#4a5577}

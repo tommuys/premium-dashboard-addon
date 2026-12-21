@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.69
+- Klimaat: de gekleurde lijn toont de gewenste temperatuur en eindigt bij het bolletje (geel bij aan, grijs bij uit).
+- Klimaat: bij een airco met een verouderde energie- of vermogensmeting (langer dan 10 minuten geen update) verschijnt een streepje met de tijd van de laatste update. Ook in het stroomschema.
+- Verificatie: getest met synthetische data en de automatische tests. Nog niet gecontroleerd op de echte airco's.
+
+
 ## 0.2.68
 - Klimaat: zichtbaar bolletje op de gewenste temperatuur in het wieltje. Bij een aan staande airco is het geel en draaibaar; bij een uitstaande airco is het grijs en alleen zichtbaar.
 - Verificatie: getest met synthetische data en de automatische tests. Nog niet gecontroleerd op de echte airco's.

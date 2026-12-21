@@ -1266,9 +1266,9 @@ function climateUnitCard(u) {
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 240 240'); svg.setAttribute('class', 'cl-ring');
   const trk = document.createElementNS(NS, 'circle'); trk.setAttribute('cx', 120); trk.setAttribute('cy', 120); trk.setAttribute('r', 104); trk.setAttribute('class', 'cl-ring-trk'); svg.appendChild(trk);
-  const frac = cur !== null ? Math.max(0, Math.min(1, (cur - 10) / 20)) : 0;
+  const frac = tgt !== null ? Math.max(0, Math.min(1, (tgt - 10) / 20)) : 0; // lijn en bolletje = gewenste temperatuur
   const arc = document.createElementNS(NS, 'circle'); arc.setAttribute('cx', 120); arc.setAttribute('cy', 120); arc.setAttribute('r', 104);
-  arc.setAttribute('class', 'cl-ring-arc ' + (a.hvac_action === 'heating' ? 'warm' : a.hvac_action === 'cooling' ? 'cool' : ''));
+  arc.setAttribute('class', 'cl-ring-arc ' + (!on ? 'off' : a.hvac_action === 'heating' ? 'warm' : a.hvac_action === 'cooling' ? 'cool' : ''));
   arc.setAttribute('stroke-dasharray', (2 * Math.PI * 104).toFixed(1)); arc.setAttribute('stroke-dashoffset', (2 * Math.PI * 104 * (1 - frac)).toFixed(1));
   arc.setAttribute('transform', 'rotate(-90 120 120)'); svg.appendChild(arc);
   dial.appendChild(svg);
@@ -1363,8 +1363,10 @@ function climateUnitCard(u) {
   const fmt = (id, d, unit) => { const v = numState(id); return v !== null ? v.toFixed(d).replace('.', ',') + ' ' + unit : '–'; };
   addStat('Buiten', fmt(u.buiten, 1, '°'));
   addStat('Luchtvochtigheid', fmt(u.lucht, 0, '%'));
-  addStat('Energie vandaag', fmt(u.energie, 1, 'kWh'));
-  { const pw = sensorKw(u.vermogen); addStat('Vermogen nu', pw.k === 'ok' ? fmtNum(pw.v, 2) + ' kW' : '–'); }
+  const staleEnergie = isStale(u.energie), stalePw = isStale(u.vermogen);
+  if (staleEnergie) addStat('Energie vandaag · sinds ' + lastUpdText(staleEnergie), '–'); else addStat('Energie vandaag', fmt(u.energie, 1, 'kWh'));
+  if (stalePw) addStat('Vermogen nu · sinds ' + lastUpdText(stalePw), '–');
+  else { const pw = sensorKw(u.vermogen); addStat('Vermogen nu', pw.k === 'ok' ? fmtNum(pw.v, 2) + ' kW' : '–'); }
   left.appendChild(stats);
   card.appendChild(left);
   return card;
@@ -1600,6 +1602,15 @@ const SOLAR = { power: null, day: null, aanwezig: null };
 const BATT = { soc: null, power: null, aanwezig: null };
 // Lees een sensor in kW: 'nc' = niet gekoppeld, 'unk' = gekoppeld maar geen waarde, 'ok' = waarde.
 // Eenheid van een status (uit de door de server gestuurde attributen).
+// Verouderde meting: energie- en vermogenssensoren die langer dan 10 minuten niet zijn bijgewerkt. Geeft de tijd van de laatste update, anders null.
+function isStale(id) {
+  const s = st(id);
+  if (!s || !s.last_updated) return null;
+  const t = Date.parse(s.last_updated);
+  if (!Number.isFinite(t)) return null;
+  return Date.now() - t > 10 * 60e3 ? t : null;
+}
+function lastUpdText(t) { return new Date(t).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
 function unitOf(s) { if (!s) return ''; const at = s.attrs || s.attributes || {}; return String(at.unit_of_measurement || ''); }
 function sensorKw(id, scale) {
   if (!id) return { k: 'nc' };
@@ -1731,8 +1742,10 @@ function flowDiagramV3() {
   const airoNode = (x, y, a, r) => {
     const status = r.k === 'ok' ? (r.v > 0.05 ? 'in bedrijf' : 'stand-by') : 'status onbekend';
     const dag = numState(a.e);
-    svg.appendChild(node(x, y, r.k === 'nc' ? 'off' : r.k === 'unk' ? 'unk' : 'air', 'snowflake', 'Airco ' + a.naam.toLowerCase(),
-      val(r, fmtKwNode), 'vandaag ' + fmtKwhNode(dag), status));
+    const staleP = isStale(a.w), staleE = isStale(a.e);
+    const rr = staleP ? { k: 'unk' } : r;
+    svg.appendChild(node(x, y, rr.k === 'nc' ? 'off' : rr.k === 'unk' ? 'unk' : 'air', 'snowflake', 'Airco ' + a.naam.toLowerCase(),
+      val(rr, fmtKwNode), staleE ? 'energie sinds ' + lastUpdText(staleE) : 'vandaag ' + fmtKwhNode(dag), staleP ? 'vermogen sinds ' + lastUpdText(staleP) : status));
   };
   airoNode(20, 298, EN.airco[0], airA);
   airoNode(1050, 298, EN.airco[1], airB);
