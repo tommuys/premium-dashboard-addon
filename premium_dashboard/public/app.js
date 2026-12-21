@@ -82,6 +82,7 @@ let retry = 0;
 // ---------- DOM-hulpen (veilig: geen innerHTML) ----------
 // Eigen iconen (lucide-stijl, 24×24) die niet in icons.js staan.
 const EXTRA_ICONS = {
+  'shopping-cart': [['circle', { cx: 8, cy: 21, r: 1 }], ['circle', { cx: 19, cy: 21, r: 1 }], ['path', { d: 'M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12' }]],
   maximize: [['path', { d: 'M8 3H5a2 2 0 0 0-2 2v3' }], ['path', { d: 'M21 8V5a2 2 0 0 0-2-2h-3' }], ['path', { d: 'M3 16v3a2 2 0 0 0 2 2h3' }], ['path', { d: 'M16 21h3a2 2 0 0 0 2-2v-3' }]],
   link: [['path', { d: 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71' }], ['path', { d: 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71' }]],
   unlink: [['path', { d: 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71' }], ['path', { d: 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71' }], ['path', { d: 'M3 3l18 18' }]],
@@ -430,10 +431,10 @@ function vehicleBlock(name, img, pct, range, statusText, powerKw) {
   const row = el('div', 'pctrow');
   row.appendChild(el('span', 'pct ' + batClass(pct), pct !== null ? fmt0(pct) + '%' : '–'));
   row.appendChild(el('span', 'rng', range !== null ? fmt0(range) + ' km' : '– km'));
+  if (pct !== null && pct < 20) { const w = el('span', 'veh-warn'); w.appendChild(icon('alert')); w.appendChild(document.createTextNode('Batterij bijna leeg')); row.appendChild(w); }
   info.appendChild(row);
   const bat = el('div', 'bat ' + batClass(pct)); const fill = document.createElement('i');
   fill.style.width = (pct !== null ? Math.max(0, Math.min(100, pct)) : 0) + '%'; bat.appendChild(fill); info.appendChild(bat);
-  if (pct !== null && pct < 20) info.appendChild(el('div', 'veh-low', 'Batterij bijna leeg'));
   let line = statusText || 'Geen gegevens';
   if (powerKw !== null && powerKw > 0) line += ' · ' + fmtKw(powerKw) + ' kW';
   info.appendChild(el('div', 'row2', line));
@@ -553,26 +554,19 @@ function renderAgenda() {
   box.appendChild(b);
 }
 
-// Overzicht: de speaker die nu speelt, met ruimte en muziekmetadata. Geen tv-, video-, web- of andere bronnen.
-const MU_TYPE_OK = /music|track|album|artist|playlist|radio|song/i;
-const MU_SRC_BAD = /tv|youtube|netflix|hdmi|line|aux|bluetooth|web|browser|video|disney|prime|input/i;
-function muSafe(a) {
-  if (!a.media_title || !a.media_artist) return false;
-  const type = String(a.media_content_type || '');
-  if (type && !MU_TYPE_OK.test(type)) return false;
-  if (!type && MU_SRC_BAD.test(String(a.source || ''))) return false;
-  if (/https?:|www\./i.test(String(a.media_title) + String(a.media_artist))) return false;
-  return true;
-}
+// Overzicht: ruimte en status van de speaker die speelt (of gepauzeerd is). Geen artiest- of titelgegevens op de tegel.
 function overviewMusic() {
+  let paused = null;
   for (const s of speakerList()) {
-    const st1 = st(s.id);
-    if (!st1 || st1.state !== 'playing') continue;
-    const a = st1.attrs || {};
-    return { room: s.room || roomName(s.id), sub: muSafe(a) ? a.media_artist + ' – ' + a.media_title : 'Speelt' };
+    const x = st(s.id);
+    if (!x) continue;
+    const room = s.room || roomName(s.id);
+    if (x.state === 'playing') return { playing: true, sub: room + ' · Speelt' };
+    if (x.state === 'paused' && !paused) paused = { playing: false, sub: room + ' · Gepauzeerd' };
   }
+  if (paused) return paused;
   const spot = st(E.spotify);
-  if (spot && spot.state === 'playing') return { room: 'Spotify', sub: 'Speelt' };
+  if (spot && spot.state === 'playing') return { playing: true, sub: 'Spotify · Speelt' };
   return null;
 }
 function renderQuick() {
@@ -595,7 +589,7 @@ function renderQuick() {
       na ? null : () => send({ type: 'call_service', entity_id: l.id, service: 'light.toggle' })));
   }
   const mu = overviewMusic();
-  box.appendChild(tile(mu ? 'qb play' : 'qb off', 'speaker', mu ? mu.room : 'Sonos', mu ? mu.sub : 'Stil', null));
+  box.appendChild(tile(mu && mu.playing ? 'qb play' : 'qb off', 'speaker', 'Sonos', mu ? mu.sub : 'Stil', null));
 }
 // Grasrobot: eigen tegel met batterij, status en bediening (alleen toegestane acties via de backend).
 // Afvalkalender: eerstvolgende ophaaldag per afvalsoort; morgen en overmorgen worden geaccentueerd.
@@ -3145,7 +3139,7 @@ function calNextDay(s) { const [y, m, d] = s.split('-').map(Number); const x = n
 const NAV = [
   ['layout-grid', 'Overzicht', true], ['lightbulb', 'Verlichting'], ['thermometer', 'Klimaat'], ['zap', 'Energie'],
   ['car', 'Voertuigen en laden'], ['music', 'Muziek'], ['tree-pine', 'Tuin'], ['cctv', "Camera's"],
-  ['calendar-days', 'Gezinsagenda'], ['settings', 'Instellingen']
+  ['calendar-days', 'Gezinsagenda'], ['shopping-cart', 'Boodschappenlijst'], ['settings', 'Instellingen']
 ];
 function buildNav() {
   const nav = document.getElementById('nav');
@@ -3163,6 +3157,7 @@ function buildNav() {
       else if (label === 'Muziek') showPage('music');
       else if (label === 'Tuin') showPage('garden');
       else if (label === 'Gezinsagenda') showPage('calendar');
+      else if (label === 'Boodschappenlijst') showPage('shop');
       else if (label === 'Instellingen') showPage('settings');
       else if (label === 'Overzicht') showPage('home');
     });
@@ -3185,8 +3180,9 @@ function showPage(page) {
   main.classList.toggle('music-on', page === 'music');
   main.classList.toggle('garden-on', page === 'garden');
   main.classList.toggle('cal-on', page === 'calendar');
+  main.classList.toggle('shop-on', page === 'shop');
   main.classList.toggle('settings-on', page === 'settings');
-  const active = page === 'cams' ? "Camera's" : page === 'lights' ? 'Verlichting' : page === 'climate' ? 'Klimaat' : page === 'energy' ? 'Energie' : page === 'vehicles' ? 'Voertuigen en laden' : page === 'music' ? 'Muziek' : page === 'garden' ? 'Tuin' : page === 'calendar' ? 'Gezinsagenda' : page === 'settings' ? 'Instellingen' : 'Overzicht';
+  const active = page === 'shop' ? 'Boodschappenlijst' : page === 'cams' ? "Camera's" : page === 'lights' ? 'Verlichting' : page === 'climate' ? 'Klimaat' : page === 'energy' ? 'Energie' : page === 'vehicles' ? 'Voertuigen en laden' : page === 'music' ? 'Muziek' : page === 'garden' ? 'Tuin' : page === 'calendar' ? 'Gezinsagenda' : page === 'settings' ? 'Instellingen' : 'Overzicht';
   for (const item of document.getElementById('nav').children) item.classList.toggle('on', item.dataset.label === active);
   for (const k of [...camImgs.keys()]) if (k.startsWith('grid-') && page !== 'cams') camImgs.delete(k);
   if (page === 'cams') renderCams();
@@ -3196,6 +3192,7 @@ function showPage(page) {
   if (page === 'vehicles') { requestVehicleHistory(); renderVehicles(); }
   if (page === 'music') renderMusic();
   if (page === 'garden') { requestGardenHistory(); renderGarden(); }
+  if (page === 'shop') renderShop();
   if (page === 'calendar') { calView = 'month'; calAnchor = new Date(); calNew = null; calDetail = null; calRequest(); renderCalendar(); }
   if (page === 'settings') renderSettings();
 }
@@ -3454,3 +3451,99 @@ function connect() {
   ws.onerror = () => {};
 }
 connect();
+
+// ---------- Boodschappenlijst (0.2.98): lokale lijst op dit scherm (browser); geen gegevens naar Home Assistant ----------
+const SHOP_KEY = 'pd.boodschappen';
+const SHOP_HIST_KEY = 'pd.boodschappen.geschiedenis';
+const SHOP_MAX = 200;
+let shopItems = loadShopItems();
+function loadShopItems() {
+  try {
+    const a = JSON.parse(localStorage.getItem(SHOP_KEY) || '[]');
+    return Array.isArray(a) ? a.filter((x) => x && typeof x.text === 'string' && typeof x.id === 'string').slice(0, SHOP_MAX) : [];
+  } catch (e) { return []; }
+}
+function saveShopItems() { try { localStorage.setItem(SHOP_KEY, JSON.stringify(shopItems)); } catch (e) { /* opslaan niet beschikbaar */ } }
+function loadShopHist() { try { const h = JSON.parse(localStorage.getItem(SHOP_HIST_KEY) || '{}'); return h && typeof h === 'object' ? h : {}; } catch (e) { return {}; } }
+function saveShopHist(h) { try { localStorage.setItem(SHOP_HIST_KEY, JSON.stringify(h)); } catch (e) { /* opslaan niet beschikbaar */ } }
+// Voegt een artikel toe; dubbele open artikelen worden niet opnieuw toegevoegd. Geeft true bij een toevoeging.
+function shopAdd(text) {
+  const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  if (!t || shopItems.length >= SHOP_MAX) return false;
+  if (shopItems.some((i) => !i.done && i.text.toLowerCase() === t.toLowerCase())) return false;
+  shopItems.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), text: t, done: false });
+  const h = loadShopHist(); const key = t.toLowerCase(); h[key] = { text: t, n: ((h[key] && h[key].n) || 0) + 1 }; saveShopHist(h);
+  saveShopItems();
+  return true;
+}
+function shopToggle(id) { const i = shopItems.find((x) => x.id === id); if (i) { i.done = !i.done; saveShopItems(); } }
+function shopRemove(id) { shopItems = shopItems.filter((x) => x.id !== id); saveShopItems(); }
+function shopClearDone() { shopItems = shopItems.filter((x) => !x.done); saveShopItems(); }
+function shopClearAll() { shopItems = []; saveShopItems(); }
+// Veelgekozen artikelen die nu niet op de lijst staan (snelkeuze).
+function shopSuggestions(limit) {
+  const open = new Set(shopItems.filter((i) => !i.done).map((i) => i.text.toLowerCase()));
+  return Object.values(loadShopHist()).filter((h) => h && h.text && !open.has(String(h.text).toLowerCase()))
+    .sort((a, b) => (b.n || 0) - (a.n || 0)).slice(0, limit || 12);
+}
+function renderShop() {
+  const box = document.getElementById('shoplist');
+  if (!box) return;
+  box.replaceChildren();
+  const head = el('div', 'en-top');
+  const t = el('div', 'cl-title');
+  t.appendChild(el('h2', null, 'Boodschappenlijst'));
+  const open = shopItems.filter((i) => !i.done).length, done = shopItems.length - open;
+  t.appendChild(el('div', 'lp-sub', open + ' open · ' + done + ' afgevinkt · opgeslagen op dit scherm'));
+  head.appendChild(t);
+  box.appendChild(head);
+  const card = el('section', 'card shop-card');
+  const addRow = el('div', 'shop-add');
+  const input = document.createElement('input');
+  input.type = 'text'; input.maxLength = 60; input.placeholder = 'Wat moet erop?'; input.className = 'cal-in shop-in';
+  input.setAttribute('aria-label', 'Artikel toevoegen');
+  const add = el('button', 'veh-act shop-addbtn', 'Toevoegen'); add.type = 'button';
+  const doAdd = () => { if (shopAdd(input.value)) { renderShop(); const n = document.querySelector('#shoplist .shop-in'); if (n) n.focus(); } else { input.value = ''; input.focus(); } };
+  add.addEventListener('click', doAdd);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') doAdd(); });
+  addRow.appendChild(input); addRow.appendChild(add);
+  card.appendChild(addRow);
+  const sugg = shopSuggestions(12);
+  if (sugg.length) {
+    const sRow = el('div', 'shop-sugg');
+    sRow.appendChild(el('span', 'shop-slab', 'Snel toevoegen'));
+    for (const s of sugg) {
+      const b = el('button', 'shop-chip', s.text); b.type = 'button';
+      b.addEventListener('click', () => { shopAdd(s.text); renderShop(); });
+      sRow.appendChild(b);
+    }
+    card.appendChild(sRow);
+  }
+  const list = el('div', 'shop-list');
+  if (!shopItems.length) list.appendChild(el('div', 'note', 'De lijst is leeg. Voeg hierboven een artikel toe.'));
+  const ordered = shopItems.slice().sort((a, b) => Number(a.done) - Number(b.done));
+  for (const it of ordered) {
+    const row = el('div', 'shop-row' + (it.done ? ' done' : ''));
+    const cb = el('button', 'shop-check' + (it.done ? ' on' : '')); cb.type = 'button';
+    cb.setAttribute('role', 'checkbox'); cb.setAttribute('aria-checked', String(it.done)); cb.setAttribute('aria-label', it.text);
+    cb.appendChild(el('span', 'shop-tick', it.done ? '✓' : ''));
+    cb.addEventListener('click', () => { shopToggle(it.id); renderShop(); });
+    row.appendChild(cb);
+    row.appendChild(el('span', 'shop-txt', it.text));
+    const del = el('button', 'shop-del', '×'); del.type = 'button'; del.setAttribute('aria-label', 'Verwijderen: ' + it.text);
+    del.addEventListener('click', () => { shopRemove(it.id); renderShop(); });
+    row.appendChild(del);
+    list.appendChild(row);
+  }
+  card.appendChild(list);
+  const foot = el('div', 'shop-foot');
+  const clrDone = el('button', 'veh-act shop-clr', 'Afgevinkte wissen'); clrDone.type = 'button';
+  clrDone.disabled = !done;
+  clrDone.addEventListener('click', () => askConfirm('Afgevinkte artikelen wissen?', done + ' afgevinkte artikel(en) worden van de lijst verwijderd.', () => { shopClearDone(); renderShop(); }));
+  const clrAll = el('button', 'veh-act shop-clr sec', 'Alles wissen'); clrAll.type = 'button';
+  clrAll.disabled = !shopItems.length;
+  clrAll.addEventListener('click', () => askConfirm('Hele lijst wissen?', 'Alle ' + shopItems.length + ' artikel(en) worden van de lijst verwijderd.', () => { shopClearAll(); renderShop(); }));
+  foot.appendChild(clrDone); foot.appendChild(clrAll);
+  card.appendChild(foot);
+  box.appendChild(card);
+}

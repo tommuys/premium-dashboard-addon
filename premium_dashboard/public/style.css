@@ -1883,3 +1883,35 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .wdots{gap:4px}
 .cdchip.clickable{cursor:pointer}
 .cdchip.clickable:hover{border-color:rgba(127,224,160,.45)}
+
+/* Overzicht (0.2.98): wind zichtbaar, compacte batterijwaarschuwing, statusregel, witte agenda-knop; Boodschappenlijst */
+.day .meta{flex-wrap:wrap;white-space:normal;row-gap:4px;column-gap:10px}
+.day .meta span{white-space:nowrap}
+.veh-warn{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:15px;color:#ff8a8a;white-space:nowrap}
+.veh-warn .ico{width:18px;height:18px;color:#ff5c5c;flex:none}
+.veh-warn .ico svg{width:18px;height:18px}
+.cars .row2{font-size:15px;line-height:1.25;white-space:normal}
+.cars .veh .info{overflow:hidden}
+.abtn,.abtn .ico{color:#ffffff !important}
+/* Boodschappenlijst: volledige pagina, grote bediening */
+.shoplist{display:none}
+.main.shop-on > :not(.shoplist){display:none}
+.main.shop-on > .lp-dlg{display:flex}
+.main.shop-on .shoplist{display:flex;flex-direction:column;gap:14px;position:absolute;left:36px;top:36px;right:36px;bottom:32px;min-height:0;overflow:hidden}
+.shop-card{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px;padding:18px 22px}
+.shop-add{display:flex;gap:12px;flex:none}
+.shop-add .shop-in{flex:1;height:64px;font-size:22px;color-scheme:dark}
+.shop-addbtn{min-width:200px;min-height:64px;font-size:19px}
+.shop-sugg{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:none}
+.shop-slab{font-size:14px;color:#9fb0cf;margin-right:6px}
+.shop-chip{height:48px;padding:0 18px;border-radius:999px;font-size:17px;color:#dbe4f7;cursor:pointer;background:rgba(255,255,255,.05);border:1px solid rgba(150,190,255,.25)}
+.shop-list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+.shop-row{display:flex;align-items:center;gap:16px;padding:8px 6px;border-bottom:1px solid rgba(150,190,255,.1)}
+.shop-check{width:60px;height:60px;flex:none;border-radius:16px;border:2px solid rgba(150,190,255,.4);background:rgba(255,255,255,.04);color:#7fe0a0;font-size:30px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.shop-check.on{background:rgba(127,224,160,.18);border-color:rgba(127,224,160,.6)}
+.shop-txt{flex:1;min-width:0;font-size:24px;color:#eef3ff;line-height:1.25}
+.shop-row.done .shop-txt{text-decoration:line-through;color:#8fa0c4}
+.shop-del{width:56px;height:56px;flex:none;border-radius:14px;font-size:28px;color:#ffb4b4;cursor:pointer;background:rgba(255,107,107,.08);border:1px solid rgba(255,107,107,.3)}
+.shop-foot{display:flex;gap:12px;justify-content:flex-end;flex:none}
+.shop-clr{min-width:240px;min-height:62px;font-size:18px}
+.shop-clr:disabled{opacity:.35}

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.98
+- Boodschappenlijst: nieuw menu-item. Artikelen toevoegen, afvinken en verwijderen. Veelgekozen artikelen als snelkeuze. Afgevinkte of alle artikelen wissen na bevestiging. De lijst wordt op dit scherm bewaard (browser), niet in Home Assistant.
+- Overzicht: de windsnelheden staan volledig zichtbaar in de weerkaart.
+- Overzicht: de batterijwaarschuwing is een compact rood icoontje met "Batterij bijna leeg" naast het rijbereik. De aparte balk is verwijderd.
+- Overzicht: de Sonos-tegel toont "Sonos" met daaronder de ruimte en de status, bijvoorbeeld "Woonkamer · Speelt".
+- Overzicht: de tekst op de knop "Volledige agenda" is wit.
+- Verificatie: automatische tests van de lijstlogica en de filters. Nog niet gecontroleerd op het echte scherm.
+
+
 ## 0.2.97
 - Overzicht: regeniconen zijn blauw en zoniconen geel. Neerslag en wind zijn iets groter.
 - Overzicht: de temperatuurcirkel van klimaat krijgt een subtiele kleur per modus: oranje bij verwarmen, blauw bij koelen en grijs bij uit.
