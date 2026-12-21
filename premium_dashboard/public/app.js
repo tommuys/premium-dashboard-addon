@@ -190,6 +190,7 @@ function render() {
   renderClimateTile('clim-beneden', E.climBeneden, 'Beneden');
   renderClimateTile('clim-boven', E.climBoven, 'Boven');
   renderDoor();
+  if (currentPage === 'garden') renderGarden();
   
   renderCars();
   renderEnergy();
@@ -804,8 +805,8 @@ function openRecording(cam, t) {
   recShowMsg(f, 'Opname wordt opgezocht…', false);
   send({ type: 'recording', cam, t });
   setTimeout(() => {
-    if (recPending && recPending.token === token) { recPending = null; recShowMsg(f, 'Opname niet beschikbaar. De server reageerde niet op tijd.', true); }
-  }, 25000);
+    if (recPending && recPending.token === token) { recPending = null; recShowMsg(f, 'Opname niet beschikbaar. Het zoeken naar de opname duurde te lang. Probeer het later nog eens.', true); }
+  }, 75000);
 }
 function onRecording(m) {
   const p = recPending;
@@ -1490,9 +1491,9 @@ function energyBucketValues(ents) {
 }
 function periodBars(ents) { return energyBucketValues(ents); }
 function periodBarsSum(a, b) { return energyBucketValues([a, b]); }
-function barChart(items, cls, unit) {
+function barChart(items, cls, unit, H0) {
   const NS = 'http://www.w3.org/2000/svg';
-  const W = 620, H = 240, pl = 84, pb = 30, pt = 14;
+  const W = 620, H = H0 || 240, pl = 84, pb = 30, pt = 14;
   const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('class', 'cl-svg');
   if (!items.length) { const t = document.createElementNS(NS, 'text'); t.setAttribute('x', W / 2); t.setAttribute('y', H / 2); t.setAttribute('text-anchor', 'middle'); t.setAttribute('class', 'cl-msg'); t.textContent = 'Nog geen historiek'; svg.appendChild(t); return svg; }
   const vals = items.map((i) => (typeof i.value === 'number' && isFinite(i.value) ? Math.max(0, i.value) : 0));
@@ -2372,7 +2373,7 @@ function frostRow(frost, text) { const d = el('div', 'gd-frost' + (frost ? ' on'
 // ---------- Tuin: grasrobot, maaigeschiedenis, weekverwachting en bediening ----------
 const GARDEN_CONDITION_NL = { sunny: 'Zonnig', clear: 'Helder', 'clear-night': 'Helder', partlycloudy: 'Half bewolkt', cloudy: 'Bewolkt', fog: 'Mist', rainy: 'Regen', pouring: 'Hevige regen', 'lightning-rainy': 'Onweer', lightning: 'Onweer', hail: 'Hagel', snowy: 'Sneeuw', 'snowy-rainy': 'Natte sneeuw', windy: 'Winderig', exceptional: 'Uitzonderlijk' };
 const GARDEN_CONDITION_ICON = { sunny: 'sun', clear: 'sun', 'clear-night': 'sun', partlycloudy: 'cloud-sun', cloudy: 'cloud', fog: 'cloud', rainy: 'cloud-rain', pouring: 'cloud-rain', 'lightning-rainy': 'cloud-rain', lightning: 'cloud-rain', hail: 'cloud-rain', snowy: 'snowflake', 'snowy-rainy': 'snowflake', windy: 'wind' };
-const GARDEN_NO_FAULT = ['', 'none', 'geen', 'unknown', 'unavailable', 'off', 'ok', '0', 'false'];
+const GARDEN_NO_FAULT = ['', 'none', 'no_error', 'geen', 'unknown', 'unavailable', 'off', 'ok', '0', 'false'];
 function gardenDT(v) { if (v === null || v === undefined) return '–'; const d = new Date(v); return isNaN(d) ? '–' : d.toLocaleString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
 function gardenDay(iso) { if (!iso) return '–'; const d = new Date(iso + 'T12:00:00'); return isNaN(d) ? '–' : d.toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'numeric' }); }
 function gardenNumber(ent) { const s = st(ent); return s && !unavailable(s) ? num(s.state) : null; }
@@ -2407,6 +2408,17 @@ function gardenBars(days) {
     }
   }
   return { items, total: items.reduce((x, it) => x + it.value, 0) };
+}
+// Lege dagtegel: de weekstrip toont altijd zeven dagen; ontbreekt een dag in de verwachting, dan geen waarden verzinnen.
+function gardenEmptyTile(i) {
+  const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + i);
+  const tile = el('div', 'gd-day gd-day-empty');
+  tile.appendChild(el('div', 'gd-dname', d.toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'numeric' })));
+  tile.appendChild(el('div', 'gd-dcond', 'Geen gegevens'));
+  tile.appendChild(el('div', 'gd-dtemp', '– / –'));
+  tile.appendChild(el('div', 'gd-drain', 'Neerslag –'));
+  tile.appendChild(el('div', 'gd-verdict', 'Onbekend'));
+  return tile;
 }
 function gardenVerdict(f) {
   if (f.templow !== null && f.templow <= 0) return { cls: 'cold', text: 'Vorst: niet maaien' };
@@ -2480,13 +2492,13 @@ function renderGarden() {
   const hmin = hs && hs.attrs ? num(hs.attrs.min) : null;
   const hmax = hs && hs.attrs ? num(hs.attrs.max) : null;
   const hstep = hs && hs.attrs && num(hs.attrs.step) ? num(hs.attrs.step) : 1;
-  const hunit = gardenUnit(E.mowerHeight) || 'cm';
+  const hunit = gardenUnit(E.mowerHeight);
   const canSet = hv !== null && hmin !== null && hmax !== null;
   const hrow = el('div', 'gd-height');
   hrow.appendChild(el('span', 'ek', 'Maaihoogte'));
   const hctl = el('div', 'gd-hctl');
   const hm = el('button', 'gd-stepbtn', '−'); hm.type = 'button'; hm.setAttribute('aria-label', 'Maaihoogte lager');
-  const hval = el('span', 'gd-hval', hv !== null ? String(hv) + ' ' + hunit : '–');
+  const hval = el('span', 'gd-hval', hv !== null ? String(hv).replace('.', ',') + (hunit ? ' ' + hunit : '') : '–');
   const hp = el('button', 'gd-stepbtn', '+'); hp.type = 'button'; hp.setAttribute('aria-label', 'Maaihoogte hoger');
   hm.disabled = !canSet || hv <= hmin; hp.disabled = !canSet || hv >= hmax;
   const setH = (v) => send({ type: 'call_service', entity_id: E.mowerHeight, service: 'number.set_value', data: { value: v } });
@@ -2499,7 +2511,8 @@ function renderGarden() {
   info.appendChild(energyRow('Laatste maaibeurt', lastSess ? gardenDT(lastSess.start) : '–', ''));
   info.appendChild(energyRow('Storing', storing ? 'Ja' : 'Geen', ''));
   const use = gardenNumber(E.mowerUse);
-  info.appendChild(energyRow('Gebruiksduur maaimes', use !== null ? String(Math.round(use * 10) / 10) + ' ' + gardenUnit(E.mowerUse) : '–', ''));
+  const useUnit = gardenUnit(E.mowerUse);
+  info.appendChild(energyRow('Gebruiksduur maaimes', use !== null ? use.toLocaleString('nl-BE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' ' + (useUnit === 'h' ? 'uur' : useUnit) : '–', ''));
   info.appendChild(hrow);
   card.appendChild(info);
   row.appendChild(card);
@@ -2520,7 +2533,7 @@ function renderGarden() {
   act.appendChild(energyRow('Totale maaitijd', bars && bars.total > 0 ? gardenFmtMin(bars.total) : (bars ? '0 min' : '–'), ''));
   act.appendChild(energyRow('Aantal maaibeurten', pts.length ? String(sess.length) : '–', ''));
   act.appendChild(energyRow('Gemiddelde duur', avgMin !== null ? gardenFmtMin(avgMin) : '–', ''));
-  if (bars) act.appendChild(barChart(bars.items));
+  if (bars) act.appendChild(barChart(bars.items, '', '', 400));
   else act.appendChild(el('div', 'gd-empty', 'Maaitijd per dag verschijnt zodra de maaier statistieken heeft.'));
   for (const s of sess.slice(-3).reverse()) {
     const dt = new Date(s.start);
@@ -2549,12 +2562,11 @@ function renderGarden() {
   const strip = el('section', 'card gd-strip');
   const sh = el('div', 'gd-strip-top');
   sh.appendChild(el('div', 'lbl', 'Weekverwachting en maaigeschiktheid'));
-  sh.appendChild(el('span', 'gd-strip-note', 'Indicatie op basis van temperatuur, neerslag en kans op regen'));
+  sh.appendChild(el('span', 'gd-strip-note', 'Indicatie op basis van vorst, verwachte neerslag en kans op regen. Recente neerslag is niet beschikbaar: er is geen regenmeter gekoppeld.'));
   strip.appendChild(sh);
-  if (!wx.days.length) strip.appendChild(el('div', 'gd-empty', 'Geen weersverwachting beschikbaar.'));
-  else {
+  {
     const grid = el('div', 'gd-days');
-    for (const f of wx.days) grid.appendChild(gardenDayTile(f));
+    for (let i = 0; i < 7; i++) { const f = wx.days[i]; grid.appendChild(f ? gardenDayTile(f) : gardenEmptyTile(i)); }
     strip.appendChild(grid);
   }
   box.appendChild(strip);
@@ -2849,12 +2861,6 @@ const CAM_DET = {
 const CAM_BELL = 'event.deurbel_deurbel';
 const CAM_LABEL = { persoon: 'Persoon', beweging: 'Beweging', voertuig: 'Voertuig', pakket: 'Pakket', dier: 'Dier', aanbellen: 'Aanbellen' };
 let camRequested = false;
-function requestCamHistory() {
-  if (camRequested) return;
-  camRequested = true;
-  for (const k of Object.keys(CAM_DET)) for (const [, ent] of CAM_DET[k]) send({ type: 'history', entity: ent, hours: 24 });
-  send({ type: 'history', entity: CAM_BELL, hours: 24 });
-}
 // Gebeurtenissen (24 uur) uit de historiek: detectie gaat van uit naar aan; aanbellen is elke nieuwe tijdstempel.
 // Alleen de types die op de pagina gevraagd zijn (dier valt weg).
 const CAM_SHOWN = ['beweging', 'persoon', 'voertuig', 'pakket', 'dier', 'aanbellen'];
@@ -2865,12 +2871,12 @@ function camEvents() {
   for (const k of Object.keys(CAM_DET)) {
     for (const [typ, ent] of CAM_DET[k]) {
       if (!CAM_SHOWN.includes(typ)) continue;
-      const h = HIST[ent + '|24'];
+      const h = HIST[ent + '|' + camRange];
       if (!Array.isArray(h)) continue;
       for (let i = 1; i < h.length; i++) if (h[i][1] === 'on' && h[i - 1][1] !== 'on') out.push({ t: h[i][0], cam: k, typ });
     }
   }
-  const bell = HIST[CAM_BELL + '|24'];
+  const bell = HIST[CAM_BELL + '|' + camRange];
   if (Array.isArray(bell)) for (let i = 1; i < bell.length; i++) out.push({ t: bell[i][0], cam: 'deurbel', typ: 'aanbellen' });
   return out.sort((x, y) => y.t - x.t);
 }
@@ -2879,9 +2885,37 @@ function camDetectionState(k) {
 }
 function camTime(t) { return new Date(t).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }); }
 function camTimeSec(t) { return new Date(t).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+let camRange = 24;                  // uren: 24, 48 of 168 (7 dagen)
+const CAM_RANGES = [[24, '24 uur'], [48, '48 uur'], [168, '7 dagen']];
+let camRequestedRange = 0;
+const camAvail = new Map();          // 'camera|tijdstip' -> true/false, zodra de server heeft geantwoord
+const camAvailAsked = new Set();     // reeds gevraagde 'camera|tijdstip'
+const CAM_NEW_MS = 120000;           // een persoon- of aanbelgebeurtenis van de laatste 2 minuten krijgt een subtiele puls
+function requestCamHistory() {
+  if (camRequestedRange === camRange) return;
+  camRequestedRange = camRange;
+  for (const k of Object.keys(CAM_DET)) for (const [, ent] of CAM_DET[k]) send({ type: 'history', entity: ent, hours: camRange });
+  send({ type: 'history', entity: CAM_BELL, hours: camRange });
+}
+// Vraagt per gebeurtenis of er een opname bestaat. Alleen gevraagde tijdstippen worden opnieuw gevraagd.
+function requestCamAvail(events) {
+  const byCam = {};
+  for (const e of events) {
+    const key = e.cam + '|' + e.t;
+    if (camAvailAsked.has(key)) continue;
+    camAvailAsked.add(key);
+    (byCam[e.cam] = byCam[e.cam] || []).push(e.t);
+  }
+  for (const [cam, ts] of Object.entries(byCam)) send({ type: 'recording_avail', cam, ts: ts.slice(0, 80) });
+}
+function onRecordingAvail(m) {
+  if (!m.ok || !Array.isArray(m.asked) || !Array.isArray(m.avail)) return;
+  for (const t of m.asked) camAvail.set(m.cam + '|' + t, m.avail.includes(t));
+  if (currentPage === 'cams') renderCams();
+}
 function camTile(k) {
   const linked = !!roles['camera_' + k];
-  const tile = el('div', 'camtile cm-tile');
+  const tile = el('div', 'camtile cm-tile' + (linked ? ' is-link' : ''));
   tile.addEventListener('click', () => { if (linked) openOverlay(k); });
   const top = el('div', 'cm-ttop');
   top.appendChild(el('div', 'cm-tname', CAM_NAMES[k]));
@@ -2910,9 +2944,10 @@ function camTile(k) {
   tile.appendChild(chips);
   const foot = el('div', 'cm-foot');
   const last = camEvents().find((e) => e.cam === k);
-  foot.appendChild(el('div', 'cm-last', last ? 'Laatste: ' + CAM_LABEL[last.typ].toLowerCase() + ' · ' + camTime(last.t) : 'Geen gebeurtenissen in 24 uur'));
+  foot.appendChild(el('div', 'cm-last', last ? 'Laatste: ' + CAM_LABEL[last.typ].toLowerCase() + ' · ' + camTime(last.t) : 'Geen gebeurtenissen in ' + (CAM_RANGES.find((r) => r[0] === camRange) || [0, ''])[1]));
   foot.appendChild(upd);
   tile.appendChild(foot);
+  if (linked) tile.appendChild(el('div', 'cm-hint', 'Tik op het beeld voor het livebeeld op volledig scherm'));
   return tile;
 }
 function camFilterRow(lab, cur, opts, onPick) {
@@ -2934,28 +2969,37 @@ function renderCams() {
   requestCamHistory();
   for (const k of [...camImgs.keys()]) if (k.startsWith('grid-')) camImgs.delete(k);
   const head = el('div', 'en-top');
-  const t = el('div', 'cl-title'); t.appendChild(el('h2', null, "Camera's")); t.appendChild(el('div', 'lp-sub', 'Beeld per camera en gebeurtenissen van de afgelopen 24 uur')); head.appendChild(t);
+  const t = el('div', 'cl-title'); t.appendChild(el('h2', null, "Camera's")); t.appendChild(el('div', 'lp-sub', 'Beeld per camera en gebeurtenissen')); head.appendChild(t);
   box.appendChild(head);
   const wrap = el('div', 'cm-wrap');
   const grid = el('div', 'cm-grid');
   for (const k of Object.keys(CAM_NAMES)) grid.appendChild(camTile(k));
   wrap.appendChild(grid);
   const side = el('section', 'card cm-events');
-  side.appendChild(el('div', 'lbl', 'Gebeurtenissen (24 uur)'));
+  const rangeLab = (CAM_RANGES.find((r) => r[0] === camRange) || [0, ''])[1];
+  side.appendChild(el('div', 'lbl', 'Gebeurtenissen (' + rangeLab + ')'));
+  side.appendChild(camFilterRow('Periode', camRange, CAM_RANGES, (v) => { camRange = v; renderCams(); }));
   side.appendChild(camFilterRow('Camera', camFilterCam, [['alle', 'Alle'], ...Object.keys(CAM_NAMES).map((k) => [k, CAM_NAMES[k]])], (v) => { camFilterCam = v; renderCams(); }));
   side.appendChild(camFilterRow('Type', camFilterTyp, [['alle', 'Alle'], ...CAM_SHOWN.map((typ) => [typ, CAM_LABEL[typ]])], (v) => { camFilterTyp = v; renderCams(); }));
   const all = camEvents();
   const ev = all.filter((e) => (camFilterCam === 'alle' || e.cam === camFilterCam) && (camFilterTyp === 'alle' || e.typ === camFilterTyp));
+  requestCamAvail(ev.slice(0, 80));
   const list = el('div', 'cm-evlist');
-  if (!ev.length) list.appendChild(el('div', 'note', all.length ? 'Geen gebeurtenissen voor dit filter.' : 'Nog geen gebeurtenissen. Aanbellen en detecties verschijnen hier.'));
+  if (!ev.length) list.appendChild(el('div', 'note', all.length ? 'Geen gebeurtenissen voor dit filter.' : 'Nog geen gebeurtenissen in deze periode. Aanbellen en detecties verschijnen hier.'));
   for (const e of ev) {
-    const row = el('div', 'cm-row' + (e.typ === 'aanbellen' ? ' bell' : ''));
+    const avail = camAvail.get(e.cam + '|' + e.t);
+    const isNew = Date.now() - e.t < CAM_NEW_MS && (e.typ === 'persoon' || e.typ === 'aanbellen');
+    const row = el('div', 'cm-row' + (e.typ === 'aanbellen' ? ' bell' : '') + (isNew ? ' is-new' : '') + (avail === true ? ' clickable' : ''));
+    if (isNew) row.appendChild(el('span', 'cm-dot', ''));
     row.appendChild(el('span', 'cm-evt', camTime(e.t)));
     row.appendChild(el('span', 'cm-evn', CAM_LABEL[e.typ]));
     row.appendChild(el('span', 'cm-evc', CAM_NAMES[e.cam]));
-    row.appendChild(icon('play'));
-    row.classList.add('clickable');
-    row.addEventListener('click', () => openRecording(e.cam, e.t));
+    if (avail === true) {
+      row.appendChild(icon('play'));
+      row.addEventListener('click', () => openRecording(e.cam, e.t));
+    } else {
+      row.appendChild(el('span', 'cm-evx', avail === false ? 'Geen opname' : '…'));
+    }
     list.appendChild(row);
   }
   side.appendChild(list);
@@ -3039,6 +3083,8 @@ function connect() {
       onHistory(m);
     } else if (m.type === 'stats') {
       onStats(m);
+    } else if (m.type === 'recording_avail') {
+      onRecordingAvail(m);
     } else if (m.type === 'recording') {
       onRecording(m);
     } else if (m.type === 'webrtc_event') {

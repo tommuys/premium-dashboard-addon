@@ -109,7 +109,7 @@ const SERVICE_SCHEMA = {
   'light.turn_off':         {},
   'light.toggle':           {},
   'climate.set_temperature':{ temperature: { min: 5, max: 30 } },
-  'number.set_value': { value: { min: 0, max: 10 } },
+  'number.set_value': { value: { min: -100000, max: 100000 } },
   'climate.set_hvac_mode':  { hvac_mode: { enum: ['off', 'heat', 'cool', 'auto', 'heat_cool', 'dry', 'fan_only'] } },
   'climate.set_fan_mode':   { fan_mode: { fromAttr: 'fan_modes' } },
   'climate.set_swing_mode': { swing_mode: { fromAttr: 'swing_modes' } },
@@ -507,6 +507,7 @@ async function handleHistory(client, msg) {
 }
 function handleStream(client, msg) {
   if (typeof msg.rid !== 'string' || msg.rid.length > 40) return;
+  if (msg.type === 'recording_avail') { handleRecordingAvail(client, msg); return; }
   if (msg.type === 'recording') { handleRecording(client, msg); return; }
   if (!client.streams) client.streams = new Map();
   if (msg.type === 'webrtc_stop') {
@@ -632,6 +633,12 @@ function validateCommand(msg) {
   }
   const schema = SERVICE_SCHEMA[service];
   if (!schema) return 'Onbekende dienst.';
+  if (service === 'number.set_value') {
+    const raw = states.get(ids[0]);
+    const a = raw && raw.attributes ? raw.attributes : {};
+    const v = data && typeof data.value === 'number' ? data.value : NaN;
+    if (!Number.isFinite(v) || typeof a.min !== 'number' || typeof a.max !== 'number' || v < a.min || v > a.max) return 'Waarde voor maaihoogte buiten bereik.';
+  }
   const input = data && typeof data === 'object' ? data : {};
   for (const k of Object.keys(input)) {
     if (!(k in schema)) return `Veld "${k}" niet toegestaan.`;
@@ -780,36 +787,66 @@ function pickClip(clips, t) {
   return best ? best.clip : null;
 }
 // Loopt de media-boom af en verzamelt afspeelbare clips van de gevraagde camera (begrensd op diepte en aantal knooppunten).
-async function recFindClips(ent) {
+const REC_CACHE_MS = 5 * 60 * 1000;      // de clipboom wordt 5 minuten onthouden
+const REC_CONCURRENCY = 4;               // parallelle browse-aanvragen naar Home Assistant
+const recInflight = new Map();           // camera -> lopende zoektocht (voorkomt dubbel zoeken)
+// Globale wachtrij: maximaal REC_CONCURRENCY browse-aanvragen tegelijk naar Home Assistant.
+let recActive = 0;
+const recQueue = [];
+function recNext() { if (recActive >= REC_CONCURRENCY || !recQueue.length) return; recActive++; const job = recQueue.shift(); job().finally(() => { recActive--; recNext(); }); }
+function recLimit(fn) { return new Promise((resolve, reject) => { recQueue.push(() => fn().then(resolve, reject)); recNext(); }); }
+// Eén zoektocht per camera tegelijk; daarna het resultaat uit de cache.
+function recFindClips(ent) {
   const cached = recClipCache.get(ent);
-  if (cached && Date.now() - cached.at < 60000) return cached;
+  if (cached && Date.now() - cached.at < REC_CACHE_MS) return Promise.resolve(cached);
+  if (recInflight.has(ent)) return recInflight.get(ent);
+  const p = recWalk(ent).finally(() => recInflight.delete(ent));
+  recInflight.set(ent, p);
+  return p;
+}
+async function recWalk(ent) {
+  const t0 = Date.now();
   const slug = recSlug(ent);
   const clips = [];
   let nodes = 0;
   let rootOk = false;
-  const walk = async (id, depth, underCam) => {
-    if (nodes++ > REC_MAX_NODES || depth > REC_MAX_DEPTH) return;
-    const res = await request({ type: 'media_source/browse_media', media_content_id: id }, 15000);
+  const expand = async (id, depth, underCam) => {
+    if (nodes >= REC_MAX_NODES || depth > REC_MAX_DEPTH) return;
+    nodes++;
+    const res = await recLimit(() => request({ type: 'media_source/browse_media', media_content_id: id }, 10000));
     if (!res.success || !res.result || !Array.isArray(res.result.children)) return;
     if (depth === 0) rootOk = true;
+    const next = [];
     for (const c of res.result.children) {
       if (!c || typeof c.media_content_id !== 'string' || !c.media_content_id.startsWith(REC_ROOT)) continue;
       const match = underCam || recNorm(c.title).includes(slug);
       if (c.can_play && match) clips.push({ id: c.media_content_id, title: String(c.title || '').slice(0, 120) });
-      else if (c.can_expand) await walk(c.media_content_id, depth + 1, match);
+      else if (c.can_expand) next.push([c.media_content_id, depth + 1, match]);
     }
+    await Promise.all(next.map(([cid, d, m]) => expand(cid, d, m)));
   };
-  await walk(REC_ROOT, 0, false);
+  await expand(REC_ROOT, 0, false);
   const out = { at: Date.now(), clips, ok: rootOk };
   recClipCache.set(ent, out);
+  console.log(`Opnames ${ent}: ${nodes} mappen doorzocht, ${clips.length} clips, ${Date.now() - t0} ms, bereikbaar: ${rootOk}`);
   return out;
+}
+// Welke gevraagde tijdstippen een opname hebben (alleen zoeken; er wordt niets opgehaald of afgespeeld).
+async function handleRecordingAvail(client, msg) {
+  const reply = (o) => { if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify({ type: 'recording_avail', cam: msg.cam, ...o })); };
+  const ent = Object.prototype.hasOwnProperty.call(CAMERAS, msg.cam) ? CAMERAS[msg.cam] : null;
+  if (!ent || !Array.isArray(msg.ts)) return reply({ ok: false, asked: [], avail: [] });
+  const asked = msg.ts.filter((t) => typeof t === 'number' && Number.isFinite(t) && Math.abs(Date.now() - t) <= 8 * 24 * 3600e3).slice(0, 80);
+  const found = await recFindClips(ent);
+  if (!found.ok) return reply({ ok: false, asked: [], avail: [] });
+  reply({ ok: true, asked, avail: asked.filter((t) => pickClip(found.clips, t) !== null) });
 }
 async function handleRecording(client, msg) {
   const reply = (o) => { if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify({ type: 'recording', cam: msg.cam, t: msg.t, ...o })); };
   const ent = Object.prototype.hasOwnProperty.call(CAMERAS, msg.cam) ? CAMERAS[msg.cam] : null;
   if (!ent) return reply({ error: 'Camera is niet gekoppeld.' });
   const t = typeof msg.t === 'number' && Number.isFinite(msg.t) ? msg.t : NaN;
-  if (!Number.isFinite(t) || Math.abs(Date.now() - t) > 48 * 3600e3) return reply({ error: 'Ongeldig tijdstip.' });
+  if (!Number.isFinite(t) || Math.abs(Date.now() - t) > 8 * 24 * 3600e3) return reply({ error: 'Ongeldig tijdstip.' });
   const found = await recFindClips(ent);
   if (!found.ok) return reply({ error: 'UniFi-opnames zijn via Home Assistant niet bereikbaar.' });
   const clip = pickClip(found.clips, t);

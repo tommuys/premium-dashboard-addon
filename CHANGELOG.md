@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.92
+- Tuin: foutieve storingsmelding opgelost; "no_error" telt niet meer als storing. Rode waarschuwing alleen bij een echte storing.
+- Tuin: grasrobotafbeelding 40% groter; maaigeschiedenis-grafiek hoger.
+- Tuin: maaihoogte-eenheid komt uit Home Assistant; de waarde wordt bij het aanpassen gecontroleerd op het bereik van de maaier en de weergave wordt direct ververst.
+- Tuin: gebruiksduur van het maaimes in Nederlandse opmaak (bijv. 1.105,9 uur).
+- Tuin: weekverwachting toont altijd zeven dagen. Ontbreekt een dag, dan staat er "Geen gegevens" in plaats van verzonnen waarden. Recente neerslag is niet beschikbaar en wordt daarom niet meegerekend.
+- Camera's: periodefilter 24 uur, 48 uur en 7 dagen (afhankelijk van de beschikbare historiek).
+- Camera's: tik op het beeld voor het livebeeld. Persoon- en aanbelgebeurtenissen van de laatste 2 minuten krijgen een subtiele puls.
+- Camera's: gebeurtenissen zijn groter. De afspeelknop verschijnt alleen als de server bevestigt dat er een opname is; anders staat er "Geen opname".
+- Camera's: de opnamezoektocht is parallel en wordt 5 minuten onthouden. Wachten duurt maximaal 75 seconden, daarna volgt een melding.
+- Verificatie: automatische tests en synthetische data. Nog niet gecontroleerd op de echte Home Assistant: opnamen (tijd-matching), maaihoogte-eenheid en maaigeschiktheid.
+
+
 ## 0.2.91
 - Tuin: de pagina scrolt weer verticaal. De kaarten krimpen niet meer, zodat de weerstrip onderaan bereikbaar is.
 

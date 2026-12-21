@@ -1713,3 +1713,18 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 
 /* Tuin (0.2.91): kaarten krimpen niet meer, zodat de pagina verticaal scrolt */
 .main.garden-on .gardenpage > *{flex:none}
+
+/* 0.2.92: Tuin- en camerafinetuning */
+.main.garden-on .gd-img{height:420px}
+.gd-act .cl-svg{width:100%;height:auto}
+.gd-day-empty{opacity:.55}
+.cm-row .cm-evt{font-size:19px}
+.cm-row .cm-evn{font-size:18px}
+.cm-row .cm-evc{font-size:16px}
+.cm-row .cm-evx{font-size:14px;color:#7f8fb0;margin-left:auto}
+.cm-tile.is-link{cursor:pointer;transition:border-color .2s}
+.cm-tile.is-link:hover{border-color:rgba(127,224,160,.45)}
+.cm-hint{font-size:13px;color:#8fb4ff;margin-top:2px}
+.cm-dot{width:9px;height:9px;border-radius:50%;background:#ffc86b;box-shadow:0 0 8px rgba(255,200,110,.8);flex:none}
+@keyframes cmPulse{0%,100%{background:transparent}50%{background:rgba(255,200,110,.14)}}
+.cm-row.is-new{border-radius:12px;animation:cmPulse 1.2s ease-in-out 3}
