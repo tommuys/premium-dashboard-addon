@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.44
+- Overzicht: de klimaattegels Beneden en Boven tonen weer de actuele temperatuur en de doeltemperatuur (er was een naamconflict tussen twee functies).
+
+
 ## 0.2.43
 - Volvo EX40: kilometerstand, deurstatus (voor links, voor rechts, achter links, achter rechts) en achterklep op de voertuigkaart en op de voertuigpagina. Koppelen via de optie voertuig_entiteiten (volvo.km, volvo.deur_lv, volvo.deur_rv, volvo.deur_la, volvo.deur_ra, volvo.achterklep).
 - Deurstatus: aan = open. Controleer dit na het koppelen op een open deur.

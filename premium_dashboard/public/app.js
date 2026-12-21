@@ -169,8 +169,8 @@ function render() {
   document.getElementById('greet').textContent = greetingFor(now) + '!';
   document.getElementById('subline').textContent = sublineFor(now, w && w.state);
   renderWeather();
-  renderClimate('clim-beneden', E.climBeneden, 'Beneden');
-  renderClimate('clim-boven', E.climBoven, 'Boven');
+  renderClimateTile('clim-beneden', E.climBeneden, 'Beneden');
+  renderClimateTile('clim-boven', E.climBoven, 'Boven');
   renderDoor();
   
   renderCars();
@@ -217,7 +217,7 @@ function renderWeather() {
   box.appendChild(days);
 }
 
-function renderClimate(boxId, entityId, title) {
+function renderClimateTile(boxId, entityId, title) {
   const box = document.getElementById(boxId);
   box.replaceChildren();
   const s = st(entityId);
