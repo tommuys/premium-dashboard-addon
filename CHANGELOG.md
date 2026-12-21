@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.68
+- Klimaat: zichtbaar bolletje op de gewenste temperatuur in het wieltje. Bij een aan staande airco is het geel en draaibaar; bij een uitstaande airco is het grijs en alleen zichtbaar.
+- Verificatie: getest met synthetische data en de automatische tests. Nog niet gecontroleerd op de echte airco's.
+
+
 ## 0.2.67
 - Klimaat: het wieltje reageert op slepen. De temperatuur wordt verstuurd bij loslaten.
 - Klimaat: de aan-schakelaar zet de airco op verwarmen (of auto/koelen). Voorheen werd ventileren gekozen, waardoor de compressor niet draaide.

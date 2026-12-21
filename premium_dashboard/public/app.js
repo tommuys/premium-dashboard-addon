@@ -1272,6 +1272,13 @@ function climateUnitCard(u) {
   arc.setAttribute('stroke-dasharray', (2 * Math.PI * 104).toFixed(1)); arc.setAttribute('stroke-dashoffset', (2 * Math.PI * 104 * (1 - frac)).toFixed(1));
   arc.setAttribute('transform', 'rotate(-90 120 120)'); svg.appendChild(arc);
   dial.appendChild(svg);
+  // Uitstaande airco: grijs bolletje op de gewenste temperatuur (niet draaibaar, alleen zichtbaar).
+  if (!(on && tgt !== null) && tgt !== null) {
+    const kn = document.createElementNS(NS, 'circle'); kn.setAttribute('class', 'cl-knob off'); kn.setAttribute('r', 14);
+    const th = (-90 + ((tgt - 10) / 20) * 360) * Math.PI / 180;
+    kn.setAttribute('cx', (120 + 104 * Math.cos(th)).toFixed(1)); kn.setAttribute('cy', (120 + 104 * Math.sin(th)).toFixed(1));
+    svg.appendChild(kn);
+  }
   // Wieltje: slepen over de ring stelt de gewenste temperatuur in; pas bij loslaten wordt het verstuurd.
   if (on && tgt !== null) {
     const step = Number(a.target_temp_step) || 0.5;
@@ -1284,13 +1291,17 @@ function climateUnitCard(u) {
       v = Math.round(v / step) * step;
       return Math.min(hi, Math.max(lo, v));
     };
+    // Zichtbaar bolletje op de gewenste temperatuur: laat zien dat je aan het wieltje kunt draaien.
+    const knob = document.createElementNS(NS, 'circle'); knob.setAttribute('class', 'cl-knob'); knob.setAttribute('r', 14);
+    const place = (v) => { const th = (-90 + ((v - 10) / 20) * 360) * Math.PI / 180; knob.setAttribute('cx', (120 + 104 * Math.cos(th)).toFixed(1)); knob.setAttribute('cy', (120 + 104 * Math.sin(th)).toFixed(1)); };
+    place(tgt); svg.appendChild(knob);
     let drag = null;
     svg.style.touchAction = 'none'; svg.style.cursor = 'pointer';
     svg.addEventListener('pointerdown', (ev) => { drag = { v: tgt }; svg.setPointerCapture(ev.pointerId); });
     svg.addEventListener('pointermove', (ev) => {
       if (!drag) return;
       const v = valueAt(ev);
-      if (v !== drag.v) { drag.v = v; const tvEl = card.querySelector('.cl-tval'); if (tvEl) tvEl.textContent = v.toFixed(1).replace('.', ',') + '°'; }
+      if (v !== drag.v) { drag.v = v; place(v); const tvEl = card.querySelector('.cl-tval'); if (tvEl) tvEl.textContent = v.toFixed(1).replace('.', ',') + '°'; }
     });
     const endDrag = () => {
       if (!drag) return;
