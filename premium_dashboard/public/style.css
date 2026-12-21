@@ -1515,3 +1515,23 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .veh-tr{display:grid;grid-template-columns:2.2fr 1fr 1fr;gap:10px;padding:6px 4px;font-size:17px;color:#e6edfb;border-bottom:1px solid rgba(150,190,255,.12)}
 .veh-tr.veh-th{font-size:14px;color:#9fb0cf;text-transform:uppercase;letter-spacing:.04em}
 .veh-tr span:nth-child(n+2){text-align:right}
+/* 0.2.76: voertuigen en laden, tweede optimalisatie */
+.main.car-on .veh-batpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.main.car-on .veh-batrow{display:flex;flex-direction:column;gap:10px}
+.main.car-on .veh-batcard{padding:16px 20px;min-height:0}
+.main.car-on .veh-batcard .cl-svg{height:auto !important;flex:none !important;width:100% !important}
+.main.car-on .veh-histcard{padding:16px 22px}
+.main.car-on .veh-histcard .veh-tr{grid-template-columns:1.4fr 0.8fr 0.9fr 1.3fr;font-size:17px}
+.veh-warn{color:#ffb86b !important;font-weight:600}
+.veh-warn .ico{color:#ffb86b}
+.veh-warn .ico svg{stroke:#ffb86b}
+.main.car-on .veh-act{min-height:64px;font-size:20px;display:inline-flex;align-items:center;gap:12px;padding:0 22px;border-radius:18px}
+.main.car-on .veh-act .ico svg{width:26px;height:26px}
+.main.car-on .veh-btns{gap:14px}
+.veh-tr{grid-template-columns:1.6fr 1fr 1fr 1.6fr}
+.veh-tr span:nth-child(n+2){text-align:right}
+.veh-facts .ico,.veh-warn .ico{width:22px;height:22px;display:inline-flex;margin-right:8px;vertical-align:middle}
+.veh-facts .ico svg,.veh-warn .ico svg{width:22px;height:22px}
+/* 0.2.76b: laadpaaltegel: status, laadvermogen en geladen energie prominent */
+.main.car-on .lp-facts .evv{font-size:30px;font-weight:400;color:#fff}
+.main.car-on .lp-facts .ek{font-size:17px}

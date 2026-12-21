@@ -81,6 +81,9 @@ let retry = 0;
 // ---------- DOM-hulpen (veilig: geen innerHTML) ----------
 // Eigen iconen (lucide-stijl, 24×24) die niet in icons.js staan.
 const EXTRA_ICONS = {
+  alert: [["path", { d: "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" }], ["path", { d: "M12 9v4" }], ["path", { d: "M12 17h.01" }]],
+  lock: [["rect", { x: 3, y: 11, width: 18, height: 11, rx: 2 }], ["path", { d: "M7 11V7a5 5 0 0 1 10 0v4" }]],
+  unlock: [["rect", { x: 3, y: 11, width: 18, height: 11, rx: 2 }], ["path", { d: "M7 11V7a5 5 0 0 1 9.9-1" }]],
   user: [["circle", { cx: 12, cy: 8, r: 4 }], ["path", { d: "M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" }]],
   package: [["rect", { x: 3, y: 7, width: 18, height: 13, rx: 2 }], ["path", { d: "M3 12h18" }], ["path", { d: "M9 7V4h6v3" }]],
   motion: [["path", { d: "M2 12c2-4 4-4 6 0s4 4 6 0 4-4 6 0" }], ["path", { d: "M2 18c2-3 4-3 6 0s4 3 6 0 4-3 6 0" }]],
@@ -1119,7 +1122,7 @@ function lineChart(series, hours, opts) {
   let lo = Math.min(...inWin.map((q) => q[1])), hi = Math.max(...inWin.map((q) => q[1]));
   if (o.target !== null && o.target !== undefined && !Number.isNaN(o.target)) { lo = Math.min(lo, o.target); hi = Math.max(hi, o.target); }
   if (o.range) { lo = Math.min(lo, o.range.lo); hi = Math.max(hi, o.range.hi); }
-  const ticks = niceTicks(lo, hi);
+  const ticks = (Array.isArray(o.ticks) && o.ticks.length) ? o.ticks : niceTicks(lo, hi);
   const v0 = ticks[0], v1 = ticks[ticks.length - 1];
   const x = (t) => pl + (t - t0) / Math.max(1, t1 - t0) * (W - pl - pr);
   const y = (v) => pt + (1 - (v - v0) / Math.max(0.0001, v1 - v0)) * (H - pt - pb);
@@ -1898,12 +1901,12 @@ function plugNl(v) { const m = { connected: 'Aangesloten', disconnected: 'Niet a
 function nlState(v) { const map = { locked: 'Vergrendeld', unlocked: 'Ontgrendeld', open: 'Open', closed: 'Dicht', on: 'Aan', off: 'Uit', unknown: 'Onbekend' }; return map[v] || capFirst(v); }
 // Bediening alleen als de koppeling in de opties staat.
 function vehicleControls(k) {
-  const box = el('section', 'card veh-ctrl');
+  const box = el('div', 'veh-ctrl');
   box.appendChild(el('div', 'lbl', 'Bediening'));
   const ex = vehicles && vehicles[k + '.klimaat'], exL = vehicles && vehicles[k + '.laden'], exS = vehicles && vehicles[k + '.slot'];
   const row = el('div', 'veh-btns');
   if (ex && bedienOn('klimaat')) {
-    const b = el('button', 'veh-act', 'Klimaat vooraf starten'); b.type = 'button';
+    const b = el('button', 'veh-act', 'Klimaat vooraf starten'); b.type = 'button'; b.prepend(icon('thermometer'));
     b.addEventListener('click', () => askConfirm('Klimaat starten?', 'Het voertuig start de klimaatregeling. Bevestig om door te gaan.', () => send({ type: 'call_service', entity_id: ex, service: 'button.press' })));
     row.appendChild(b);
   }
@@ -1914,7 +1917,7 @@ function vehicleControls(k) {
     row.appendChild(b);
   }
   if (exS && bedienOn('slot')) {
-    const b = el('button', 'veh-act', 'Vergrendelen'); b.type = 'button';
+    const b = el('button', 'veh-act', 'Vergrendelen'); b.type = 'button'; b.prepend(icon('lock'));
     b.addEventListener('click', () => askConfirm('Voertuig vergrendelen?', 'Het voertuig wordt vergrendeld. Ontgrendelen is niet via het dashboard mogelijk.', () => send({ type: 'call_service', entity_id: exS, service: 'lock.lock' })));
     row.appendChild(b);
   }
@@ -1943,7 +1946,7 @@ function vehicleCard(k) {
   big.appendChild(el('span', 'veh-pct ' + batClass(bat), bat !== null ? fmt0(bat) + '%' : '–'));
   big.appendChild(el('span', 'veh-rng', rS && !unavailable(rS) && num(rS.state) !== null ? fmt0(num(rS.state)) + ' km' : '– km'));
   card.appendChild(big);
-  const barLvl = bat === null ? 'none' : bat > 50 ? 'ok' : bat >= 20 ? 'warn' : 'crit';
+  const barLvl = bat === null ? 'none' : batClass(bat);
   const bar = el('div', 'bat vbar ' + barLvl); const fill = document.createElement('i'); fill.style.width = (bat !== null ? Math.max(0, Math.min(100, bat)) : 0) + '%'; bar.appendChild(fill); card.appendChild(bar);
   const facts = el('div', 'veh-facts');
   const pw = pwS && !unavailable(pwS) && num(pwS.state) !== null ? num(pwS.state) / 1000 : null;
@@ -1959,7 +1962,13 @@ function vehicleCard(k) {
     facts.appendChild(energyRow('Laadtijd', fmt0(mins) + ' min · klaar om ' + end.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }), ''));
   }
   facts.appendChild(energyRow('Kilometerstand', kmN !== null ? kmN.toLocaleString('nl-BE') + ' km' : '–', ''));
-  facts.appendChild(energyRow('Deuren', drs.known ? (drs.open.length ? 'Open: ' + drs.open.join(', ') : 'Alle dicht') : '–', ''));
+  { const dR = energyRow('Deuren', drs.known ? (drs.open.length ? 'Open: ' + drs.open.join(', ') : 'Alle dicht') : '–', ''); if (drs.open.length) { dR.classList.add('veh-warn'); dR.prepend(icon('alert')); } facts.appendChild(dR); }
+  if (k === 'volvo') {
+    const ach = vehicles['volvo.achterklep'] ? st(vehicles['volvo.achterklep']) : null;
+    if (ach && !unavailable(ach)) { const open = ach.state === 'on'; const r = energyRow('Achterklep', open ? 'Open' : 'Dicht', ''); if (open) { r.classList.add('veh-warn'); r.prepend(icon('alert')); } facts.appendChild(r); }
+    const sl = vehicles['volvo.slot'] ? st(vehicles['volvo.slot']) : null;
+    if (sl && !unavailable(sl)) { const un = sl.state === 'unlocked'; const r = energyRow('Slot', un ? 'Ontgrendeld' : 'Vergrendeld', ''); if (un) { r.classList.add('veh-warn'); r.prepend(icon('unlock')); } facts.appendChild(r); }
+  }
   card.appendChild(facts);
   const ctrl = vehicleControls(k);
   if (ctrl) card.appendChild(ctrl);
@@ -1967,42 +1976,6 @@ function vehicleCard(k) {
   const lastU = bS && bS.last_updated ? new Date(bS.last_updated) : null;
   const staleBat = d.bat() ? isStale(d.bat(), 30) : null;
   if (lastU && !isNaN(lastU)) card.appendChild(el('div', 'veh-upd' + (staleBat ? ' stale' : ''), (staleBat ? 'Verouderd · ' : '') + 'Laatst bijgewerkt ' + lastU.toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })));
-  const rh = el('div', 'cl-rhead'); rh.appendChild(el('span', 'cl-rtitle', 'Batterij'));
-  const tabs = el('div', 'cl-tabs');
-  for (const [h, lab] of [[24, '24 uur'], [168, '7 dagen']]) {
-    const b = el('button', 'cl-tab' + (vehRange === h ? ' on' : ''), lab); b.type = 'button';
-    b.addEventListener('click', () => { vehRange = h; vehRequested = ''; requestVehicleHistory(); renderVehicles(); });
-    tabs.appendChild(b);
-  }
-  rh.appendChild(tabs); card.appendChild(rh);
-  const bh = d.bat() ? HIST[d.bat() + '|' + vehRange] : null;
-  if (Array.isArray(bh) && bh.length > 1) card.appendChild(lineChart([{ pts: bh, cls: 'gold' }], vehRange, { unit: '%', h: 250, range: { lo: 0, hi: 100 } }));
-  else card.appendChild(el('div', 'note', 'Batterijgeschiedenis verschijnt na enkele uren.'));
-  if (d.power()) {
-    const ph = HIST[d.power() + '|168'];
-    const sess = chargeSessions(Array.isArray(ph) ? ph : []);
-    const sec = el('div', 'veh-sess');
-    sec.appendChild(el('div', 'lbl', 'Laadsessies (7 dagen)'));
-    if (!sess.length) sec.appendChild(el('div', 'note', 'Geen laadsessies gevonden in de afgelopen 7 dagen.'));
-    if (sess.length) {
-      const tbl = el('div', 'veh-tbl');
-      const hd = el('div', 'veh-tr veh-th'); hd.appendChild(el('span', null, 'Datum')); hd.appendChild(el('span', null, 'kWh')); hd.appendChild(el('span', null, 'Laadduur')); tbl.appendChild(hd);
-      for (const s of sess.slice(0, 4)) {
-        const r = el('div', 'veh-tr');
-        r.appendChild(el('span', null, new Date(s.start).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })));
-        r.appendChild(el('span', null, fmtKwh(s.kwh)));
-        r.appendChild(el('span', null, fmtDur(s.end - s.start)));
-        tbl.appendChild(r);
-      }
-      sec.appendChild(tbl);
-    }
-    card.appendChild(sec);
-  } else {
-    const sec0 = el('div', 'veh-sess');
-    sec0.appendChild(el('div', 'lbl', 'Laadsessies (7 dagen)'));
-    sec0.appendChild(el('div', 'note', 'Niet beschikbaar: deze koppeling levert geen laadvermogen.'));
-    card.appendChild(sec0);
-  }
   return card;
 }
 // Compacte laadpalentegel: status, laadvermogen, sessies en geladen energie (7 dagen).
@@ -2015,7 +1988,7 @@ function laadpaalCard() {
   c.appendChild(top);
   const pwS = st(E.volvoPower);
   const pw = pwS && !unavailable(pwS) && num(pwS.state) !== null ? num(pwS.state) / 1000 : null;
-  const facts = el('div', 'veh-facts');
+  const facts = el('div', 'veh-facts lp-facts');
   facts.appendChild(energyRow('Laadvermogen', pw !== null ? fmtKw(pw) + ' kW' : '–', ''));
   const sess = chargeSessions(Array.isArray(HIST[E.volvoPower + '|168']) ? HIST[E.volvoPower + '|168'] : []);
   const kwh = sess.reduce((x, q) => x + (q.kwh || 0), 0);
@@ -2027,12 +2000,56 @@ function laadpaalCard() {
     const kwhLs = num(ls.state);
     const la = ls.attrs || {};
     const tf = (s) => { const d = s ? new Date(s) : null; return d && !isNaN(d) ? d.toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '–'; };
-    const reden = la.stop_reason ? ' · ' + la.stop_reason : '';
+    const reden = la.stop_reason ? ' · ' + (STOP_NL[la.stop_reason] || la.stop_reason) : '';
     facts.appendChild(energyRow('Laatste laadsessie', kwhLs !== null ? fmtKwh(kwhLs) + ' kWh' : '–', tf(la.started_at) + ' – ' + tf(la.stopped_at) + reden));
   }
-  facts.appendChild(energyRow('Kosten', 'Niet ingesteld', ''));
-  facts.appendChild(energyRow('Terugbetaling thuisladen', 'Niet ingesteld', ''));
   c.appendChild(facts);
+  return c;
+}
+const STOP_NL = { EVDisconnected: 'Voertuig losgekoppeld', Local: 'Lokaal gestopt', Remote: 'Op afstand gestopt', EmergencyStop: 'Noodstop', PowerLoss: 'Stroomuitval' };
+function batteryRow() {
+  const wrap = el('div', 'veh-batrow');
+  const rh = el('div', 'cl-rhead'); rh.appendChild(el('span', 'cl-rtitle', 'Batterij'));
+  const tabs = el('div', 'cl-tabs');
+  for (const [h, lab] of [[24, '24 uur'], [168, '7 dagen']]) {
+    const b = el('button', 'cl-tab' + (vehRange === h ? ' on' : ''), lab); b.type = 'button';
+    b.addEventListener('click', () => { vehRange = h; vehRequested = ''; requestVehicleHistory(); renderVehicles(); });
+    tabs.appendChild(b);
+  }
+  rh.appendChild(tabs); wrap.appendChild(rh);
+  const pair = el('div', 'veh-batpair');
+  for (const k of VEH_ORDER) {
+    const d = VEH_DEF[k];
+    const c = el('section', 'card veh-batcard'); c.appendChild(el('div', 'lbl', d.name + ' · batterijpercentage'));
+    const bh = d.bat() ? HIST[d.bat() + '|' + vehRange] : null;
+    if (Array.isArray(bh) && bh.length > 1) c.appendChild(lineChart([{ pts: bh, cls: 'gold' }], vehRange, { unit: '%', h: 250, range: { lo: 0, hi: 100 }, ticks: [0, 25, 50, 75, 100] }));
+    else c.appendChild(el('div', 'note', 'Batterijgeschiedenis verschijnt na enkele uren.'));
+    pair.appendChild(c);
+  }
+  wrap.appendChild(pair);
+  return wrap;
+}
+function historyCard() {
+  const c = el('section', 'card veh-histcard'); c.appendChild(el('div', 'lbl', 'Laadhistoriek'));
+  const tbl = el('div', 'veh-tbl');
+  const hd = el('div', 'veh-tr veh-th'); for (const t of ['Datum', 'kWh', 'Laadduur', 'Bron']) hd.appendChild(el('span', null, t)); tbl.appendChild(hd);
+  const ls = st(E.laatsteSessie);
+  if (ls && !unavailable(ls) && num(ls.state) !== null) {
+    const la = ls.attrs || {}; const r = el('div', 'veh-tr');
+    r.appendChild(el('span', null, la.started_at ? new Date(la.started_at).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '–'));
+    r.appendChild(el('span', null, fmtKwh(num(ls.state))));
+    r.appendChild(el('span', null, la.started_at && la.stopped_at ? fmtDur(new Date(la.stopped_at) - new Date(la.started_at)) : '–'));
+    r.appendChild(el('span', null, 'Plugchoice')); tbl.appendChild(r);
+  }
+  const sess = chargeSessions(Array.isArray(HIST[E.volvoPower + '|168']) ? HIST[E.volvoPower + '|168'] : []);
+  for (const s of sess.slice(0, 6)) {
+    const r = el('div', 'veh-tr');
+    r.appendChild(el('span', null, new Date(s.start).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })));
+    r.appendChild(el('span', null, fmtKwh(s.kwh))); r.appendChild(el('span', null, fmtDur(s.end - s.start)));
+    r.appendChild(el('span', null, 'Volvo (schatting)')); tbl.appendChild(r);
+  }
+  if (tbl.childNodes.length === 1) c.appendChild(el('div', 'note', 'Geen laadsessies gevonden in de afgelopen 7 dagen.'));
+  else c.appendChild(tbl);
   return c;
 }
 function renderVehicles() {
@@ -2046,6 +2063,8 @@ function renderVehicles() {
   for (const k of VEH_ORDER) row.appendChild(vehicleCard(k));
   box.appendChild(row);
   box.appendChild(laadpaalCard());
+  box.appendChild(batteryRow());
+  box.appendChild(historyCard());
 }
 
 // ---------- Muziek (detailpagina, fase 5) ----------

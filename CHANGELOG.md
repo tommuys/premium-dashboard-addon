@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.76
+- Voertuigen en laden: de voertuigtegels tonen alleen actuele gegevens en bediening. Daaronder staan de laadpaaltegel, de twee batterijgrafieken (0–100%) naast elkaar, en de laadhistoriek.
+- Voertuigen en laden: waarschuwing (oranje, met icoon) bij open deuren, open achterklep of een ontgrendeld voertuig. Bedieningsknoppen zijn groter en hebben iconen.
+- Voertuigen en laden: "EVDisconnected" wordt getoond als "Voertuig losgekoppeld". De regels Kosten en Terugbetaling zijn verwijderd.
+- Laadhistoriek: de sessie van de Plugchoice-lader en de schatting van de Volvo staan in een tabel, met de bron erbij.
+- Verificatie: getest met synthetische data en de automatische tests. Nog niet gecontroleerd met de echte gegevens en bedieningsknoppen.
+
+
 ## 0.2.75
 - Voertuigen en laden: scrollen werkt; de kaarten krimpen niet meer weg.
 - Voertuigen en laden: afbeeldingen 20% kleiner, actieradius groter naast het percentage, batterijbalk groen, oranje of rood op niveau.
