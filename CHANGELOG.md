@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.82
+- Muziek: zoeken op artiest, nummer of album. Nummers en albums spelen af in de gekozen ruimte.
+- Verificatie: zoeken in Home Assistant is getest. Het zoeken en afspelen van nummers vanuit het dashboard is nog niet gecontroleerd op het echte scherm.
+
+
 ## 0.2.81
 - Muziek: artiest zoeken werkt ook met kleine letters (eerste letter van elk woord wordt hoofdletter; daarna wordt de tekst zoals getypt geprobeerd).
 - Muziek: de zoekdienst kiest een geladen Music Assistant-integratie.

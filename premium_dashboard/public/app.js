@@ -2206,7 +2206,8 @@ function browseCard() {
   return c;
 }
 // Artiest zoeken (Music Assistant via Home Assistant), ruimte kiezen, afspelen en volume per ruimte.
-const maState = { query: '', results: [], loading: false, error: '', room: 'media_player.woonkamer', status: '' };
+const maState = { query: '', results: [], loading: false, error: '', room: 'media_player.woonkamer', status: '', kind: 'artist' };
+const MA_KINDS_NL = [['artist', 'Artiest'], ['track', 'Nummer'], ['album', 'Album']];
 const MA_ROOMS = [['media_player.woonkamer', 'Woonkamer'], ['media_player.keuken', 'Keuken'], ['media_player.gang', 'Gang'], ['media_player.badkamer', 'Badkamer']];
 function roomName(id) { const r = MA_ROOMS.find((x) => x[0] === id); return r ? r[1] : id; }
 function onMaMsg(m) {
@@ -2220,18 +2221,25 @@ function onMaMsg(m) {
 }
 function maSearchCard() {
   const c = el('section', 'card ma-card');
-  c.appendChild(el('div', 'lbl', 'Artiest zoeken en afspelen'));
+  c.appendChild(el('div', 'lbl', 'Zoeken en afspelen'));
   const row = el('div', 'ma-row');
   const inp = document.createElement('input'); inp.type = 'search'; inp.placeholder = 'Artiest, bv. Queen'; inp.className = 'ma-input'; inp.value = maState.query;
   const doSearch = () => {
     const q = inp.value.trim();
     if (q.length < 2) { maState.error = 'Zoek op minimaal 2 tekens.'; renderMusic(); return; }
     maState.query = q; maState.loading = true; maState.error = ''; maState.results = [];
-    send({ type: 'ma_search', query: q }); renderMusic();
+    send({ type: 'ma_search', query: q, kind: maState.kind }); renderMusic();
   };
   inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
   const btn = el('button', 'mu-btn ma-go', 'Zoek'); btn.type = 'button'; btn.addEventListener('click', doSearch);
   row.appendChild(inp); row.appendChild(btn); c.appendChild(row);
+  const kinds = el('div', 'ma-rooms');
+  for (const [k, lab] of MA_KINDS_NL) {
+    const b = el('button', 'cl-tab' + (maState.kind === k ? ' on' : ''), lab); b.type = 'button';
+    b.addEventListener('click', () => { maState.kind = k; maState.results = []; renderMusic(); });
+    kinds.appendChild(b);
+  }
+  c.appendChild(kinds);
   const rooms = el('div', 'ma-rooms');
   for (const [id, lab] of MA_ROOMS) {
     const b = el('button', 'cl-tab' + (maState.room === id ? ' on' : ''), lab); b.type = 'button';
@@ -2247,7 +2255,7 @@ function maSearchCard() {
       const item = el('div', 'ma-item');
       item.appendChild(el('span', 'ma-name', r.name));
       const play = el('button', 'mu-btn ma-play', 'Afspelen in ' + roomName(maState.room)); play.type = 'button';
-      play.addEventListener('click', () => { maState.status = 'Bezig met starten…'; send({ type: 'ma_play', player: maState.room, uri: r.uri }); renderMusic(); });
+      play.addEventListener('click', () => { maState.status = 'Bezig met starten…'; send({ type: 'ma_play', player: maState.room, uri: r.uri, kind: maState.kind }); renderMusic(); });
       item.appendChild(play); list.appendChild(item);
     }
     c.appendChild(list);
