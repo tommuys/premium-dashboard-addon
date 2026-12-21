@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.84
+- Muziek: afspelen wacht maximaal 75 seconden op Music Assistant. Eerder gaf het dashboard na 30 seconden "Afspelen mislukt", terwijl de muziek nog laadde.
+- Verificatie: getest met de automatische tests. Nog niet gecontroleerd op het echte afspelen vanuit het dashboard.
+
+
 ## 0.2.83
 - Muziek: een artiest speelt af in radiomodus. Music Assistant start dan sneller, in plaats van eerst de volledige lijst van de artiest te laden.
 - Verificatie: getest in Home Assistant en met de automatische tests. Nog niet gecontroleerd op het echte afspelen vanuit het dashboard.

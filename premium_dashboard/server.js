@@ -151,13 +151,13 @@ function sendHa(obj) {
   return false;
 }
 
-function request(obj) {
+function request(obj, tmo) {
   const id = ++msgId;
   return new Promise((resolve) => {
     const timer = setTimeout(() => {
       pending.delete(id);
-      resolve({ success: false, error: { message: 'Time-out: Home Assistant reageerde niet binnen 30 seconden.' } });
-    }, CMD_TIMEOUT_MS);
+      resolve({ success: false, error: { message: 'Time-out: Home Assistant reageerde niet binnen ' + Math.round((tmo || CMD_TIMEOUT_MS) / 1000) + ' seconden.' } });
+    }, tmo || CMD_TIMEOUT_MS);
     pending.set(id, { resolve, timer });
     if (!sendHa({ ...obj, id })) {
       clearTimeout(timer);
@@ -472,7 +472,7 @@ async function handleMaPlay(client, msg) {
   if (typeof msg.uri !== 'string' || !MA_URI_RE.test(msg.uri)) return reply({ error: 'Ongeldig item.' });
   const entry = await maEntry();
   if (!entry) return reply({ error: 'Music Assistant niet gevonden.' });
-  const res = await request({ type: 'call_service', domain: 'music_assistant', service: 'play_media', service_data: { media_id: msg.uri, media_type: MA_KINDS[msg.kind] ? msg.kind : 'artist', enqueue: 'replace', radio_mode: (msg.kind || 'artist') === 'artist' }, target: { entity_id: msg.player } });
+  const res = await request({ type: 'call_service', domain: 'music_assistant', service: 'play_media', service_data: { media_id: msg.uri, media_type: MA_KINDS[msg.kind] ? msg.kind : 'artist', enqueue: 'replace', radio_mode: (msg.kind || 'artist') === 'artist' }, target: { entity_id: msg.player } }, 75000);
   reply(res.success ? { ok: true, player: msg.player } : { error: 'Afspelen mislukt.' });
 }
 async function handleHistory(client, msg) {
