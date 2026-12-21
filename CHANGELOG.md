@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.94
+- Camera's: de filters (periode, camera en type) zijn verwijderd. De gebeurtenissenlijst toont de gebeurtenissen van de afgelopen 24 uur.
+
+
 ## 0.2.93
 - Camera's: de herhaalde tekst onder de beelden is vervangen door een fullscreen-icoon rechtsboven. Tik op het beeld of het icoon voor het livebeeld.
 - Camera's: de "…" bij gebeurtenissen is vervangen door een duidelijke status: "Controleren…", "Geen opname" of "Onbekend" als Home Assistant niet antwoordt. De afspeelknop verschijnt alleen bij een bevestigde opname.

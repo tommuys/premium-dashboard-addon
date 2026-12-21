@@ -2987,9 +2987,6 @@ function renderCams() {
   const side = el('section', 'card cm-events');
   const rangeLab = (CAM_RANGES.find((r) => r[0] === camRange) || [0, ''])[1];
   side.appendChild(el('div', 'lbl', 'Gebeurtenissen (' + rangeLab + ')'));
-  side.appendChild(camFilterRow('Periode', camRange, CAM_RANGES, (v) => { camRange = v; renderCams(); }));
-  side.appendChild(camFilterRow('Camera', camFilterCam, [['alle', 'Alle'], ...Object.keys(CAM_NAMES).map((k) => [k, CAM_NAMES[k]])], (v) => { camFilterCam = v; renderCams(); }));
-  side.appendChild(camFilterRow('Type', camFilterTyp, [['alle', 'Alle'], ...CAM_SHOWN.map((typ) => [typ, CAM_LABEL[typ]])], (v) => { camFilterTyp = v; renderCams(); }));
   const all = camEvents();
   const ev = all.filter((e) => (camFilterCam === 'alle' || e.cam === camFilterCam) && (camFilterTyp === 'alle' || e.typ === camFilterTyp));
   requestCamAvail(ev.slice(0, 80));
