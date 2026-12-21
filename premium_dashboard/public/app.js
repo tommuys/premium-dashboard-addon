@@ -270,6 +270,7 @@ function renderClimateTile(boxId, entityId, title) {
   svg.appendChild(bg); svg.appendChild(fg);
   ring.appendChild(svg);
   const val = el('div', 'val');
+  val.appendChild(el('div', 'cc-name', title));
   const c = el('div', 'cur');
   c.appendChild(document.createTextNode(fmt1(cur)));
   c.appendChild(el('sup', null, '°'));

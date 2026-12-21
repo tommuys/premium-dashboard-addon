@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.100
+- Overzicht: weer, klimaat beneden en klimaat boven staan in één rij, met een verdeling van 40 % weer, 30 % beneden en 30 % boven. De drie tegels zijn even hoog.
+- Overzicht: beneden en boven zijn weer aparte tegels. De temperatuurcirkel staat in het midden, daaronder de modusknop en daaronder de min- en plusknop naast elkaar.
+- Verificatie: syntaxiscontrole. Nog niet gecontroleerd op het echte scherm.
+
+
 ## 0.2.99
 - Overzicht: de klimaattegels voor beneden en boven zijn samengevoegd tot één tegel, met de twee thermostaten naast elkaar. De tegel neemt minder ruimte in.
 - Overzicht: het weer krijgt de vrijgekomen ruimte, zodat de windinformatie beter past.
