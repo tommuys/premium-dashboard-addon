@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.106
+- Overzicht: de min- en plusknoppen van de airco zijn afgeronde knoppen in plaats van afgeplatte ovalen.
+- Overzicht: de titels Beneden en Boven hebben dezelfde stijl als de andere tegeltitels.
+- Overzicht: de knop Volledige agenda is volledig zichtbaar en niet meer doorzichtig.
+- Overzicht: de begroeting houdt rekening met het tijdstip. 's Avonds en 's nachts verschijnt geen dagadvies zoals de paraplu.
+- Verificatie: syntaxiscontrole. Nog niet gecontroleerd op het echte scherm.
+
+
 ## 0.2.105
 - Overzicht: de naam van de airco (Beneden of Boven) staat linksboven in de tegel. De temperatuur staat midden in de cirkel.
 - Overzicht: de statustekst onder de temperatuur is verwijderd.

@@ -160,6 +160,10 @@ function sublineFor(d, cond) {
   if (hol) return 'Fijne ' + hol.toLowerCase() + '!';
   const weekend = d.getDay() === 0 || d.getDay() === 6;
   if (weekend) return d.getDay() === 0 ? 'Fijne zondag. Geniet van de rust.' : 'Fijne zaterdag!';
+  // 's Avonds en 's nachts geen dagadvies meer (bijv. paraplu om 22 uur).
+  const h = d.getHours();
+  if (h >= 21 || h < 6) return h < 6 ? 'Slaap lekker.' : 'Rustige avond.';
+  if (h >= 20) return 'Een rustige avond.';
   if (cond === 'rainy' || cond === 'pouring') return 'Neem vandaag een paraplu mee.';
   if (cond === 'sunny' || cond === 'clear-night') return 'Mooi weer vandaag.';
   if (cond === 'snowy' || cond === 'snowy-rainy') return 'Pas op voor sneeuw en gladheid.';
@@ -243,7 +247,7 @@ function renderClimateTile(boxId, entityId, title) {
   const box = document.getElementById(boxId);
   box.replaceChildren();
   const s = st(entityId);
-  const head = el('div', 'lbl'); head.appendChild(icon('thermometer')); head.appendChild(document.createTextNode(title));
+  const head = el('div', 'lbl cc-head'); head.appendChild(icon('thermometer')); head.appendChild(document.createTextNode(title));
   box.appendChild(head);
   if (!s || unavailable(s)) {
     box.appendChild(el('div', 'empty', s ? 'Niet beschikbaar' : 'Gegevens laden…'));
@@ -256,7 +260,7 @@ function renderClimateTile(boxId, entityId, title) {
   const color = mode === 'off' ? '#5d6b86' : (action === 'heating' || (!action && mode === 'heat')) ? '#e89a4c' : (action === 'cooling' || (!action && mode === 'cool')) ? '#6fa6e6' : '#5d6b86';
   const frac = cur !== null ? Math.max(0, Math.min(1, (cur - 5) / 25)) : 0;
   const C = 2 * Math.PI * 74;
-  box.appendChild(el('div', 'cc-name', title));
+  box.appendChild(el('div', 'lbl cc-name', title));
   const ring = el('div', 'ring');
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');
