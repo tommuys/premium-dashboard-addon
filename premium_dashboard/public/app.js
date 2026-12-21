@@ -1059,14 +1059,14 @@ function onHistory(m) {
 }
 function histSeries(ent) { return HIST[ent + '|' + climateRange]; }
 // SVG-lijndiagram zonder externe bibliotheek.
-function lineChart(series, hours) {
+function lineChart(series, hours, opts) {
+  const o = opts || {};
   const NS = 'http://www.w3.org/2000/svg';
-  const W = 720, H = 220, pl = 54, pr = 14, pt = 12, pb = 36;
+  const W = 720, H = o.h || 220, pl = 54, pr = o.endLabel ? 64 : 14, pt = 12, pb = 36;
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('class', 'cl-svg');
   const all = series.flatMap((x) => x.pts || []);
   const now = Date.now();
-  // Venster: de gekozen periode (uren) tot nu; zonder uren: de tijdspanne van de data.
   const t1 = hours ? now : (all.length ? Math.max(...all.map((q) => q[0])) : now);
   const t0 = hours ? now - hours * 3600e3 : (all.length ? Math.min(...all.map((q) => q[0])) : now - 86400e3);
   const inWin = all.filter((q) => q[0] >= t0 && q[0] <= t1);
@@ -1081,20 +1081,33 @@ function lineChart(series, hours) {
   const y = (v) => pt + (1 - (v - v0) / (v1 - v0)) * (H - pt - pb);
   for (const v of [v0, (v0 + v1) / 2, v1]) {
     const g = document.createElementNS(NS, 'line'); g.setAttribute('x1', pl); g.setAttribute('x2', W - pr); g.setAttribute('y1', y(v)); g.setAttribute('y2', y(v)); g.setAttribute('class', 'cl-grid'); svg.appendChild(g);
-    const tx = document.createElementNS(NS, 'text'); tx.setAttribute('x', pl - 8); tx.setAttribute('y', y(v) + 6); tx.setAttribute('text-anchor', 'end'); tx.setAttribute('class', 'cl-ax'); tx.textContent = v.toFixed(1).replace('.', ',') + '°';
+    const tx = document.createElementNS(NS, 'text'); tx.setAttribute('x', pl - 8); tx.setAttribute('y', y(v) + 6); tx.setAttribute('text-anchor', 'end'); tx.setAttribute('class', 'cl-ax'); tx.textContent = v.toFixed(1).replace('.', ',') + (o.unit || '°');
     svg.appendChild(tx);
   }
-  // Ontbrekende meting: geen lijn over grote gaten (liever een onderbreking dan een fictieve lijn).
-  const gap = hours && hours > 24 ? 6 * 3600e3 : 45 * 60e3;
+  // Ontbrekende meting: geen lijn over grote gaten. Stapsgewijs: een waarde geldt tot de volgende meting.
+  const gap = o.gap || (hours && hours > 24 ? 12 * 3600e3 : 3 * 3600e3);
+  const ends = [];
   for (const sr of series) {
     const pts = (sr.pts || []).filter((q) => q[0] >= t0 && q[0] <= t1).sort((a, b) => a[0] - b[0]);
-    if (pts.length < 2) continue;
+    if (pts.length < 2 && !(pts.length === 1 && o.step)) continue;
     let d = '';
     pts.forEach((q, i) => {
-      const brk = i === 0 || q[0] - pts[i - 1][0] > gap;
-      d += (brk ? 'M' : 'L') + x(q[0]).toFixed(1) + ' ' + y(q[1]).toFixed(1) + ' ';
+      const prev = pts[i - 1];
+      const brk = i === 0 || q[0] - prev[0] > gap;
+      if (brk) d += 'M' + x(q[0]).toFixed(1) + ' ' + y(q[1]).toFixed(1) + ' ';
+      else if (o.step) d += 'L' + x(q[0]).toFixed(1) + ' ' + y(prev[1]).toFixed(1) + ' L' + x(q[0]).toFixed(1) + ' ' + y(q[1]).toFixed(1) + ' ';
+      else d += 'L' + x(q[0]).toFixed(1) + ' ' + y(q[1]).toFixed(1) + ' ';
     });
+    const last = pts[pts.length - 1];
+    if (o.step && last && t1 - last[0] <= gap) d += 'L' + x(t1).toFixed(1) + ' ' + y(last[1]).toFixed(1) + ' ';
+    if (!d) continue;
     const path = document.createElementNS(NS, 'path'); path.setAttribute('d', d.trim()); path.setAttribute('class', 'cl-line ' + sr.cls); svg.appendChild(path);
+    if (last && o.endLabel && t1 - last[0] <= gap) ends.push({ v: last[1], cls: sr.cls });
+  }
+  // Waarde aan het einde van de lijn, leesbaar naast de grafiek.
+  for (const e of ends) {
+    const tx = document.createElementNS(NS, 'text'); tx.setAttribute('x', W - pr + 8); tx.setAttribute('y', y(e.v) + 6); tx.setAttribute('class', 'cl-endv ' + e.cls);
+    tx.textContent = e.v.toFixed(1).replace('.', ',') + (o.unit || '°'); svg.appendChild(tx);
   }
   // Tijdaanduidingen: vijf standen over de hele periode.
   const fmtT = (t) => new Date(t).toLocaleString('nl-BE', hours && hours > 24 ? { weekday: 'short', hour: '2-digit', minute: '2-digit' } : { hour: '2-digit', minute: '2-digit' });
@@ -1216,7 +1229,7 @@ function climateUnitCard(u) {
   }
   rh.appendChild(tabs); right.appendChild(rh);
   const ptsOf = (h) => (Array.isArray(h) ? h : []);
-  right.appendChild(lineChart([{ pts: ptsOf(histSeries(u.binnen)), cls: 'gold' }, { pts: ptsOf(histSeries(u.buiten)), cls: 'blue' }], climateRange));
+  right.appendChild(lineChart([{ pts: ptsOf(histSeries(u.binnen)), cls: 'gold' }, { pts: ptsOf(histSeries(u.buiten)), cls: 'blue' }], climateRange, { step: true, endLabel: true, h: 150 }));
   const legend = el('div', 'cl-legend');
   legend.appendChild(el('span', 'cl-lg gold', 'Binnen')); legend.appendChild(el('span', 'cl-lg blue', 'Buiten'));
   right.appendChild(legend);

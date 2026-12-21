@@ -1038,3 +1038,34 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .set-item .lp-chip{height:44px;padding:0 14px;min-width:116px;white-space:nowrap;font-size:16px;color:#c3cde6;background:rgba(255,255,255,.06);border:1px solid rgba(150,190,255,.25);border-radius:999px;cursor:pointer}
 .set-item .set-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:150px}
 .set-item .set-input{min-width:200px}
+
+/* Klimaat zonder scrollen: compacte kaarten, duidelijke temperatuurgrafiek */
+.main.climate-on .climatepage{overflow:hidden}
+.main.climate-on .cl-unit{padding:12px 18px;gap:10px;flex:1 1 0;min-height:0}
+.main.climate-on .cl-left{gap:6px}
+.main.climate-on .cl-dial{width:150px;height:150px}
+.main.climate-on .cl-ring{width:150px;height:150px}
+.main.climate-on .cl-ring-trk,.main.climate-on .cl-ring-arc{stroke-width:12}
+.main.climate-on .cl-cur{font-size:50px}
+.main.climate-on .cl-curlab{font-size:13px}
+.main.climate-on .cl-target .cl-step{width:50px;height:50px;font-size:26px}
+.main.climate-on .cl-tval{font-size:28px}
+.main.climate-on .cl-tlab{font-size:14px}
+.main.climate-on .cl-switch{height:46px;font-size:16px}
+.main.climate-on .cl-sw-track{width:48px;height:26px}
+.main.climate-on .cl-sw-track::after{width:20px;height:20px;top:3px;left:3px}
+.main.climate-on .cl-switch.on .cl-sw-track::after{transform:translateX(22px)}
+.main.climate-on .cl-m5{height:54px;font-size:13px;gap:3px;border-radius:14px}
+.main.climate-on .cl-m5 .ico svg{width:22px;height:22px}
+.main.climate-on .cl-advs{font-size:15px;padding:4px 0}
+.main.climate-on .cl-right{gap:4px}
+.main.climate-on .cl-svg{height:150px}
+.main.climate-on .cl-ax{font-size:14px}
+.main.climate-on .cl-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.main.climate-on .cl-stat{padding:6px 8px}
+.main.climate-on .cl-sval{font-size:16px}
+.main.climate-on .cl-slab{font-size:12px}
+.cl-endv{font-size:17px;font-weight:600}
+.cl-endv.gold{fill:#ffc86b}
+.cl-endv.blue{fill:#7fa6dc}
+.cl-line{stroke-width:3.5}

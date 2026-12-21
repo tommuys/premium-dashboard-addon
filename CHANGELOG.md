@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.49
+- Klimaat: de pagina past nu op één scherm zonder te scrollen (compactere temperatuurring, knoppen en meetwaarden).
+- Klimaat: de temperatuurgrafiek is een stapgrafiek: een waarde blijft staan tot de volgende meting, met de laatste temperatuur aan het einde van de lijn. Lijnen breken alleen af bij echte onderbrekingen.
+
+
 ## 0.2.48
 - Hotfix: iconen in de keuzeknoppen (Iconen kamers, Verlichting) hadden een onbegrensde maat; nu 22 pixels.
 - Hotfix: lampregels in Ruimte-indeling: naam, knop Verbergen en kamerkeuze staan op één regel en worden niet meer afgebroken.
