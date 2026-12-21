@@ -7,7 +7,7 @@ const SET_TILES = [
   ['weather', 'Weer'], ['clim-beneden', 'Klimaat beneden'], ['clim-boven', 'Klimaat boven'], ['door', 'Videodeurbel'],
   ['cars', "Auto's"], ['energy', 'Energie'], ['quick', 'Snelacties'], ['agenda', 'Agenda'], ['waste', 'Afvalkalender'], ['mower', 'Tuinrobot']
 ];
-const SET_PROFIELEN = { dag: ['Dag', 0], avond: ['Avond', 0.3], nacht: ['Nacht', 0.55] };
+const SET_PROFIELEN = { dag: ['Dag', 0], avond: ['Avond', 0.3], nacht: ['Nacht', 0.55], auto: ['Automatisch', 0] };
 const SET_MELD = [
   ['pakket', 'Pakket bij de voordeur', 'Gedetecteerd door de videodeurbel.'],
   ['persoon', 'Persoon bij de voordeur', 'Gedetecteerd door de videodeurbel.'],
@@ -20,6 +20,7 @@ const SET_DEFAULT = {
   meldingen: { pakket: true, persoon: true, afval: true, vorst: true, storing: true }
 };
 const SET_FIXED_LAST = 'Instellingen';
+let aftelKind = 'gebeurtenis'; // keuze soort aftelling, blijft bewaard tussen herteken
 
 let settingsCache = null;
 function settings() {
@@ -37,18 +38,26 @@ function saveSettings() {
 }
 
 // ---------- Overzicht: zichtbare tegels en schermprofiel ----------
+const RIGHT_TILES = [['agenda', 'Gezinsagenda'], ['waste', 'Afvalkalender'], ['mower', 'Grasrobot']];
 function applyTiles() {
   const s = settings();
+  // Volgorde van de rechterkolom (stapel): alleen binnen die kolom.
+  const ord = Array.isArray(s.rechtsVolgorde) ? s.rechtsVolgorde : RIGHT_TILES.map((t) => t[0]);
+  ord.forEach((id, i) => { const n = document.getElementById(id); if (n) n.style.order = String(i); });
   for (const [id] of SET_TILES) {
     const node = document.getElementById(id);
     if (node) node.classList.toggle('tile-off', s.tegels[id] === false);
   }
 }
+// Automatisch: dag 07–19, avond 19–23, nacht 23–07 (lokale tijd).
+function profileOpacity(p) {
+  if (p === 'auto') { const h = new Date().getHours(); return h >= 23 || h < 7 ? 0.55 : h >= 19 ? 0.3 : 0; }
+  return (SET_PROFIELEN[p] || SET_PROFIELEN.dag)[1];
+}
 function applyProfile() {
   const d = document.getElementById('dimmer');
   if (!d) return;
-  const p = SET_PROFIELEN[settings().profiel] || SET_PROFIELEN.dag;
-  d.style.opacity = String(p[1]);
+  d.style.opacity = String(profileOpacity(settings().profiel));
 }
 
 // ---------- Menuvolgorde ----------
@@ -62,7 +71,9 @@ function orderedNav() {
       return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
     });
   }
-  return fixed ? rest.concat([fixed]) : rest;
+  const hid = settings().menuVerborgen || [];
+  const all = fixed ? rest.concat([fixed]) : rest;
+  return all.filter((n) => n[1] === SET_FIXED_LAST || !hid.includes(n[1]));
 }
 function moveNav(label, dir) {
   const s = settings();
@@ -173,6 +184,8 @@ function fmtLogTime(d) { return d.toLocaleTimeString('nl-BE', { hour: '2-digit',
 function renderSettings() {
   const box = document.getElementById('settingspage');
   if (!box) return;
+  if (pinMode) { renderPinPad(box); return; }
+  if (pinInfo() && !settingsUnlocked) { pinMode = 'unlock'; renderPinPad(box); return; }
   box.replaceChildren();
   const s = settings();
   const head = el('div', 'en-top');
@@ -190,6 +203,39 @@ function renderSettings() {
     tg.appendChild(toggleBtn(label, s.tegels[id] !== false, (on) => { s.tegels[id] = on; saveSettings(); applyTiles(); renderSettings(); }));
   }
   c1.appendChild(tg);
+  // Snelacties: kies maximaal drie lampen uit de lampen die al op de allowlist staan.
+  c1.appendChild(el('div', 'set-sub', 'Snelacties (kies maximaal 3 lampen of scènes)'));
+  const sg = el('div', 'set-grid');
+  const pickedNow = quickPicks().map((p) => p.id);
+  for (const id of lightIds().concat(sceneIds())) {
+    const on = pickedNow.includes(id);
+    sg.appendChild(toggleBtn(nameOf(id), on, (want) => {
+      const cur = quickPicks().map((p) => p.id);
+      let next = want ? cur.concat([id]) : cur.filter((x) => x !== id);
+      if (want && cur.length >= 3) { showToast('Maximaal 3 snelacties', 'Zet eerst een andere snelactie uit.'); return; }
+      s.snelLichten = [...new Set(next)];
+      saveSettings(); renderQuick(); renderSettings();
+    }));
+  }
+  c1.appendChild(sg);
+  // Benamingen van lampen (alleen op dit scherm; leeg = standaardnaam).
+  c1.appendChild(el('div', 'set-sub', 'Benamingen lampen (leeg laten = standaardnaam)'));
+  const nl = el('div', 'set-list');
+  for (const id of lightIds()) {
+    const r = el('div', 'set-item');
+    r.appendChild(el('span', 'set-name', nameOf(id)));
+    const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 40; inp.className = 'set-input';
+    inp.value = (s.namen && s.namen[id]) || ''; inp.placeholder = 'Standaardnaam';
+    inp.setAttribute('aria-label', 'Nieuwe naam voor ' + nameOf(id));
+    inp.addEventListener('change', () => {
+      s.namen = s.namen || {};
+      const v = inp.value.trim();
+      if (v) s.namen[id] = v; else delete s.namen[id];
+      saveSettings(); renderQuick(); renderSettings();
+    });
+    r.appendChild(inp); nl.appendChild(r);
+  }
+  c1.appendChild(nl);
   row1.appendChild(c1);
 
   const c2 = setCard('Volgorde van het menu', 'Instellingen blijft onderaan.');
@@ -214,6 +260,22 @@ function renderSettings() {
   const row2 = el('div', 'set-row');
   const c3 = setCard('Schermprofiel', 'Dimt het scherm. Nacht is het donkerst.');
   c3.appendChild(segmented(Object.keys(SET_PROFIELEN).map((k) => [k, SET_PROFIELEN[k][0]]), s.profiel, (v) => { s.profiel = v; saveSettings(); applyProfile(); renderSettings(); }, 'Schermprofiel'));
+  c3.appendChild(el('div', 'set-sub', 'Terug naar overzicht na inactiviteit'));
+  c3.appendChild(segmented([[0, 'Uit'], [2, '2 min'], [5, '5 min'], [10, '10 min']], s.autoHome || 0, (v) => { s.autoHome = v; saveSettings(); renderSettings(); }, 'Terug naar overzicht'));
+  c3.appendChild(el('div', 'set-sub', 'Screensaver met klok na inactiviteit'));
+  c3.appendChild(segmented([[0, 'Uit'], [5, '5 min'], [10, '10 min'], [15, '15 min']], s.screensaverMin || 0, (v) => { s.screensaverMin = v; saveSettings(); renderSettings(); }, 'Screensaver'));
+  c3.appendChild(el('div', 'set-sub', 'Menu-items tonen'));
+  const mg = el('div', 'set-grid');
+  for (const n of NAV) {
+    const label = n[1];
+    if (label === SET_FIXED_LAST) continue;
+    mg.appendChild(toggleBtn(label, !(s.menuVerborgen || []).includes(label), (on) => {
+      const h = new Set(s.menuVerborgen || []); if (on) h.delete(label); else h.add(label);
+      s.menuVerborgen = [...h]; saveSettings();
+      document.getElementById('nav').replaceChildren(); buildNav(); showPage(currentPage); renderSettings();
+    }));
+  }
+  c3.appendChild(mg);
   row2.appendChild(c3);
 
   const c4 = setCard('Slimme meldingen', 'Kleine berichten rechtsonder. Geen geluid; tik om te sluiten.');
@@ -245,10 +307,130 @@ function renderSettings() {
   row2.appendChild(c5);
   box.appendChild(row2);
 
+  // Sfeermodi: per modus de scènes kiezen (uit de scènes die Home Assistant aanbiedt). Leeg = standaard.
+  const row3 = el('div', 'set-row');
+  const cs = setCard('Sfeermodi (scènes)', 'Kies per modus welke scènes worden geactiveerd. Geen keuze = standaard.');
+  for (const m of SFEER_MODI) {
+    cs.appendChild(el('div', 'set-sub', m.name));
+    const g = el('div', 'set-grid');
+    const cur = sfeerScenes(m);
+    for (const id of sceneIds()) {
+      g.appendChild(toggleBtn(nameOf(id), cur.includes(id), (want) => {
+        s.sfeer = s.sfeer || {};
+        let list = sfeerScenes(m).filter((x) => x !== id);
+        if (want) list = list.concat([id]);
+        s.sfeer[m.name] = list;
+        saveSettings(); renderSettings();
+      }));
+    }
+    cs.appendChild(g);
+  }
+  row3.appendChild(cs);
+  box.appendChild(row3);
+  // Voertuigbediening: per gekoppelde bediening zichtbaar of verborgen (de koppeling zelf gebeurt in de serveropties).
+  const rowB = el('div', 'set-row');
+  const cb = setCard('Voertuigbediening', 'Toon of verberg de bedieningen die in de serveropties zijn gekoppeld.');
+  const bed = [['klimaat', 'Klimaat vooraf starten'], ['slot', 'Vergrendelen']];
+  const bedGrid = el('div', 'set-grid');
+  for (const [key, label] of bed) {
+    bedGrid.appendChild(toggleBtn(label, bedienOn(key), (on) => { s.bediening = s.bediening || {}; s.bediening[key] = on; saveSettings(); renderSettings(); }));
+  }
+  cb.appendChild(bedGrid);
+  rowB.appendChild(cb);
+  box.appendChild(rowB);
+  // Volgorde rechterkolom: pijltjes verplaatsen een tegel binnen de kolom.
+  const cv = setCard('Volgorde rechterkolom', 'Gezinsagenda, afvalkalender en grasrobot staan onder elkaar.');
+  const vOrd = Array.isArray(s.rechtsVolgorde) ? s.rechtsVolgorde.slice() : RIGHT_TILES.map((t) => t[0]);
+  vOrd.forEach((id, i) => {
+    const label = (RIGHT_TILES.find((t) => t[0] === id) || [0, id])[1];
+    const r = el('div', 'set-item');
+    r.appendChild(el('span', 'set-name', label));
+    const up = el('button', 'set-mv', '↑'); up.type = 'button'; up.disabled = i === 0;
+    const dn = el('button', 'set-mv', '↓'); dn.type = 'button'; dn.disabled = i === vOrd.length - 1;
+    const move = (d) => { const o = vOrd.slice(); const j = i + d; [o[i], o[j]] = [o[j], o[i]]; s.rechtsVolgorde = o; saveSettings(); applyTiles(); renderSettings(); };
+    up.addEventListener('click', () => move(-1)); dn.addEventListener('click', () => move(1));
+    r.appendChild(up); r.appendChild(dn); cv.appendChild(r);
+  });
+  rowB.appendChild(cv);
+  // Iconen per kamer (op dit scherm).
+  const ci = setCard('Iconen kamers', 'Kies per kamer een icoon voor de verlichtingspagina.');
+  for (const rm of roomsList()) {
+    const r = el('div', 'set-item');
+    r.appendChild(el('span', 'set-name', rm.room));
+    const row = el('div', 'cl-seg');
+    for (const ic of ROOM_ICON_CHOICES) {
+      const b = el('button', 'cl-segb' + (roomIconFor(rm.room) === ic ? ' on' : ''));
+      b.type = 'button'; b.setAttribute('aria-label', 'Icoon ' + ic + ' voor ' + rm.room);
+      b.appendChild(icon(ic));
+      b.addEventListener('click', () => { s.kamerIconen = s.kamerIconen || {}; s.kamerIconen[rm.room] = ic; saveSettings(); renderSettings(); });
+      row.appendChild(b);
+    }
+    r.appendChild(row); ci.appendChild(r);
+  }
+  if (!roomsList().length) ci.appendChild(el('div', 'set-hint', 'Nog geen kamers beschikbaar.'));
+  rowB.appendChild(ci);
+  // Aftelkalenders: eigen aftellingen toevoegen en verwijderen (op dit scherm). Serveropties blijven zichtbaar.
+  const rowA = el('div', 'set-row');
+  const ca = setCard('Aftelkalenders', 'Eigen aftellingen en verjaardagen. Aftellingen uit de serveropties blijven staan.');
+  const own = Array.isArray(s.aftellingen) ? s.aftellingen : [];
+  for (const [i, c] of own.entries()) {
+    const r = el('div', 'set-item');
+    r.appendChild(el('span', 'set-name', c.title + ' · ' + c.date + (c.kind === 'verjaardag' ? ' · verjaardag' : '')));
+    const del = el('button', 'set-mv', '✕'); del.type = 'button'; del.setAttribute('aria-label', 'Verwijder ' + c.title);
+    del.addEventListener('click', () => { s.aftellingen = own.filter((_, j) => j !== i); saveSettings(); renderSettings(); });
+    r.appendChild(del); ca.appendChild(r);
+  }
+  if (!own.length) ca.appendChild(el('div', 'set-hint', 'Nog geen eigen aftellingen.'));
+  const form = el('div', 'set-item');
+  const ti = document.createElement('input'); ti.type = 'text'; ti.maxLength = 40; ti.className = 'set-input'; ti.placeholder = 'Titel'; ti.setAttribute('aria-label', 'Titel aftelling');
+  const di = document.createElement('input'); di.type = 'date'; di.className = 'set-input'; di.setAttribute('aria-label', 'Datum aftelling');
+  let kind = aftelKind;
+  const kindRow = segmented([['gebeurtenis', 'Gebeurtenis'], ['verjaardag', 'Verjaardag']], kind, (k) => { aftelKind = k; renderSettings(); }, 'Soort');
+  const add = el('button', 'lp-chip on', 'Toevoegen'); add.type = 'button';
+  add.addEventListener('click', () => {
+    const t = ti.value.trim();
+    if (!t || !di.value) { showToast('Aftelling niet opgeslagen', 'Vul een titel en een datum in.'); return; }
+    s.aftellingen = own.concat([{ title: t, date: di.value, kind }]);
+    saveSettings(); renderCountdowns(); renderSettings();
+  });
+  form.appendChild(ti); form.appendChild(di); form.appendChild(kindRow); form.appendChild(add);
+  ca.appendChild(form);
+  rowA.appendChild(ca);
+  box.appendChild(rowA);
+  // Ruimte-indeling: per lamp de kamer en verdieping (op dit scherm; leeg = standaard uit de serveropties).
+  const row4 = el('div', 'set-row');
+  const cr = setCard('Ruimte-indeling', 'Kies per lamp de kamer en de verdieping. Geen keuze = standaard.');
+  for (const id of lightIds()) {
+    const r = el('div', 'set-item');
+    const cur = (s.kamers && s.kamers[id]) || {};
+    r.appendChild(el('span', 'set-name', nameOf(id)));
+    const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 30; inp.className = 'set-input';
+    inp.value = cur.room || roomInfo(id).room || ''; inp.placeholder = 'Kamer';
+    inp.setAttribute('aria-label', 'Kamer voor ' + nameOf(id));
+    inp.addEventListener('change', () => {
+      s.kamers = s.kamers || {};
+      const v = inp.value.trim();
+      s.kamers[id] = { room: v || roomInfo(id).room, floor: (s.kamers[id] && s.kamers[id].floor) || roomInfo(id).floor };
+      saveSettings(); renderSettings();
+    });
+    r.appendChild(inp);
+    r.appendChild(segmented([['Beneden', 'Beneden'], ['Boven', 'Boven'], ['Buiten', 'Buiten'], ['Overige', 'Overige']], cur.floor || roomInfo(id).floor, (f) => {
+      s.kamers = s.kamers || {};
+      s.kamers[id] = { room: (s.kamers[id] && s.kamers[id].room) || roomInfo(id).room, floor: f };
+      saveSettings(); renderSettings();
+    }, 'Verdieping'));
+    cr.appendChild(r);
+  }
+  row4.appendChild(cr);
+  box.appendChild(row4);
   // Beheer
   const c6 = setCard('Beheer', null);
   c6.appendChild(el('p', 'set-hint', 'Deze voorkeuren gelden voor dit scherm. Add-on-opties beheer je in Home Assistant; wijzigingen daar vragen een herstart van de add-on.'));
   const reset = el('button', 'lp-chip', 'Standaard herstellen'); reset.type = 'button';
+  const info = el('div', 'set-info');
+  info.appendChild(el('div', 'set-hint', 'Versie: ' + (appVersion || '–')));
+  info.appendChild(el('div', 'set-hint', 'Verbinding met Home Assistant: ' + (connected === true ? 'verbonden' : connected === false ? 'verbroken' : 'verbinden…')));
+  c6.appendChild(info);
   reset.addEventListener('click', () => askConfirm('Standaard herstellen?', 'Tegels, menuvolgorde, schermprofiel en meldingen gaan terug naar de standaardwaarden.', () => {
     try { localStorage.removeItem(SET_KEY); } catch (e) { /* niets te verwijderen */ }
     settingsCache = null;
@@ -259,9 +441,141 @@ function renderSettings() {
     applyProfile();
     renderSettings();
   }));
+  const pinRow = el('div', 'set-pinrow');
+  if (!pinInfo()) {
+    const ps = el('button', 'lp-chip on', 'Pincode instellen'); ps.type = 'button'; ps.addEventListener('click', startPinSetup); pinRow.appendChild(ps);
+  } else {
+    const pc = el('button', 'lp-chip', 'Pincode wijzigen'); pc.type = 'button'; pc.addEventListener('click', () => { pinBuf = ''; pinErr = ''; pinMode = 'verify-change'; renderSettings(); }); pinRow.appendChild(pc);
+    const pr = el('button', 'lp-chip', 'Pincode verwijderen'); pr.type = 'button'; pr.addEventListener('click', () => { pinBuf = ''; pinErr = ''; pinMode = 'verify-remove'; renderSettings(); }); pinRow.appendChild(pr);
+  }
+  c6.appendChild(pinRow);
   c6.appendChild(reset);
   box.appendChild(c6);
 }
 
+// Snelacties op het overzicht: gekozen lampen (max. 3); zonder keuze de standaard.
+function quickPicks() {
+  const s = settings();
+  const ids = Array.isArray(s.snelLichten) && s.snelLichten.length ? s.snelLichten : LIGHTS.map((l) => l.id);
+  return ids.slice(0, 3).map((id) => ({ id, label: (LIGHTS.find((l) => l.id === id) || {}).label || nameOf(id) }));
+}
+// Scènes per sfeermodus: eigen keuze, anders de standaard uit de code.
+function sfeerScenes(mode) {
+  const o = settings().sfeer && settings().sfeer[mode.name];
+  return Array.isArray(o) && o.length ? o : mode.scenes;
+}
+// Alle aftellingen: uit de serveropties plus de eigen aftellingen op dit scherm.
+function allCountdowns() {
+  const own = Array.isArray(settings().aftellingen) ? settings().aftellingen : [];
+  return (countdowns || []).concat(own);
+}
+// Bediening zichtbaar? Standaard aan.
+function bedienOn(key) { const b = settings().bediening || {}; return b[key] !== false; }
 // Schermprofiel direct toepassen bij het laden (het dimmer-element staat al in de pagina).
 applyProfile();
+
+// ---------- Pincode voor instellingen (alleen de eigenaar; aanvullend op de Home Assistant-login) ----------
+// Opslag: PIN alleen als hash met zout, lokaal op dit scherm. Dit is een bescherming tegen onbedoelde wijzigingen, geen kluis.
+let settingsUnlocked = false;
+let pinMode = null;          // null | 'unlock' | 'setup' | 'confirm' | 'verify-change' | 'verify-remove'
+let pinBuf = '', pinFirst = '', pinErr = '';
+const PIN_KEY = 'pd.pin';
+function pinInfo() { try { return JSON.parse(localStorage.getItem(PIN_KEY) || 'null'); } catch (e) { return null; } }
+function fnvHash(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); }
+async function hashPin(pin, salt) {
+  if (window.crypto && crypto.subtle) {
+    const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin));
+    return { algo: 'sha256', hash: [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('') };
+  }
+  return { algo: 'fnv', hash: fnvHash(salt + ':' + pin) };
+}
+async function checkPin(pin) {
+  const info = pinInfo(); if (!info) return true;
+  if (info.algo === "fnv") return fnvHash(info.salt + ":" + pin) === info.hash;
+  if (!(window.crypto && crypto.subtle)) return false; // sha256 vereist een beveiligde verbinding
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(info.salt + ":" + pin));
+  return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, "0")).join("") === info.hash;
+}
+function startPinSetup() { pinBuf = ''; pinFirst = ''; pinErr = ''; pinMode = 'setup'; renderSettings(); }
+function renderPinPad(box) {
+  box.replaceChildren();
+  const head = el('div', 'en-top');
+  const t = el('div', 'cl-title'); t.appendChild(el('h2', null, 'Instellingen')); t.appendChild(el('div', 'lp-sub', 'Beveiligd met een pincode.'));
+  head.appendChild(t); box.appendChild(head);
+  const titles = { unlock: 'Instellingen vergrendeld', setup: 'Nieuwe pincode kiezen', confirm: 'Pincode herhalen', 'verify-change': 'Huidige pincode', 'verify-remove': 'Huidige pincode' };
+  const hints = { unlock: 'Voer de pincode in om de instellingen te openen.', setup: 'Kies minimaal 4 cijfers.', confirm: 'Voer dezelfde pincode nogmaals in.', 'verify-change': 'Voer eerst de huidige pincode in.', 'verify-remove': 'Voer eerst de huidige pincode in om hem te verwijderen.' };
+  const card = setCard(titles[pinMode], hints[pinMode]);
+  card.classList.add('pin-card');
+  const dots = el('div', 'pin-dots');
+  for (let i = 0; i < Math.max(4, pinBuf.length); i++) dots.appendChild(el('span', 'pin-dot' + (i < pinBuf.length ? ' on' : '')));
+  card.appendChild(dots);
+  card.appendChild(el('div', 'pin-err', pinErr));
+  const pad = el('div', 'pin-pad');
+  for (const k of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', 'OK']) {
+    const b = el('button', 'pin-key' + (k === 'OK' ? ' ok' : ''), k); b.type = 'button';
+    b.setAttribute('aria-label', k === '⌫' ? 'Wissen' : k === 'OK' ? 'Bevestigen' : 'Cijfer ' + k);
+    b.addEventListener('click', () => pinPress(k));
+    pad.appendChild(b);
+  }
+  card.appendChild(pad);
+  const cancel = el('button', 'lp-chip', pinMode === 'unlock' ? 'Terug naar overzicht' : 'Annuleren'); cancel.type = 'button';
+  cancel.addEventListener('click', () => { pinBuf = ''; pinErr = ''; pinFirst = ''; if (pinMode === 'unlock') { pinMode = null; showPage('home'); } else { pinMode = null; renderSettings(); } });
+  card.appendChild(cancel);
+  box.appendChild(card);
+}
+async function pinPress(k) {
+  if (k === '⌫') { pinBuf = pinBuf.slice(0, -1); pinErr = ''; return renderSettings(); }
+  if (k !== 'OK') { if (pinBuf.length < 8) pinBuf += k; pinErr = ''; return renderSettings(); }
+  if (pinBuf.length < 4) { pinErr = 'Minimaal 4 cijfers.'; return renderSettings(); }
+  if (pinMode === 'unlock') {
+    if (await checkPin(pinBuf)) { settingsUnlocked = true; pinMode = null; pinBuf = ''; pinErr = ''; return renderSettings(); }
+    pinBuf = ''; pinErr = 'Onjuiste pincode.'; return renderSettings();
+  }
+  if (pinMode === 'verify-change' || pinMode === 'verify-remove') {
+    if (!(await checkPin(pinBuf))) { pinBuf = ''; pinErr = 'Onjuiste pincode.'; return renderSettings(); }
+    pinBuf = ''; pinErr = '';
+    if (pinMode === 'verify-change') { pinMode = 'setup'; return renderSettings(); }
+    try { localStorage.removeItem(PIN_KEY); } catch (e) { /* niets te verwijderen */ }
+    pinMode = null; settingsUnlocked = true; return renderSettings();
+  }
+  if (pinMode === 'setup') { pinFirst = pinBuf; pinBuf = ''; pinErr = ''; pinMode = 'confirm'; return renderSettings(); }
+  if (pinMode === 'confirm') {
+    if (pinBuf !== pinFirst) { pinBuf = ''; pinFirst = ''; pinErr = 'De pincodes komen niet overeen. Probeer opnieuw.'; pinMode = 'setup'; return renderSettings(); }
+    const salt = [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    const h = await hashPin(pinBuf, salt);
+    try { localStorage.setItem(PIN_KEY, JSON.stringify({ algo: h.algo, salt, hash: h.hash })); } catch (e) { pinErr = 'Opslaan niet mogelijk op dit apparaat.'; pinMode = null; pinBuf = ''; pinFirst = ''; return renderSettings(); }
+    pinMode = null; pinBuf = ''; pinFirst = ''; pinErr = ''; settingsUnlocked = true;
+    showToast('Pincode ingesteld', 'Instellingen zijn nu beveiligd.');
+    return renderSettings();
+  }
+}
+
+// Terug naar het overzicht na inactiviteit (instelbaar; 0 = uit). Niet tijdens een dialoog, overlay of pincode.
+let lastTouch = Date.now();
+['pointerdown', 'keydown', 'input'].forEach((ev) => document.addEventListener(ev, () => { lastTouch = Date.now(); }, { passive: true }));
+setInterval(() => {
+  const mins = settings().autoHome || 0;
+  const sv = settings().screensaverMin || 0;
+  if (sv && !pinMode && Date.now() - lastTouch > sv * 60000) showSaver();
+  if (!mins || currentPage === 'home' || pinMode) return;
+  const ov = document.getElementById('overlay'); if (ov && !ov.hidden) return;
+  if (document.querySelector('.lp-dlg')) return;
+  if (Date.now() - lastTouch > mins * 60000) { showPage('home'); lastTouch = Date.now(); }
+}, 10000);
+// Screensaver: grote klok na inactiviteit; tik om te sluiten. Werkt zonder Fully Kiosk.
+let saverEl = null;
+function showSaver() {
+  if (saverEl) return;
+  saverEl = document.createElement('div');
+  saverEl.className = 'saver';
+  const t = document.createElement('div'); t.className = 'saver-time';
+  const d = document.createElement('div'); d.className = 'saver-date';
+  saverEl.appendChild(t); saverEl.appendChild(d);
+  const tick = () => { const n = new Date(); t.textContent = String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0'); d.textContent = DAYS[n.getDay()] + ' ' + n.getDate() + ' ' + MONTHS[n.getMonth()]; };
+  tick(); saverEl._t = setInterval(tick, 1000);
+  saverEl.addEventListener('pointerdown', () => { hideSaver(); lastTouch = Date.now(); });
+  document.getElementById('stage').appendChild(saverEl);
+}
+function hideSaver() { if (!saverEl) return; clearInterval(saverEl._t); saverEl.remove(); saverEl = null; }
+// Automatisch schermprofiel bijwerken (elke minuut).
+setInterval(applyProfile, 60000);

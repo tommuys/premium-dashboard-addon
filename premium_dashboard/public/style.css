@@ -448,7 +448,7 @@ body{font-family:'Segoe UI',Inter,Arial,sans-serif;color:#f4f7ff}
 .lp-filters{display:flex;gap:10px;flex-wrap:wrap}
 .lp-filter{height:52px;padding:0 22px;border-radius:999px;font-size:18px;color:#c3cde6;cursor:pointer;background:rgba(255,255,255,.04);border:1px solid rgba(150,190,255,.18)}
 .lp-filter.on{background:rgba(255,200,110,.16);border-color:rgba(255,200,110,.45);color:#ffe2a8}
-.lp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:18px}
+.lp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .lp-tile{border-radius:24px;padding:18px 20px;cursor:pointer;background:linear-gradient(158deg,rgba(40,60,110,.5) 0%,rgba(14,22,46,.8) 60%,rgba(8,12,28,.88) 100%);border:1px solid rgba(150,190,255,.14);display:flex;flex-direction:column;gap:12px;min-width:0}
 .lp-tile.active{background:linear-gradient(158deg,rgba(255,200,110,.2) 0%,rgba(40,40,60,.7) 55%,rgba(14,16,30,.9) 100%);border-color:rgba(255,200,110,.45);box-shadow:0 0 28px rgba(255,200,110,.12)}
 .lp-ttop{display:flex;align-items:center;gap:14px}
@@ -774,3 +774,103 @@ body{font-family:'Segoe UI',Inter,Arial,sans-serif;color:#f4f7ff}
 .set-time{font-size:17px;color:#9aa7c2;width:64px;flex:none}
 .set-mv{width:56px;height:46px;border-radius:12px;font-size:22px;color:#c3cde6;background:rgba(255,255,255,.05);border:1px solid rgba(150,190,255,.2);cursor:pointer}
 .set-mv:disabled{opacity:.3;cursor:default}
+
+/* Fase: UX-verfijning (overzicht/verlichting/tuin/pincode) */
+.gd-img{display:block;width:100%;height:200px;object-fit:contain;margin:4px 0 2px}
+.lp-go{display:flex;align-items:center;justify-content:center;width:34px;height:34px;color:#9aa7c2;opacity:.75}
+.lp-go .ico svg{width:22px;height:22px}
+.lp-tbri.off{opacity:.55}
+.lp-tbri.off input[type=range]::-webkit-slider-runnable-track{background:#3b4560 !important}
+.set-pinrow{display:flex;gap:12px;flex-wrap:wrap}
+.pin-card{align-items:center;text-align:center;max-width:620px;margin:auto;gap:14px}
+.pin-dots{display:flex;gap:16px;justify-content:center;margin:6px 0}
+.pin-dot{width:20px;height:20px;border-radius:50%;background:#3b4a6b}
+.pin-dot.on{background:#ffc86e;box-shadow:0 0 10px rgba(255,200,110,.5)}
+.pin-err{min-height:22px;font-size:17px;color:#ff8a8a}
+.pin-pad{display:grid;grid-template-columns:repeat(3,104px);gap:12px}
+.pin-key{height:86px;border-radius:20px;font-size:30px;color:#eef3ff;background:rgba(255,255,255,.05);border:1px solid rgba(150,190,255,.2);cursor:pointer}
+.pin-key.ok{background:rgba(255,200,110,.18);border-color:rgba(255,200,110,.5);color:#fff3d6}
+.pin-card .lp-chip{height:52px;padding:0 22px;font-size:18px;color:#c3cde6;background:rgba(255,255,255,.04);border:1px solid rgba(150,190,255,.2);border-radius:999px;cursor:pointer}
+
+/* UX-ronde: weerregel binnen de tegel; kalender zonder lege ruimte boven de weken */
+.weather .day{min-width:0}
+.weather .meta{display:flex;flex-wrap:wrap;gap:4px 14px}
+.cal-month{grid-template-rows:auto repeat(6,minmax(0,1fr))}
+.weather .meta{gap:2px 10px;line-height:1.2;margin-top:2px}
+.weather .days{margin-top:4px;padding-bottom:4px}
+
+/* UX-ronde 2, stap 2: klimaatpagina */
+.cl-modes{display:flex;gap:8px;flex-wrap:wrap}
+.cl-modeb{display:flex;align-items:center;gap:8px;height:52px;padding:0 16px;border-radius:999px;font-size:17px;color:#c3cde6;cursor:pointer;background:rgba(255,255,255,.04);border:1px solid rgba(150,190,255,.18)}
+.cl-modeb .ico svg{width:20px;height:20px}
+.cl-modeb.on{background:rgba(255,200,110,.18);border-color:rgba(255,200,110,.5);color:#fff3d6}
+.cl-adv{margin-top:10px}
+.cl-advs{cursor:pointer;font-size:18px;color:#9aa7c2;padding:8px 0;list-style:none}
+.cl-advs::-webkit-details-marker{display:none}
+.cl-advs::before{content:"▸ ";color:#ffc86e}
+.cl-adv[open] .cl-advs::before{content:"▾ "}
+.cl-adv[open]{display:flex;flex-direction:column;gap:10px}
+.cl-ax{font-size:18px !important;fill:#c3cde6 !important}
+
+/* UX-ronde 2, stap 3: grafisch energiestroomschema */
+.en-flow{display:block;flex:1;min-height:240px;margin-top:6px}
+.en-svg{width:100%;height:100%;display:block}
+.en-box{fill:rgba(20,32,70,.72);stroke:rgba(150,190,255,.22);stroke-width:1.5}
+.en-node.grid .en-box{stroke:rgba(143,180,255,.55)}
+.en-node.car .en-box{stroke:rgba(255,200,110,.45)}
+.en-node.off .en-box{stroke-dasharray:6 6;fill:rgba(20,28,52,.45)}
+.en-node.off{opacity:.6}
+.en-t{fill:#9aa7c2;font-size:17px}
+.en-v{fill:#eef3ff;font-size:32px;font-weight:300}
+.en-s{fill:#7f8fb0;font-size:14px}
+.en-ico{color:#c3cde6;stroke:#c3cde6;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.en-line{fill:none;stroke-width:4;stroke-linecap:round}
+.en-line.off{stroke:#3b4a6b;stroke-dasharray:4 8;opacity:.8}
+.en-line.idle{stroke:#2c3b62}
+.en-line.imp{stroke:#8fb4ff;stroke-dasharray:4 12;animation:enflow 1.4s linear infinite}
+.en-line.exp{stroke:#7fe0a0;stroke-dasharray:4 12;animation:enflow 1.4s linear infinite}
+.en-line.rev{animation-direction:reverse}
+.en-line.laad{stroke:#ffc86e;stroke-dasharray:4 12;animation:enflow 1.4s linear infinite}
+@keyframes enflow{to{stroke-dashoffset:-16}}
+.en-node.off .en-v{font-size:23px}
+
+/* UX-ronde 2, stap 4: muziek */
+.mu-srclbl{font-size:15px;color:#9aa7c2;margin-top:6px;text-transform:uppercase;letter-spacing:.06em}
+
+/* UX-ronde 2, stap 5: tuin */
+.gd-ctl{flex-direction:row;gap:10px}
+.gd-ctl .veh-act{flex:1 1 0;min-width:0}
+.gd-tabs{margin-bottom:4px}
+
+/* UX-ronde 2, stap 6: gezinsagenda leesbaarheid */
+.cal-wd{font-size:18px;font-weight:500}
+.cal-dnum{font-size:21px}
+.cal-chip{font-size:17px;padding:4px 8px;border-radius:10px;line-height:1.25}
+.cal-chip .cal-time{font-size:15px}
+.cal-chip.cal-cont{background:rgba(127,166,220,.16)}
+.cal-more{font-size:15px;color:#b7c2dc;padding-left:4px}
+.cal-cell{gap:4px}
+
+/* UX-ronde 2, stap 7: configuratie (automatisch profiel, menu, terug naar overzicht) */
+.set-card .set-sub{margin-top:6px}
+
+.set-card .set-sub{margin-top:10px}
+
+.set-input{height:46px;min-width:220px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(150,190,255,.2);color:#eef3ff;font-size:17px;padding:0 12px}
+
+.set-item .cl-seg{margin-left:auto}
+.set-card .cl-segb{height:46px;padding:0 10px;min-width:46px;flex:0 0 auto}
+
+/* Screensaver (werkt zonder Fully Kiosk) */
+.saver{position:absolute;inset:0;z-index:30;background:#02030a;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer}
+.saver-time{font-size:260px;font-weight:200;color:#c3cde6;letter-spacing:-6px;line-height:1}
+.saver-date{font-size:40px;color:#7f8fb0;margin-top:12px}
+
+/* UX-ronde 2, stap 4 (muziek): bladeren */
+.mu-browse{display:flex;flex-direction:column;gap:12px;padding:16px 20px;margin-top:14px}
+.mu-br-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.mu-br-top .lbl{margin-right:auto}
+.mu-br-back{align-self:flex-start;height:44px;padding:0 16px;border-radius:999px;font-size:16px;color:#c3cde6;background:rgba(255,255,255,.04);border:1px solid rgba(150,190,255,.2);cursor:pointer}
+.mu-br-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-height:300px;overflow-y:auto}
+.mu-br-item{min-height:54px;padding:10px 14px;border-radius:16px;text-align:left;font-size:17px;color:#e6edfb;background:rgba(255,255,255,.04);border:1px solid rgba(150,190,255,.16);cursor:pointer}
+.mu-br-item:hover{border-color:rgba(255,200,110,.45)}

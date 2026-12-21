@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.45
+- Overzicht: klimaattegels Beneden en Boven gevuld; weerregel binnen de tegel; agenda toont alleen volledige afspraken; Volvo-kaart met kilometerstand en deurstatus.
+- Klimaat: Beneden eerst; modi met iconen; ventilator, luchtstroom en streamer in een uitklapbaar deel; grotere grafiekassen.
+- Energie: grafisch stroomschema met bewegende stromen; niet-gekoppelde zonnepanelen en thuisbatterij grijs en gestippeld; technische teksten verwijderd.
+- Muziek: bronkeuze per speaker (tv, radio, Spotify); bladeren door mediabronnen met afspelen (nog niet getest met echte bronnen).
+- Tuin: acties naast elkaar; geschiedenis 7, 30 en 90 dagen; sectie "Tuin: later" verwijderd; grasrobotfoto.
+- Gezinsagenda: grotere tekst; meerdaagse afspraken op alle dagen; lege ruimte boven de weken weg.
+- Verlichting: drie ruimtes per rij; grijze schuif bij uit zonder percentage; bevestiging bij Alles uit.
+- Instellingen: menu-items verbergen; schermprofiel Automatisch; terug naar overzicht na inactiviteit; screensaver met klok; versie en verbindingsstatus; snelacties (lampen en scènes, max 3); benamingen en iconen per lamp en kamer; ruimte-indeling; scènes per sfeermodus; eigen aftelkalenders; voertuigbedieningen zichtbaar of verborgen; volgorde van de rechterkolom.
+- Niet in deze versie: energietarieven grafisch (geschrapt), Fully Kiosk-integratie (wacht op het scherm), schermprofielen per scherm (geschrapt).
+
+
 ## 0.2.44
 - Overzicht: de klimaattegels Beneden en Boven tonen weer de actuele temperatuur en de doeltemperatuur (er was een naamconflict tussen twee functies).
 

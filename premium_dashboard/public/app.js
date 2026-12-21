@@ -71,6 +71,7 @@ let agendaCals = [];
 let currentPage = 'home';
 let lightsDragging = false;
 let roles = {};
+let appVersion = '';
 let connected = null;   // null = verbinden, true = verbonden, false = verbroken
 let dirty = false;
 let ws = null;
@@ -459,6 +460,19 @@ function markOrphanHeaders(list) {
 }
 // Controle op losse dagtitels: ook periodiek, omdat de meting pas klopt zodra de pagina op schaal staat.
 setInterval(() => { const l = document.querySelector('.alist'); if (l) markOrphanHeaders(l); }, 1000);
+// Toon alleen volledige afspraken: haal onderaan de laatste afspraak weg zolang de lijst niet past.
+function trimAgendaToFit(list) {
+  let guard = 0;
+  while (list.clientHeight > 0 && list.scrollHeight > list.clientHeight + 1 && guard++ < 60) {
+    const rows = list.querySelectorAll(".arow");
+    if (!rows.length) break;
+    const last = rows[rows.length - 1];
+    const grp = last.parentElement;
+    last.remove();
+    if (grp && !grp.querySelector(".arow")) grp.remove();
+  }
+  markOrphanHeaders(list);
+}
 function renderAgenda() {
   const box = document.getElementById('agenda');
   box.replaceChildren();
@@ -498,6 +512,7 @@ function renderAgenda() {
   }
   box.appendChild(list);
   markOrphanHeaders(list); // direct na opbouw: forceert de layout en verbergt losse dagtitels
+  trimAgendaToFit(list);
   const b = el('div', 'abtn'); b.appendChild(document.createTextNode('Volledige agenda ')); b.appendChild(icon('arrow-right'));
   box.appendChild(b);
 }
@@ -505,7 +520,13 @@ function renderAgenda() {
 function renderQuick() {
   const box = document.getElementById('quick');
   box.replaceChildren();
-  for (const l of LIGHTS) {
+  for (const l of quickPicks()) {
+    if (l.id.startsWith('scene.')) {
+      const sc = st(l.id);
+      box.appendChild(tile(sc && !unavailable(sc) ? 'qb off' : 'qb na', 'sparkles', l.label, sc && !unavailable(sc) ? 'Activeer scène' : 'Niet beschikbaar',
+        sc && !unavailable(sc) ? () => send({ type: 'call_service', entity_id: l.id, service: 'scene.turn_on' }) : null));
+      continue;
+    }
     const s = st(l.id);
     const na = !s || unavailable(s);
     const on = s && s.state === 'on';
@@ -571,7 +592,7 @@ function renderCountdowns() {
   const now = new Date();
   const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const items = [];
-  for (const c of countdowns) {
+  for (const c of allCountdowns()) {
     const [y, m, d] = String(c.date).split('-').map(Number);
     if (!y || !m || !d) continue;
     let target = new Date(y, m - 1, d);
@@ -739,7 +760,7 @@ function openOverlay(name, seconds) {
   f.replaceChildren();
   const key = roles['camera_' + name];
   if (!key) {
-    f.appendChild(el('div', null, 'Koppel de camera in de add-on-opties (Configuratie) om het beeld te tonen.'));
+    f.appendChild(el('div', null, 'Camerabeeld is nog niet beschikbaar.'));
   } else if (!startWebrtc(name, f)) {
     startSnapshot(name, f);
   }
@@ -765,13 +786,20 @@ const SFEER_MODI = [
 ];
 const LIGHT_FILTERS = [['alle', 'Alle ruimtes'], ['Beneden', 'Beneden'], ['Boven', 'Boven'], ['Buiten', 'Buiten'], ['Decoratie', 'Decoratie'], ['favorieten', 'Favorieten']];
 const ROOM_ICON = { Woonkamer: 'house', Gang: 'navigation', 'Bureau Tom': 'plug', Dressing: 'sparkles', Oprit: 'map-pin', Kerstverlichting: 'tree-pine' };
+const ROOM_ICON_CHOICES = ['house', 'navigation', 'plug', 'sparkles', 'map-pin', 'tree-pine', 'lightbulb', 'sun', 'moon'];
+// Icoon per kamer: eigen keuze op dit scherm, anders de standaard hierboven.
+function roomIconFor(room) { const o = settings().kamerIconen && settings().kamerIconen[room]; return o || ROOM_ICON[room] || 'lightbulb'; }
 const COLOR_PRESETS = [[255, 255, 255], [255, 214, 170], [255, 150, 80], [120, 170, 255], [190, 120, 255], [120, 255, 170]];
 let lightsFilter = 'alle';
 let lightsDetail = null;   // kamernaam van de open detailweergave
 function lightIds() { return Object.keys(rooms).filter((id) => id.startsWith('light.') && st(id)); }
 function sceneIds() { return Object.keys(rooms).filter((id) => id.startsWith('scene.') && st(id)); }
-function nameOf(id) { const r = rooms[id]; if (r && r.name) return r.name; const s = st(id); const fn = s && s.attrs && s.attrs.friendly_name; return fn ? String(fn) : id.split('.')[1].replace(/_/g, ' '); }
-function roomInfo(id) { return rooms[id] || { room: 'Overige', floor: 'Overige' }; }
+function nameOf(id) { const ov = settings().namen && settings().namen[id]; if (ov) return ov; const r = rooms[id]; if (r && r.name) return r.name; const s = st(id); const fn = s && s.attrs && s.attrs.friendly_name; return fn ? String(fn) : id.split('.')[1].replace(/_/g, ' '); }
+function roomInfo(id) {
+  const k = settings().kamers && settings().kamers[id];
+  if (k && k.room) return { room: k.room, floor: k.floor || 'Overige', name: (rooms[id] || {}).name };
+  return rooms[id] || { room: 'Overige', floor: 'Overige' };
+}
 function sendLights(service, ids, data) {
   for (let i = 0; i < ids.length; i += 25) {
     const msg = { type: 'call_service', service, entity_ids: ids.slice(i, i + 25) };
@@ -783,7 +811,7 @@ function setLight(id, data) { send({ type: 'call_service', entity_id: id, servic
 function toggleLight(id) { send({ type: 'call_service', entity_id: id, service: 'light.toggle' }); }
 function runSfeer(mode) {
   if (mode.eerstUit) sendLights('light.turn_off', lightIds());
-  for (const sc of mode.scenes) send({ type: 'call_service', entity_id: sc, service: 'scene.turn_on' });
+  for (const sc of sfeerScenes(mode)) send({ type: 'call_service', entity_id: sc, service: 'scene.turn_on' });
 }
 function roomsList() {
   const map = new Map();
@@ -860,7 +888,7 @@ function roomTile(rm) {
   const tile = el('div', 'lp-tile' + (active ? ' active' : ''));
   tile.addEventListener('click', (e) => { if (e.target.closest('button,input,label')) return; lightsDetail = rm.room; renderLights(); });
   const top = el('div', 'lp-ttop');
-  const ic = el('div', 'lp-ticon' + (active ? ' on' : '')); ic.appendChild(icon(ROOM_ICON[rm.room] || 'lightbulb')); top.appendChild(ic);
+  const ic = el('div', 'lp-ticon' + (active ? ' on' : '')); ic.appendChild(icon(roomIconFor(rm.room))); top.appendChild(ic);
   const txt = el('div', 'lp-ttxt');
   txt.appendChild(el('div', 'lp-tname', rm.room));
   txt.appendChild(el('div', 'lp-tcount', on + ' van ' + rm.ids.length + ' aan'));
@@ -870,9 +898,11 @@ function roomTile(rm) {
   pw.appendChild(icon('power'));
   pw.addEventListener('click', () => sendLights(active ? 'light.turn_off' : 'light.turn_on', rm.ids));
   top.appendChild(pw);
+  const go = el('span', 'lp-go'); go.appendChild(icon('arrow-right')); top.appendChild(go);
   tile.appendChild(top);
   const dimIds = rm.ids.filter((id) => dimmable(st(id).attrs || {}));
-  if (dimIds.length) {
+  if (dimIds.length && !active) { const s0 = lightSlider('', 1, 100, 1, () => {}, '%', 'lp-tbri off'); s0.querySelector('input').disabled = true; s0.querySelector('.lp-sval').textContent = ''; tile.appendChild(s0); }
+  if (dimIds.length && active) {
     const vals = rm.ids.filter((id) => st(id).state === 'on').map((id) => st(id).attrs && st(id).attrs.brightness != null ? Math.round(st(id).attrs.brightness / 2.55) : 100);
     const bri = vals.length ? Math.round(vals.reduce((x, y) => x + y, 0) / vals.length) : 50;
     tile.appendChild(lightSlider('', 1, 100, Math.max(1, bri), (v) => sendLights('light.turn_on', dimIds, { brightness_pct: v }), '%', 'lp-tbri'));
@@ -940,7 +970,7 @@ function renderLights() {
   t.appendChild(el('div', 'lp-sub', onAll.length + ' van ' + all.length + ' lampen aan'));
   head.appendChild(t);
   const off = el('button', 'lp-off'); off.type = 'button'; off.appendChild(icon('power')); off.appendChild(document.createTextNode(' Alles uit'));
-  off.addEventListener('click', () => sendLights('light.turn_off', all));
+  off.addEventListener('click', () => askConfirm('Alle verlichting uitschakelen?', 'Alle ' + all.length + ' lampen in de woning gaan uit.', () => sendLights('light.turn_off', all)));
   head.appendChild(off);
   box.appendChild(head);
   const modi = el('div', 'lp-modi-bar');
@@ -1059,6 +1089,20 @@ function segmented(items, current, onPick, label) {
   }
   return row;
 }
+// Herkenbare modi: icoon + Nederlands label (UX-ronde 2, stap 2).
+const MODE_ICON = { heat: 'flame', cool: 'snowflake', auto: 'refresh-cw', heat_cool: 'refresh-cw', fan_only: 'fan', dry: 'droplets' };
+function modeSeg(items, current, onPick) {
+  const row = el('div', 'cl-modes');
+  for (const [val, txt] of items) {
+    const b = el('button', 'cl-modeb' + (val === current ? ' on' : ''));
+    b.type = 'button'; b.setAttribute('aria-label', 'Modus ' + txt);
+    b.appendChild(icon(MODE_ICON[val] || 'thermometer'));
+    b.appendChild(el('span', null, txt));
+    b.addEventListener('click', () => onPick(val));
+    row.appendChild(b);
+  }
+  return row;
+}
 function climateUnitCard(u) {
   const s = st(u.climate);
   const card = el('section', 'card cl-unit');
@@ -1094,16 +1138,19 @@ function climateUnitCard(u) {
   const pw = el('button', 'cl-power' + (on ? ' on' : ''), on ? 'Aan' : 'Uit'); pw.type = 'button';
   pw.addEventListener('click', () => send({ type: 'call_service', entity_id: u.climate, service: 'climate.set_hvac_mode', data: { hvac_mode: on ? 'off' : (uniq[0] ? uniq[0][0] : 'auto') } }));
   head.appendChild(pw);
-  if (uniq.length) left.appendChild(segmented(uniq.map(([m, k]) => [m, k]), on ? s.state : null, (m) => send({ type: 'call_service', entity_id: u.climate, service: 'climate.set_hvac_mode', data: { hvac_mode: m } }), 'Modus'));
+  if (uniq.length) left.appendChild(modeSeg(uniq.map(([m, k]) => [m, k]), on ? s.state : null, (m) => send({ type: 'call_service', entity_id: u.climate, service: 'climate.set_hvac_mode', data: { hvac_mode: m } })));
+  // Geavanceerd: ventilator, luchtstroom en streamer, standaard ingeklapt.
+  const adv = el('details', 'cl-adv'); adv.appendChild(el('summary', 'cl-advs', 'Geavanceerd: ventilator, luchtstroom, streamer'));
+  left.appendChild(adv);
   const fans = Array.isArray(a.fan_modes) ? a.fan_modes : [];
-  if (fans.length) left.appendChild(segmented(fans.map((f) => [f, FAN_NL[f] || capFirst(f)]), a.fan_mode, (f) => send({ type: 'call_service', entity_id: u.climate, service: 'climate.set_fan_mode', data: { fan_mode: f } }), 'Ventilator'));
+  if (fans.length) adv.appendChild(segmented(fans.map((f) => [f, FAN_NL[f] || capFirst(f)]), a.fan_mode, (f) => send({ type: 'call_service', entity_id: u.climate, service: 'climate.set_fan_mode', data: { fan_mode: f } }), 'Ventilator'));
   const swings = Array.isArray(a.swing_modes) ? a.swing_modes : [];
-  if (swings.length) left.appendChild(segmented(swings.map((f) => [f, SWING_NL[f] || capFirst(f)]), a.swing_mode, (f) => send({ type: 'call_service', entity_id: u.climate, service: 'climate.set_swing_mode', data: { swing_mode: f } }), 'Luchtstroom'));
+  if (swings.length) adv.appendChild(segmented(swings.map((f) => [f, SWING_NL[f] || capFirst(f)]), a.swing_mode, (f) => send({ type: 'call_service', entity_id: u.climate, service: 'climate.set_swing_mode', data: { swing_mode: f } }), 'Luchtstroom'));
   const str = st(u.streamer);
   if (str && !unavailable(str)) {
     const sw = el('button', 'cl-toggle' + (str.state === 'on' ? ' on' : ''), 'Streamer ' + (str.state === 'on' ? 'aan' : 'uit')); sw.type = 'button';
     sw.addEventListener('click', () => send({ type: 'call_service', entity_id: u.streamer, service: str.state === 'on' ? 'switch.turn_off' : 'switch.turn_on' }));
-    head.appendChild(sw);
+    adv.appendChild(sw);
   }
   // rechts: historiek en meetwaarden
   const rh = el('div', 'cl-rhead');
@@ -1143,7 +1190,9 @@ function renderClimate() {
   const head = el('div', 'cl-top');
   const t = el('div', 'cl-title'); t.appendChild(el('h2', null, 'Klimaat')); t.appendChild(el('div', 'lp-sub', 'Daikin, per verdieping')); head.appendChild(t);
   box.appendChild(head);
-  for (const u of CLIMATE_UNITS) box.appendChild(climateUnitCard(u));
+  // Beneden eerst, daarna Boven (vaste volgorde op de klimaatpagina).
+  const ordered = CLIMATE_UNITS.filter((u) => u.id === 'beneden').concat(CLIMATE_UNITS.filter((u) => u.id !== 'beneden'));
+  for (const u of ordered) box.appendChild(climateUnitCard(u));
 }
 
 // ---------- Energie (detailpagina, fase 3) ----------
@@ -1194,17 +1243,60 @@ function barChart(items) {
   return svg;
 }
 // Stroomschema: alleen gemeten knooppunten. Zonnepanelen en batterij staan als "niet gekoppeld".
+// Grafisch energiestroomschema (UX-ronde 2, stap 3). Alleen betrouwbare meetwaarden:
+// zonnepanelen en thuisbatterij zijn niet gekoppeld en worden grijs en gestippeld getoond.
+function svgIcon(name, x, y, size) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const g = document.createElementNS(NS, 'g');
+  g.setAttribute('transform', 'translate(' + x + ' ' + y + ') scale(' + (size / 24) + ')');
+  g.setAttribute('class', 'en-ico');
+  for (const [tag, attrs] of (ICONS[name] || [])) {
+    const n = document.createElementNS(NS, tag);
+    for (const k of Object.keys(attrs)) n.setAttribute(k, attrs[k]);
+    g.appendChild(n);
+  }
+  return g;
+}
 function flowDiagram(pwNet, pwInj, pwAirco, pwLaden) {
+  const NS = 'http://www.w3.org/2000/svg';
   const box = el('div', 'en-flow');
-  const node = (cls, ttl, val, sub) => { const n = el('div', 'en-node ' + cls); n.appendChild(el('div', 'en-nt', ttl)); n.appendChild(el('div', 'en-nv', val)); if (sub) n.appendChild(el('div', 'en-ns', sub)); return n; };
-  const hasNet = pwNet !== null;
-  const net = hasNet ? pwNet - (pwInj || 0) : null;
-  box.appendChild(node('en-sun', 'Zonnepanelen', 'Niet gekoppeld', 'productie nog onbekend'));
-  box.appendChild(node('en-grid', 'Net', net === null ? '–' : fmtKw(Math.abs(net)) + ' kW', net === null ? 'geen gegevens' : (net >= 0 ? 'afname van het net' : 'teruglevering naar het net')));
-  box.appendChild(node('en-home', 'Woning', '–', 'verbruik nog niet volledig bekend'));
-  box.appendChild(node('en-airco', 'Airco', pwAirco !== null ? fmtKw(pwAirco / 1000) + ' kW' : '–', 'compressoren'));
-  box.appendChild(node('en-car', 'Laden', pwLaden !== null ? fmtKw(pwLaden / 1000) + ' kW' : '–', pwLaden !== null && pwLaden > 0 ? 'Volvo laadt' : 'Volvo EX40'));
-  box.appendChild(node('en-batt', 'Thuisbatterij', 'Niet gekoppeld', 'niveau nog onbekend'));
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 840 340'); svg.setAttribute('class', 'en-svg');
+  svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Energiestroomschema');
+  const SVG = (tag, attrs, text) => { const n = document.createElementNS(NS, tag); for (const k of Object.keys(attrs || {})) n.setAttribute(k, attrs[k]); if (text !== undefined) n.textContent = text; return n; };
+  const kwNet = pwNet !== null ? (pwNet - (pwInj || 0)) / 1000 : null;
+  const kwLaden = pwLaden !== null ? pwLaden / 1000 : null;
+  const kwAirco = pwAirco !== null ? pwAirco / 1000 : null;
+  // Verbindingen (paden) eerst, zodat de knooppunten erbovenop liggen
+  const paths = [
+    { d: 'M240,75 C280,75 280,170 310,170', cls: 'off' },   // zon -> woning (niet gekoppeld)
+    { d: 'M240,265 C280,265 280,170 310,170', cls: 'off' }, // batterij -> woning (niet gekoppeld)
+  ];
+  if (kwNet !== null && Math.abs(kwNet) > 0.02) {
+    const imp = kwNet >= 0;
+    paths.push({ d: 'M600,75 C560,75 560,170 530,170', cls: (imp ? 'imp' : 'exp') + (imp ? '' : ' rev') });
+  } else {
+    paths.push({ d: 'M600,75 C560,75 560,170 530,170', cls: 'idle' });
+  }
+  if (kwLaden !== null && kwLaden > 0.05) paths.push({ d: 'M530,170 C560,170 560,265 600,265', cls: 'laad' });
+  else paths.push({ d: 'M530,170 C560,170 560,265 600,265', cls: 'idle' });
+  for (const pth of paths) svg.appendChild(SVG('path', { d: pth.d, class: 'en-line ' + pth.cls }));
+  // Knooppunten
+  const node = (x, y, cls, ico, title, value, sub) => {
+    const g = SVG('g', { class: 'en-node ' + cls });
+    g.appendChild(SVG('rect', { x, y, width: 220, height: 110, rx: 22, class: 'en-box' }));
+    g.appendChild(svgIcon(ico, x + 16, y + 14, 26));
+    g.appendChild(SVG('text', { x: x + 52, y: y + 34, class: 'en-t' }, title));
+    g.appendChild(SVG('text', { x: x + 18, y: y + 74, class: 'en-v' }, value));
+    if (sub) g.appendChild(SVG('text', { x: x + 18, y: y + 100, class: 'en-s' }, sub));
+    return g;
+  };
+  svg.appendChild(node(20, 20, 'sun off', 'sun', 'Zonnepanelen', 'Niet gekoppeld', 'productie nog onbekend'));
+  svg.appendChild(node(600, 20, 'grid', 'zap', 'Net', kwNet === null ? '–' : fmtKw(Math.abs(kwNet)) + ' kW', kwNet === null ? 'geen gegevens' : (kwNet >= 0 ? 'afname van het net' : 'teruglevering')));
+  svg.appendChild(node(310, 115, 'home', 'house', 'Woning', '–', kwAirco !== null ? 'Airco ' + fmtKw(kwAirco) + ' kW · verbruik niet volledig bekend' : 'verbruik niet volledig bekend'));
+  svg.appendChild(node(600, 210, 'car', 'car', 'Laden', kwLaden === null ? '–' : fmtKw(kwLaden) + ' kW', kwLaden !== null && kwLaden > 0.05 ? 'Volvo laadt' : 'Volvo EX40'));
+  svg.appendChild(node(20, 210, 'batt off', 'battery-full', 'Thuisbatterij', 'Niet gekoppeld', 'niveau nog onbekend'));
+  box.appendChild(svg);
   return box;
 }
 function fmtKw(v) { return v === null || v === undefined ? '–' : Number(v).toLocaleString('nl-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
@@ -1280,7 +1372,7 @@ function renderEnergyPage() {
     return r;
   };
   if (T.stroom_dal === undefined && T.stroom_piek === undefined && T.gas === undefined && T.water === undefined) {
-    costC.appendChild(el('div', 'note', 'Tarieven nog niet ingesteld. Stel ze in via de add-on-optie energie_tarieven (bijv. stroom_dal=0.25;stroom_piek=0.30;gas=1.2).'));
+    costC.appendChild(el('div', 'note', 'Tarieven zijn nog niet ingesteld. Het beheer hiervoor volgt in het configuratiecentrum.'));
   } else {
     costC.appendChild(costRow('Stroom dal', d1, 'kWh', T.stroom_dal));
     costC.appendChild(costRow('Stroom piek', d2, 'kWh', T.stroom_piek));
@@ -1351,7 +1443,7 @@ function vehicleControls(k) {
   box.appendChild(el('div', 'lbl', 'Bediening'));
   const ex = vehicles && vehicles[k + '.klimaat'], exL = vehicles && vehicles[k + '.laden'], exS = vehicles && vehicles[k + '.slot'];
   const row = el('div', 'veh-btns');
-  if (ex) {
+  if (ex && bedienOn('klimaat')) {
     const b = el('button', 'veh-act', 'Klimaat vooraf starten'); b.type = 'button';
     b.addEventListener('click', () => askConfirm('Klimaat starten?', 'Het voertuig start de klimaatregeling. Bevestig om door te gaan.', () => send({ type: 'call_service', entity_id: ex, service: 'button.press' })));
     row.appendChild(b);
@@ -1362,13 +1454,13 @@ function vehicleControls(k) {
     b.addEventListener('click', () => askConfirm(on ? 'Laden stoppen?' : 'Laden starten?', 'Bevestig om het laden te wijzigen.', () => send({ type: 'call_service', entity_id: exL, service: on ? 'switch.turn_off' : 'switch.turn_on' })));
     row.appendChild(b);
   }
-  if (exS) {
+  if (exS && bedienOn('slot')) {
     const b = el('button', 'veh-act', 'Vergrendelen'); b.type = 'button';
     b.addEventListener('click', () => askConfirm('Voertuig vergrendelen?', 'Het voertuig wordt vergrendeld. Ontgrendelen is niet via het dashboard mogelijk.', () => send({ type: 'call_service', entity_id: exS, service: 'lock.lock' })));
     row.appendChild(b);
   }
   box.appendChild(row);
-  if (!ex && !exL && !exS) box.appendChild(el('div', 'note', 'Nog geen bedieningen gekoppeld. Stel ze in via de add-on-optie voertuig_entiteiten (bijv. volvo.klimaat=button.xxx).'));
+  if (!ex && !exL && !exS) box.appendChild(el('div', 'note', 'Geen bedieningen beschikbaar voor dit voertuig.'));
   for (const [key, lab] of [['deuren', 'Deuren'], ['ramen', 'Ramen'], ['slot', 'Slot']]) {
     const ent = vehicles && vehicles[k + '.' + key];
     if (!ent) continue;
@@ -1397,7 +1489,7 @@ function vehicleCard(k) {
   const pw = pwS && !unavailable(pwS) && num(pwS.state) !== null ? num(pwS.state) / 1000 : null;
   if (d.power()) facts.appendChild(energyRow('Laadvermogen', pw !== null ? fmtKw(pw) + ' kW' : '–', ''));
   facts.appendChild(energyRow('Laadkabel', pS && !unavailable(pS) ? plugNl(pS.state) : '–', ''));
-  if (d.eta()) facts.appendChild(energyRow('Verwachte laadtijd', eS && !unavailable(eS) ? (num(eS.state) !== null ? fmt0(num(eS.state)) + ' min' : String(eS.state)) : '–', ''));
+  if (d.eta() && pw !== null && pw > 0) facts.appendChild(energyRow('Verwachte laadtijd', eS && !unavailable(eS) ? (num(eS.state) !== null ? fmt0(num(eS.state)) + ' min' : String(eS.state)) : '–', ''));
   if (k === 'volvo') {
     const kmN = volvoKm();
     if (kmN !== null) facts.appendChild(energyRow('Kilometerstand', kmN.toLocaleString('nl-BE') + ' km', ''));
@@ -1494,6 +1586,12 @@ function nowPlayingCard(id) {
   ctl.appendChild(prev); ctl.appendChild(play); ctl.appendChild(next);
   card.appendChild(ctl);
   const vol = num(a.volume_level) !== null ? Math.round(num(a.volume_level) * 100) : 30;
+  // Bronkeuze (tv, Spotify, radio): alleen de bronnen die de speaker zelf aanbiedt.
+  const srcs = Array.isArray(a.source_list) ? a.source_list : [];
+  if (srcs.length) {
+    card.appendChild(el('div', 'mu-srclbl', 'Bron'));
+    card.appendChild(segmented(srcs.map((x) => [x, x]), a.source || null, (x) => mediaCmd(id, 'media_player.select_source', { data: { source: x } }), 'Bron'));
+  }
   card.appendChild(lightSlider('Volume', 0, 100, vol, (v) => mediaCmd(id, 'media_player.volume_set', { data: { volume_level: v / 100 } }), '%', 'lp-slider mu-vol'));
   return card;
 }
@@ -1523,6 +1621,50 @@ function speakerCard(sp) {
   }
   return card;
 }
+// Bladeren (favorieten, afspeellijsten, radio) via de mediabron van een speaker of Spotify.
+const BROWSE = { entity: '', stack: [], items: null, title: '', err: '' };
+function browseEntity() { return BROWSE.entity || musicSel; }
+function requestBrowse(id, ctype) { send({ type: 'browse', entity: browseEntity(), id: id || '', ctype: ctype || '' }); }
+function requestBrowseRoot() { BROWSE.stack = []; BROWSE.items = null; BROWSE.err = ''; requestBrowse(''); }
+function onBrowse(m) {
+  if (m.entity !== browseEntity()) return;
+  if (m.error) { BROWSE.err = 'Bladeren is nu niet beschikbaar.'; BROWSE.items = null; }
+  else { BROWSE.err = ''; BROWSE.items = Array.isArray(m.items) ? m.items : []; BROWSE.title = m.title || ''; }
+  if (currentPage === 'music') renderMusic();
+}
+function browseCard() {
+  const c = el('section', 'card mu-browse');
+  const top = el('div', 'mu-br-top');
+  top.appendChild(el('div', 'lbl', 'Bladeren'));
+  const src = el('div', 'cl-tabs');
+  for (const [ent, lab] of [[musicSel, 'Ruimte'], [SPOTIFY, 'Spotify']]) {
+    const b = el('button', 'cl-tab' + (browseEntity() === ent ? ' on' : ''), lab); b.type = 'button';
+    b.addEventListener('click', () => { BROWSE.entity = ent; requestBrowseRoot(); renderMusic(); });
+    src.appendChild(b);
+  }
+  top.appendChild(src);
+  c.appendChild(top);
+  if (BROWSE.stack.length) {
+    const back = el('button', 'mu-br-back', '← Terug'); back.type = 'button';
+    back.addEventListener('click', () => { BROWSE.stack.pop(); const prev = BROWSE.stack[BROWSE.stack.length - 1]; BROWSE.items = null; if (prev) requestBrowse(prev.id, prev.ctype); else requestBrowseRoot(); renderMusic(); });
+    c.appendChild(back);
+  }
+  if (BROWSE.err) { c.appendChild(el('div', 'note', BROWSE.err)); return c; }
+  if (!BROWSE.items) { c.appendChild(el('div', 'note', 'Laden…')); return c; }
+  if (!BROWSE.items.length) { c.appendChild(el('div', 'note', 'Niets gevonden in dit onderdeel.')); return c; }
+  const grid = el('div', 'mu-br-grid');
+  for (const it of BROWSE.items) {
+    const b = el('button', 'mu-br-item', it.title || '(zonder titel)'); b.type = 'button';
+    b.setAttribute('aria-label', it.expand ? it.title + ', openen' : it.title + ', afspelen');
+    b.addEventListener('click', () => {
+      if (it.expand) { BROWSE.stack.push({ id: it.id, ctype: it.ctype }); requestBrowse(it.id, it.ctype); BROWSE.items = null; renderMusic(); }
+      else if (it.play) mediaCmd(browseEntity(), 'media_player.play_media', { data: { media_content_id: it.id, media_content_type: it.ctype } });
+    });
+    grid.appendChild(b);
+  }
+  c.appendChild(grid);
+  return c;
+}
 function renderMusic() {
   const box = document.getElementById('musicpage');
   if (!box || lightsDragging) return;
@@ -1539,6 +1681,7 @@ function renderMusic() {
   rooms.appendChild(grid);
   row.appendChild(rooms);
   box.appendChild(row);
+  box.appendChild(browseCard());
   // Spotify
   const sp = st(SPOTIFY);
   if (sp) {
@@ -1557,7 +1700,7 @@ function renderMusic() {
     ctl.appendChild(pv); ctl.appendChild(pl); ctl.appendChild(nx); card.appendChild(ctl);
     const v = num(a.volume_level) !== null ? Math.round(num(a.volume_level) * 100) : 30;
     card.appendChild(lightSlider('Volume', 0, 100, v, (x) => mediaCmd(SPOTIFY, 'media_player.volume_set', { data: { volume_level: x / 100 } }), '%', 'lp-slider mu-vol'));
-    card.appendChild(el('div', 'note', 'Afspeellijsten en favorieten volgen na de koppeling van de zoekfunctie.'));
+    card.appendChild(el('div', 'note', 'Afspeellijsten en favorieten zijn nog niet beschikbaar.'));
     box.appendChild(card);
   }
 }
@@ -1566,11 +1709,13 @@ function renderMusic() {
 const GM = E.mower, GB = E.mowerBat;
 const GM_NL = { mowing: 'Maait', docked: 'Gedockt', returning: 'Keert terug', paused: 'Gepauzeerd', error: 'Storing', idle: 'Inactief', charging: 'Laadt' };
 let gardenRequested = false;
+let gardenRange = 168; // uren: 168 = 7 dagen, 720 = 30 dagen, 2160 = 90 dagen (seizoen)
 function requestGardenHistory() {
-  if (gardenRequested) return;
-  gardenRequested = true;
-  send({ type: 'history', entity: GM, hours: 168 });
+  if (gardenRequested === gardenRange) return;
+  gardenRequested = gardenRange;
+  send({ type: 'history', entity: GM, hours: gardenRange });
 }
+const GARDEN_RANGES = [[168, '7 dagen'], [720, '30 dagen'], [2160, 'Seizoen (90 dagen)']];
 // Maaisessies uit de statusgeschiedenis: van "maait" tot de volgende statuswijziging.
 function mowSessions(pts) {
   const out = [];
@@ -1603,6 +1748,7 @@ function renderGarden() {
   const state = m ? m.state : null;
   top.appendChild(el('span', 'cl-chip' + (state === 'mowing' ? ' warm' : state === 'error' ? ' cool' : ''), m && !unavailable(m) ? (GM_NL[state] || capFirst(state)) : 'Niet beschikbaar'));
   card.appendChild(top);
+  const pic = document.createElement('img'); pic.className = 'gd-img'; pic.alt = 'Husqvarna grasrobot'; pic.src = 'img/grasrobot.png'; card.appendChild(pic);
   const bat = b && !unavailable(b) && num(b.state) !== null ? num(b.state) : null;
   const big = el('div', 'gd-big');
   big.appendChild(el('span', 'veh-pct ' + batClass(bat), bat !== null ? fmt0(bat) + '%' : '–'));
@@ -1632,21 +1778,34 @@ function renderGarden() {
   row.appendChild(card);
   // Activiteit
   const act = el('section', 'card gd-act');
-  act.appendChild(el('div', 'lbl', 'Maaigeschiedenis (7 dagen)'));
-  const pts = Array.isArray(HIST[GM + '|168']) ? HIST[GM + '|168'] : [];
+  act.appendChild(el('div', 'lbl', 'Maaigeschiedenis (' + (GARDEN_RANGES.find((r) => r[0] === gardenRange) || [0, ''])[1] + ')'));
+  const gTabs = el('div', 'cl-tabs gd-tabs');
+  for (const [h, lab] of GARDEN_RANGES) {
+    const b = el('button', 'cl-tab' + (gardenRange === h ? ' on' : ''), lab); b.type = 'button';
+    b.addEventListener('click', () => { gardenRange = h; gardenRequested = 0; requestGardenHistory(); renderGarden(); });
+    gTabs.appendChild(b);
+  }
+  act.appendChild(gTabs);
+  const pts = Array.isArray(HIST[GM + '|' + gardenRange]) ? HIST[GM + '|' + gardenRange] : [];
   const sess = mowSessions(pts);
   const totalMin = sess.reduce((x, s) => x + (s.end - s.start) / 60000, 0);
   act.appendChild(energyRow('Totale maaitijd', pts.length ? Math.round(totalMin) + ' min' : '–', ''));
   act.appendChild(energyRow('Maaisessies', pts.length ? String(sess.length) : '–', ''));
   // dagtotalen als staven
+  // Bij 90 dagen per week tellen (anders te veel staven); anders per dag.
   const perDay = new Map();
-  for (const s of sess) { const d = new Date(s.start); const k = d.getDate() + '/' + (d.getMonth() + 1); perDay.set(k, (perDay.get(k) || 0) + (s.end - s.start) / 60000); }
+  for (const s of sess) {
+    const d = new Date(s.start);
+    const k = gardenRange >= 2160 ? (() => { const w = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)); return 'wk ' + w.getDate() + '/' + (w.getMonth() + 1); })() : d.getDate() + '/' + (d.getMonth() + 1);
+    perDay.set(k, (perDay.get(k) || 0) + (s.end - s.start) / 60000);
+  }
   act.appendChild(barChart([...perDay.entries()].map(([k, v]) => ({ t: 0, value: v, label: k }))));
   for (const s of sess.slice(-3).reverse()) {
     const dt = new Date(s.start);
     act.appendChild(energyRow(dt.toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + dt.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }), Math.round((s.end - s.start) / 60000) + ' min', ''));
   }
   if (!pts.length) act.appendChild(el('div', 'note', 'Nog geen historiek beschikbaar.'));
+  if (gardenRange >= 720 && pts.length) act.appendChild(el('div', 'note', 'Bij lange periodes wordt de historiek verkleind; de duur per sessie is dan een benadering.'));
   row.appendChild(act);
   // Weer voor de tuin
   const wx = gardenWeather();
@@ -1662,19 +1821,6 @@ function renderGarden() {
   wc.appendChild(el('div', 'gd-frost' + (frost ? ' on' : ''), frost ? 'Vorst verwacht morgen (min. ' + fmtKw(wx.d1.templow) + ' °C)' : 'Geen vorst verwacht'));
   row.appendChild(wc);
   box.appendChild(row);
-  // Toekomst
-  const fut = el('section', 'card gd-future');
-  fut.appendChild(el('div', 'lbl', 'Tuin: later'));
-  const fr = el('div', 'gd-future-row');
-  for (const [ico, naam] of [['lightbulb', 'Tuinverlichting'], ['droplets', 'Beregening'], ['sun', 'Bodem- en lichtsensoren']]) {
-    const tile = el('div', 'gd-ftile');
-    const ic = el('div', 'gd-ficon'); ic.appendChild(icon(ico)); tile.appendChild(ic);
-    tile.appendChild(el('div', 'gd-fname', naam));
-    tile.appendChild(el('div', 'gd-fstate', 'Niet gekoppeld'));
-    fr.appendChild(tile);
-  }
-  fut.appendChild(fr);
-  box.appendChild(fut);
 }
 
 // ---------- Gezinsagenda (detailpagina, fase 8) ----------
@@ -1719,11 +1865,23 @@ function beHolidays(y) {
   for (const [o, n] of off) { const x = new Date(e.getFullYear(), e.getMonth(), e.getDate() + o); out.set(calDayKey(x), n); }
   return out;
 }
+// Meerdaagse afspraak op alle dagen van de reeks (iCal: einddatum van een hele dag is exclusief).
+function calSpans(e, d) {
+  const key = calDayKey(d);
+  if (e.allDay) {
+    const sKey = String(e.start).slice(0, 10);
+    const [y, m, dd] = String(e.end || e.start).slice(0, 10).split('-').map(Number);
+    const lastKey = y ? calDayKey(new Date(y, m - 1, dd - 1)) : sKey;
+    return key >= sKey && key <= (lastKey < sKey ? sKey : lastKey);
+  }
+  const sd = calDayKey(new Date(e.start)), ed2 = e.end ? calDayKey(new Date(e.end)) : sd;
+  return key >= sd && key <= (ed2 < sd ? sd : ed2);
+}
 function calItemsFor(d) {
   const key = calDayKey(d); const items = [];
   const hol = beHolidays(d.getFullYear()).get(key);
   if (hol) items.push({ k: 'hol', text: hol, allDay: true });
-  for (const c of (countdowns || [])) {
+  for (const c of allCountdowns()) {
     const [y, m, dd] = String(c.date).split('-').map(Number);
     if (!y) continue;
     if (c.kind === 'verjaardag' && m === d.getMonth() + 1 && dd === d.getDate()) items.push({ k: 'bday', text: '🎂 ' + String(c.title).split(' ')[0], allDay: true });
@@ -1733,13 +1891,14 @@ function calItemsFor(d) {
   const r = calRangeFor();
   for (const [, evs] of Object.entries(calCache)) for (const e of evs) {
     const ed = e.allDay ? new Date(e.start + 'T00:00:00') : new Date(e.start);
-    if (calDayKey(ed) === key) items.push({ k: 'ev', text: e.title || '(zonder titel)', allDay: !!e.allDay, time: e.allDay ? '' : ed.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }), cal: e.cal, sort: ed.getTime() });
+    if (calSpans(e, d)) items.push({ k: 'ev', cont: calDayKey(ed) !== key, text: (calDayKey(ed) !== key ? '→ ' : '') + (e.title || '(zonder titel)'), allDay: !!e.allDay, time: e.allDay ? '' : ed.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }), cal: e.cal, sort: ed.getTime() });
   }
   return items.sort((a, b) => (a.allDay === b.allDay ? (a.sort || 0) - (b.sort || 0) : a.allDay ? -1 : 1));
 }
 function calChip(it) {
   const c = el('div', 'cal-chip cal-' + it.k);
   if (it.k === 'ev') c.style.borderLeftColor = CAL_COLORS[(it.cal || 0) % CAL_COLORS.length];
+  if (it.cont) c.classList.add('cal-cont');
   if (it.time) c.appendChild(el('span', 'cal-time', it.time));
   c.appendChild(el('span', 'cal-txt', it.text));
   return c;
@@ -1793,8 +1952,8 @@ function renderCalMonth(box) {
     const cell = el('div', 'cal-cell' + (d.getMonth() !== calAnchor.getMonth() ? ' other' : '') + (calDayKey(d) === todayKey ? ' today' : ''));
     cell.appendChild(el('div', 'cal-dnum', String(d.getDate())));
     const items = calItemsFor(d);
-    for (const it of items.slice(0, 3)) cell.appendChild(calChip(it));
-    if (items.length > 3) cell.appendChild(el('div', 'cal-more', '+' + (items.length - 3)));
+    for (const it of items.slice(0, 2)) cell.appendChild(calChip(it));
+    if (items.length > 2) cell.appendChild(el('div', 'cal-more', '+' + (items.length - 2) + ' meer'));
     cell.addEventListener('click', () => { calAnchor = d; calView = 'day'; calRequest(); renderCalendar(); });
     grid.appendChild(cell);
   }
@@ -1909,6 +2068,7 @@ const CAM_NAMES = { deurbel: 'Videodeurbel', voorgevel: 'Voorgevel', achtergevel
 function showPage(page) {
   const main = document.querySelector('.main');
   currentPage = page;
+  if (page !== 'settings') { settingsUnlocked = false; pinMode = null; pinBuf = ''; pinErr = ''; }
   main.classList.toggle('cams-on', page === 'cams');
   main.classList.toggle('lights-on', page === 'lights');
   main.classList.toggle('climate-on', page === 'climate');
@@ -1926,7 +2086,7 @@ function showPage(page) {
   if (page === 'climate') { renderClimate(); requestClimateHistory(); }
   if (page === 'energy') { requestEnergyHistory(); renderEnergyPage(); }
   if (page === 'vehicles') { requestVehicleHistory(); renderVehicles(); }
-  if (page === 'music') renderMusic();
+  if (page === 'music') { if (!BROWSE.items && !BROWSE.err) requestBrowseRoot(); renderMusic(); }
   if (page === 'garden') { requestGardenHistory(); renderGarden(); }
   if (page === 'calendar') { calRequest(); renderCalendar(); }
   if (page === 'settings') renderSettings();
@@ -1973,7 +2133,7 @@ function camTile(k) {
   top.appendChild(status);
   tile.appendChild(top);
   const frame = el('div', 'frame cm-frame');
-  const ph = el('div', 'ph', roles['camera_' + k] ? '' : 'Vul de camera in de add-on-opties in.');
+  const ph = el('div', 'ph', roles['camera_' + k] ? '' : 'Camera is nog niet gekoppeld.');
   ph.hidden = !!roles['camera_' + k];
   frame.appendChild(ph);
   if (roles['camera_' + k]) {
@@ -2068,6 +2228,7 @@ function connect() {
       garden = m.garden || garden;
       agendaCals = Array.isArray(m.agendaCals) ? m.agendaCals : agendaCals;
       roles = m.roles || roles;
+      if (m.version) appVersion = String(m.version);
       schedule();
     } else if (m.type === 'states') {
       for (const s of m.states) states.set(s.entity_id, s);
@@ -2084,6 +2245,8 @@ function connect() {
     } else if (m.type === 'agenda') {
       agenda = { configured: !!m.configured, events: Array.isArray(m.events) ? m.events : [] };
       schedule();
+    } else if (m.type === 'browse') {
+      onBrowse(m);
     } else if (m.type === 'agenda_range') {
       onAgendaRange(m);
     } else if (m.type === 'history') {

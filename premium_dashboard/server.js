@@ -8,6 +8,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const APP_VERSION = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version || '?'; } catch { return '?'; } })();
 const WebSocket = require('ws');
 const waste = require('./waste.js');
 
@@ -74,7 +75,7 @@ try {
     }
   }
 } catch { /* geen opties */ }
-const MEDIA_ATTRS = ['volume_level', 'is_volume_muted', 'media_title', 'media_artist', 'media_album_name', 'media_duration', 'media_position', 'source', 'group_members', 'shuffle', 'repeat', 'friendly_name'];
+const MEDIA_ATTRS = ['volume_level', 'is_volume_muted', 'media_title', 'media_artist', 'media_album_name', 'media_duration', 'media_position', 'source', 'source_list', 'group_members', 'shuffle', 'repeat', 'friendly_name'];
 // Mediaspelers (Sonos-kamers) uit de add-on-opties: "media_player.x=Badkamer;media_player.y=Gang". Bediening: afspelen, volume, groeperen.
 const SPEAKERS = [];
 try {
@@ -82,7 +83,7 @@ try {
   if (typeof raw === 'string') {
     for (const part of raw.split(';')) {
       const m = /^\s*(media_player\.[a-z0-9_]{1,160})\s*=\s*([^|;]{1,40})\s*$/.exec(part);
-      if (m) { SPEAKERS.push({ id: m[1], room: m[2].trim() }); ALLOW.entities[m[1]] = { actions: ['media_player.media_play', 'media_player.media_pause', 'media_player.media_next_track', 'media_player.media_previous_track', 'media_player.volume_set', 'media_player.join', 'media_player.unjoin'], attributes: MEDIA_ATTRS }; }
+      if (m) { SPEAKERS.push({ id: m[1], room: m[2].trim() }); ALLOW.entities[m[1]] = { actions: ['media_player.select_source', 'media_player.play_media', 'media_player.media_play', 'media_player.media_pause', 'media_player.media_next_track', 'media_player.media_previous_track', 'media_player.volume_set', 'media_player.join', 'media_player.unjoin'], attributes: MEDIA_ATTRS }; }
     }
   }
 } catch { /* geen opties */ }
@@ -124,6 +125,8 @@ const SERVICE_SCHEMA = {
   'button.press':           {},
   'media_player.media_play_pause': {},
   'media_player.volume_set':{ volume_level: { min: 0, max: 1 } },
+  'media_player.select_source': { source: { fromAttr: 'source_list' } },
+  'media_player.play_media': { media_content_id: { text: 300 }, media_content_type: { text: 60 } },
   'lawn_mower.start_mowing':{},
   'lawn_mower.dock':        {},
   'lawn_mower.pause':       {},
@@ -304,6 +307,22 @@ try {
 let agendaEvents = [];
 function agendaState() { return { configured: AGENDA_CALS.length > 0, events: agendaEvents }; }
 // Afspraken voor een datumbereik (dag/week/maand). Alleen de agenda's uit de opties; max. 62 dagen.
+// Bladeren door de mediabron van een speaker of Spotify (alleen-lezen; afspelen gaat via play_media).
+async function handleBrowse(client, msg) {
+  const ent = typeof msg.entity === 'string' ? msg.entity : '';
+  const meta = ALLOW.entities[ent];
+  const reply = (o) => client.send(JSON.stringify(Object.assign({ type: 'browse', entity: ent, id: msg.id || '' }, o)));
+  if (!meta || !ent.startsWith('media_player.') || !(meta.actions || []).includes('media_player.play_media')) { reply({ error: 'niet toegestaan' }); return; }
+  const payload = { type: 'media_player/browse_media', entity_id: ent };
+  if (msg.id) { payload.media_content_id = String(msg.id).slice(0, 300); payload.media_content_type = String(msg.ctype || '').slice(0, 60); }
+  const res = await request(payload);
+  if (!res || !res.success || !res.result) { reply({ error: 'geen bladerinformatie' }); return; }
+  const children = (res.result.children || []).slice(0, 40).map((c) => ({
+    title: String(c.title || '').slice(0, 120), id: String(c.media_content_id || '').slice(0, 300),
+    ctype: String(c.media_content_type || '').slice(0, 60), expand: !!c.can_expand, play: !!c.can_play,
+  }));
+  reply({ title: String(res.result.title || ''), items: children });
+}
 async function handleAgendaRange(client, msg) {
   const from = Date.parse(msg.start), to = Date.parse(msg.end);
   const reply = (o) => { if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(Object.assign({ type: 'agenda_range', start: msg.start }, o))); };
@@ -380,7 +399,7 @@ function routeStream(msg) {
 // Historiek (alleen voor geopende pagina's): sensoren en klimaat op de allowlist; max. 7 dagen.
 async function handleHistory(client, msg) {
   const ent = typeof msg.entity === 'string' ? msg.entity : '';
-  const hours = msg.hours === 168 ? 168 : 24;
+  const hours = [24, 168, 720, 2160].includes(msg.hours) ? msg.hours : 24; // 1 dag, 7 dagen, 30 dagen, 90 dagen (seizoen)
   if (!ENTITY_IDS.has(ent) || !/^(sensor|climate|lawn_mower|binary_sensor|event)\./.test(ent)) { client.send(JSON.stringify({ type: 'history', entity: ent, hours, error: 'niet toegestaan' })); return; }
   const end = new Date(), start = new Date(end.getTime() - hours * 3600e3);
   const res = await request({ type: 'history/history_during_period', start_time: start.toISOString(), end_time: end.toISOString(), entity_ids: [ent], minimal_response: true, no_attributes: true });
@@ -496,7 +515,7 @@ function clean(s) {
   };
 }
 function broadcastSnapshot() {
-  broadcast({ type: 'snapshot', connected: haReady, states: [...states.values()].map(clean), forecast: forecastCache, agenda: agendaState(), waste: wasteState(), countdowns: COUNTDOWNS, rooms: ROOM_INFO, tariffs: TARIFFS, agendaCals: AGENDA_CALS, vehicles: VEH_EXTRA, cameraMelding: CAMERA_MELDING, speakers: SPEAKERS, garden: GARDEN_EXTRA, roles: ROLES });
+  broadcast({ type: 'snapshot', connected: haReady, states: [...states.values()].map(clean), forecast: forecastCache, agenda: agendaState(), waste: wasteState(), countdowns: COUNTDOWNS, rooms: ROOM_INFO, tariffs: TARIFFS, agendaCals: AGENDA_CALS, vehicles: VEH_EXTRA, cameraMelding: CAMERA_MELDING, speakers: SPEAKERS, garden: GARDEN_EXTRA, roles: ROLES, version: APP_VERSION });
 }
 
 // ---------- Bediening ----------
@@ -681,12 +700,13 @@ wss.on('connection', (client) => {
   browsers.add(client);
   let tokens = RATE_PER_SEC;
   const refill = setInterval(() => { tokens = RATE_PER_SEC; }, 1000);
-  client.send(JSON.stringify({ type: 'snapshot', connected: haReady, states: [...states.values()].map(clean), forecast: forecastCache, agenda: agendaState(), waste: wasteState(), countdowns: COUNTDOWNS, rooms: ROOM_INFO, tariffs: TARIFFS, agendaCals: AGENDA_CALS, vehicles: VEH_EXTRA, cameraMelding: CAMERA_MELDING, speakers: SPEAKERS, garden: GARDEN_EXTRA, roles: ROLES }));
+  client.send(JSON.stringify({ type: 'snapshot', connected: haReady, states: [...states.values()].map(clean), forecast: forecastCache, agenda: agendaState(), waste: wasteState(), countdowns: COUNTDOWNS, rooms: ROOM_INFO, tariffs: TARIFFS, agendaCals: AGENDA_CALS, vehicles: VEH_EXTRA, cameraMelding: CAMERA_MELDING, speakers: SPEAKERS, garden: GARDEN_EXTRA, roles: ROLES, version: APP_VERSION }));
   client.on('message', async (raw) => {
     let msg;
     try { msg = JSON.parse(raw); } catch { return; }
     if (msg.type === 'history') { handleHistory(client, msg); return; }
     if (msg.type === 'agenda_range') { handleAgendaRange(client, msg); return; }
+    if (msg.type === 'browse') { handleBrowse(client, msg); return; }
     if (typeof msg.type === 'string' && msg.type.startsWith('webrtc_')) { handleStream(client, msg); return; }
     if (msg.type !== 'call_service') return;
     if (tokens <= 0) { client.send(JSON.stringify({ type: 'error', message: 'Te veel opdrachten, probeer het zo opnieuw.' })); return; }

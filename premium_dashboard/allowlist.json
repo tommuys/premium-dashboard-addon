@@ -75,7 +75,9 @@
         "media_player.media_play_pause",
         "media_player.media_next_track",
         "media_player.media_previous_track",
-        "media_player.volume_set"
+        "media_player.volume_set",
+        "media_player.play_media",
+        "media_player.select_source"
       ],
       "attributes": [
         "volume_level",
