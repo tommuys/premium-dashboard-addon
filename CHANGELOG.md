@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.62
+- Stroomschema: de onderdelen zijn hoger, met minder tekst per onderdeel, zodat cijfers en regels binnen de vakjes passen.
+- Verificatie: getest met synthetische data (incl. een scenario met alle onderdelen actief) en de automatische tests. Nog niet gecontroleerd met echte meetgegevens.
+
+
 ## 0.2.61
 - Stroomschema: volledige paginabreedte, woning centraal, met zonnepanelen, thuisbatterij, elektriciteitsnet, laadpaal en beide airco's eromheen.
 - Stroomschema: per onderdeel het actuele vermogen, het dagverbruik of de dagproductie en de status. De thuisbatterij heeft een balk voor het batterijpercentage.

@@ -1588,7 +1588,7 @@ function fmtKwhNode(v) { return v === null || v === undefined ? '–' : fmtNum(v
 function flowDiagramV3() {
   const NS = 'http://www.w3.org/2000/svg';
   const box = el('div', 'en-flow3');
-  const W = 1400, H = 424;
+  const W = 1400, H = 446;
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('class', 'en-svg');
   svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Energiestromen en onderdelen');
@@ -1632,44 +1632,44 @@ function flowDiagramV3() {
   // Woningankers (links en rechts) en knooppunten (links en rechts van de woning)
   const WL = 535, WR = 865;
   const netOn = (v(imp) || 0) > 0.02, expOn = (v(exp) || 0) > 0.02;
-  if (netOn) link(1050, 71, WR, 181, 'imp', true); else if (expOn) link(WR, 181, 1050, 71, 'exp', true); else link(1050, 71, WR, 181, 'imp', false);
-  link(350, 71, WL, 181, 'sun', sol.k === 'ok' && sol.v > 0.02);
+  if (netOn) link(1050, 76, WR, 190, 'imp', true); else if (expOn) link(WR, 190, 1050, 76, 'exp', true); else link(1050, 76, WR, 190, 'imp', false);
+  link(350, 76, WL, 190, 'sun', sol.k === 'ok' && sol.v > 0.02);
   const bv = v(bat);
-  if (bv !== null && bv > 0.02) link(350, 211, WL, 211, 'bat', true);
-  else if (bv !== null && bv < -0.02) link(WL, 211, 350, 211, 'bat', true);
-  else link(350, 211, WL, 211, 'bat', false);
-  link(WR, 211, 1050, 211, 'laad', (v(laad) || 0) > 0.05);
-  link(WL, 241, 350, 351, 'air', airA.k === 'ok' && airA.v > 0.05);
-  link(WR, 241, 1050, 351, 'air', airB.k === 'ok' && airB.v > 0.05);
+  if (bv !== null && bv > 0.02) link(350, 222, WL, 222, 'bat', true);
+  else if (bv !== null && bv < -0.02) link(WL, 222, 350, 222, 'bat', true);
+  else link(350, 222, WL, 222, 'bat', false);
+  link(WR, 222, 1050, 222, 'laad', (v(laad) || 0) > 0.05);
+  link(WL, 254, 350, 368, 'air', airA.k === 'ok' && airA.v > 0.05);
+  link(WR, 254, 1050, 368, 'air', airB.k === 'ok' && airB.v > 0.05);
   // Knooppunt: titel, grote waarde, twee regels status
   const node = (x, y, cls, ico, title, value, sub1, sub2, extra, s1y) => {
     const g = mk('g', { class: 'en-node ' + cls });
-    g.appendChild(mk('rect', { x, y, width: 330, height: 130, rx: 22, class: 'en-box' }));
+    g.appendChild(mk('rect', { x, y, width: 330, height: 140, rx: 22, class: 'en-box' }));
     g.appendChild(svgIcon(ico, x + 16, y + 14, 38));
     g.appendChild(mk('text', { x: x + 64, y: y + 42, class: 'en-t' }, title));
-    g.appendChild(mk('text', { x: x + 18, y: y + 80, class: 'en-v' + (value.small ? ' sm' : '') }, value.text));
+    g.appendChild(mk('text', { x: x + 18, y: y + 88, class: 'en-v' + (value.small ? ' sm' : '') }, value.text));
     if (extra) extra(g, x, y);
-    if (sub1) g.appendChild(mk('text', { x: x + 18, y: y + (s1y || 104), class: 'en-s' }, sub1));
-    if (sub2) g.appendChild(mk('text', { x: x + 18, y: y + 122, class: 'en-s2' }, sub2));
+    if (sub1) g.appendChild(mk('text', { x: x + 18, y: y + (s1y || 114), class: 'en-s' }, sub1));
+    if (sub2) g.appendChild(mk('text', { x: x + 18, y: y + 134, class: 'en-s2' }, sub2));
     return g;
   };
   const val = (r, fmt) => (r.k === 'nc' ? { text: 'Niet gekoppeld', small: true } : r.k === 'unk' ? { text: '–' } : { text: fmt(r.v) });
   // Zonnepanelen
   const solOff = sol.k === 'nc';
   svg.appendChild(node(20, 6, solOff ? 'off' : sol.k === 'unk' ? 'unk' : 'sun', 'sun', 'Zonnepanelen', val(sol, fmtKwNode),
-    solOff ? 'SolarEdge nog niet gekoppeld' : 'vandaag productie ' + fmtKwhNode(solDag),
+    solOff ? 'nog niet gekoppeld' : 'vandaag ' + fmtKwhNode(solDag),
     solOff ? '' : (sol.k === 'ok' && sol.v > 0.02 ? 'productie actief' : 'geen productie')));
   // Thuisbatterij met percentagebalk
   const socPct = soc.k === 'ok' ? Math.max(0, Math.min(100, soc.v)) : null;
   const barCol = socPct === null ? '#3b4a6b' : socPct < 20 ? '#ff7a6b' : socPct < 50 ? '#f5c24a' : '#5fe39a';
   const batExtra = (g, x, y) => {
-    g.appendChild(mk('rect', { x: x + 18, y: y + 90, width: 294, height: 12, rx: 6, class: 'en-bat-track' }));
-    if (socPct !== null) g.appendChild(mk('rect', { x: x + 18, y: y + 90, width: Math.max(4, 294 * socPct / 100), height: 12, rx: 6, fill: barCol }));
+    g.appendChild(mk('rect', { x: x + 18, y: y + 100, width: 294, height: 12, rx: 6, class: 'en-bat-track' }));
+    if (socPct !== null) g.appendChild(mk('rect', { x: x + 18, y: y + 100, width: Math.max(4, 294 * socPct / 100), height: 12, rx: 6, fill: barCol }));
   };
-  const batSub = bat.k === 'nc' ? 'batterij niet gekoppeld' : bat.k === 'unk' ? 'geen vermogensgegevens' : (bv > 0.02 ? 'ontlaadt ' + fmtNum(bv, 2) + ' kW' : bv < -0.02 ? 'laadt ' + fmtNum(-bv, 2) + ' kW' : 'inactief');
+  const batSub = bat.k === 'nc' ? 'niet gekoppeld' : bat.k === 'unk' ? 'geen vermogensgegevens' : (bv > 0.02 ? 'ontlaadt ' + fmtNum(bv, 2) + ' kW' : bv < -0.02 ? 'laadt ' + fmtNum(-bv, 2) + ' kW' : 'inactief');
   const batOff = bat.k === 'nc' && soc.k === 'nc';
-  svg.appendChild(node(20, 146, batOff ? 'off' : 'batt', 'battery-full', 'Thuisbatterij',
-    soc.k === 'ok' ? { text: fmtNum(socPct, 0) + ' %' } : val(soc, (x) => fmtNum(x, 0) + ' %'), batSub, '', batExtra, 122));
+  svg.appendChild(node(20, 152, batOff ? 'off' : 'batt', 'battery-full', 'Thuisbatterij',
+    soc.k === 'ok' ? { text: fmtNum(socPct, 0) + ' %' } : val(soc, (x) => fmtNum(x, 0) + ' %'), batSub, '', batExtra, 130));
   // Airco boven en beneden
   const airoNode = (x, y, a, r) => {
     const status = r.k === 'ok' ? (r.v > 0.05 ? 'in bedrijf' : 'stand-by') : 'status onbekend';
@@ -1677,21 +1677,21 @@ function flowDiagramV3() {
     svg.appendChild(node(x, y, r.k === 'nc' ? 'off' : r.k === 'unk' ? 'unk' : 'air', 'snowflake', 'Airco ' + a.naam.toLowerCase(),
       val(r, fmtKwNode), 'vandaag ' + fmtKwhNode(dag), status));
   };
-  airoNode(20, 286, EN.airco[0], airA);
-  airoNode(1050, 286, EN.airco[1], airB);
+  airoNode(20, 298, EN.airco[0], airA);
+  airoNode(1050, 298, EN.airco[1], airB);
   // Woning centraal
-  svg.appendChild(node(535, 146, homeKw === null ? 'unk' : 'home', 'house', 'Woning',
+  svg.appendChild(node(535, 152, homeKw === null ? 'unk' : 'home', 'house', 'Woning',
     { text: fmtKwNode(homeKw) },
-    homeDag !== null ? 'vandaag ' + fmtKwhNode(homeDag) : 'totaal nog niet berekend',
-    homeKw === null ? 'vereist netmeting, zon en batterij' : 'incl. laadpaal en airco'));
+    homeDag !== null ? 'vandaag ' + fmtKwhNode(homeDag) : 'nog niet berekend',
+    homeKw === null ? 'zon en batterij nodig' : 'incl. laadpaal en airco'));
   // Elektriciteitsnet
   const impStatus = netOn ? 'afname' : expOn ? 'teruglevering' : 'neutraal';
   svg.appendChild(node(1050, 6, imp.k === 'unk' ? 'unk' : 'grid', 'zap', 'Elektriciteitsnet', val(imp, fmtKwNode),
-    exp.k === 'ok' ? 'teruglevering ' + fmtNum(exp.v, 2) + ' kW' : 'teruglevering: geen gegevens',
+    exp.k === 'ok' ? 'teruglevering ' + fmtNum(exp.v, 2) + ' kW' : 'terug: geen gegevens',
     'vandaag afname ' + fmtKwhNode(impDag)));
   // Laadpaal
-  svg.appendChild(node(1050, 146, laad.k === 'nc' ? 'off' : laad.k === 'unk' ? 'unk' : 'car', 'plug', 'Laadpaal (Volvo EX40)',
-    val(laad, fmtKwNode), 'vandaag geladen ' + fmtKwhNode(laadDag), laadStatus ? 'status: ' + laadStatus : 'status onbekend'));
+  svg.appendChild(node(1050, 152, laad.k === 'nc' ? 'off' : laad.k === 'unk' ? 'unk' : 'car', 'plug', 'Laadpaal',
+    val(laad, fmtKwNode), 'vandaag ' + fmtKwhNode(laadDag), laadStatus ? laadStatus : 'status onbekend'));
   box.appendChild(svg);
   return box;
 }
