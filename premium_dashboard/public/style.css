@@ -1735,3 +1735,84 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .cm-fs:hover{border-color:rgba(127,224,160,.55);color:#cdf5dc}
 .main.garden-on .gd-img{height:336px}
 .gd-empty.gd-missing{color:#ffd0d0;border-color:rgba(255,107,107,.3);background:rgba(255,107,107,.06)}
+
+/* Gezinsagenda (0.2.95): premium donkerblauw, dag-tijdlijn, weekkalender, maandbalken, detail en formulier */
+.cal-c0{--c:#ffc86b;--cbg:rgba(255,200,107,.16)}
+.cal-c1{--c:#7fa6dc;--cbg:rgba(127,166,220,.2)}
+.cal-c2{--c:#7fe0a0;--cbg:rgba(127,224,160,.16)}
+.cal-c3{--c:#c59bff;--cbg:rgba(197,155,255,.18)}
+.cal-chip.cal-c0,.cal-chip.cal-c1,.cal-chip.cal-c2,.cal-chip.cal-c3{border-left-color:var(--c);background:var(--cbg)}
+.cal-chip.cal-hol{background:rgba(255,138,138,.1)}
+.cal-chip.cal-waste{background:rgba(127,224,160,.08)}
+.cal-chip.cal-bday{background:rgba(255,200,107,.1)}
+.cal-chip.cal-cd{background:rgba(197,155,255,.1)}
+/* Maand: balken over meerdere dagen, meer afspraken per dag */
+.cal-month{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0}
+.cal-mhead{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal-wk{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;gap:4px}
+.cal-bars{position:relative;flex:none;width:100%}
+.cal-bar{position:absolute;height:24px;line-height:24px;padding:0 10px;margin:0 3px;box-sizing:border-box;border-radius:9px;font-size:16px;color:#f2f6ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;background:var(--cbg);border-left:4px solid var(--c)}
+.cal-cells{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;flex:1;min-height:0}
+.cal-cells .cal-cell{min-height:0;overflow:hidden}
+.cal-cells .cal-chip{cursor:pointer;font-size:16px;padding:3px 7px}
+.cal-cells .cal-dnum{font-size:20px}
+/* Week: uren links, afspraken op tijdstip */
+.cal-week{display:flex;flex-direction:column;flex:1;min-height:0;gap:0}
+.cal-whead{display:grid;grid-template-columns:70px repeat(7,minmax(0,1fr));padding-bottom:6px;border-bottom:1px solid rgba(150,190,255,.14)}
+.cal-gut,.cal-gut-l{font-size:14px;color:#8fa0c4;text-align:right;padding-right:10px}
+.cal-wh{display:flex;flex-direction:column;gap:3px;padding:4px 6px;min-width:0;border-left:1px solid rgba(150,190,255,.08)}
+.cal-wh .cal-chip{font-size:14px;padding:2px 6px}
+.cal-wday{font-size:18px;color:#dbe4f7}
+.cal-wh.today .cal-wday{color:#ffd98a}
+.cal-allrow{display:grid;grid-template-columns:70px minmax(0,1fr);padding:6px 0;border-bottom:1px solid rgba(150,190,255,.1)}
+.cal-allrow .cal-bars{height:auto}
+.cal-allrow .cal-bar{height:28px;font-size:16px}
+.cal-tgrid{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(150,190,255,.25) transparent}
+.cal-tbody{position:relative;display:grid;grid-template-columns:70px minmax(0,1fr)}
+.cal-hours{position:relative}
+.cal-hl{position:absolute;right:10px;transform:translateY(-50%);font-size:15px;color:#8fa0c4;font-variant-numeric:tabular-nums}
+.cal-cols{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.cal-week .cal-col{position:relative;display:block;padding:0;overflow:visible;border:none;border-left:1px solid rgba(150,190,255,.08);background:repeating-linear-gradient(to bottom,transparent 0,transparent 55px,rgba(150,190,255,.1) 55px,rgba(150,190,255,.1) 56px)}
+.cal-week .cal-col.today{background-color:rgba(255,200,110,.04)}
+.cal-blk{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;padding:6px 10px;border-radius:12px;overflow:hidden;cursor:pointer;background:var(--cbg);border-left:4px solid var(--c)}
+.cal-blk-time{font-size:15px;color:#b7c9ec;font-variant-numeric:tabular-nums}
+.cal-blk-txt{font-size:18px;line-height:1.2;color:#f2f6ff;overflow:hidden}
+.cal-now{position:absolute;left:0;right:0;height:2px;background:#ffc86b;box-shadow:0 0 6px rgba(255,200,110,.8);z-index:2}
+/* Dag: verticale tijdlijn met grote afspraken */
+.cal-day{display:flex;flex-direction:column;gap:8px;overflow:hidden;min-height:0;padding:14px 18px}
+.cal-dayall{display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;padding-bottom:8px;border-bottom:1px solid rgba(150,190,255,.12)}
+.cal-gut-l{padding-top:8px}
+.cal-dayall-list{display:flex;flex-direction:column;gap:6px}
+.cal-dayall-list .cal-chip{font-size:18px;padding:6px 10px}
+.cal-tgrid-day{flex:1}
+.cal-col-day{background:repeating-linear-gradient(to bottom,transparent 0,transparent 63px,rgba(150,190,255,.1) 63px,rgba(150,190,255,.1) 64px)}
+.cal-col-day .cal-blk{padding:8px 14px}
+.cal-col-day .cal-blk-txt{font-size:24px}
+.cal-col-day .cal-blk-time{font-size:17px}
+.cal-day .note{font-size:17px}
+/* Detail */
+.cal-ov{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(3,5,12,.72)}
+.cal-detail{width:min(800px,90%);padding:30px 32px;display:flex;flex-direction:column;gap:12px}
+.cal-detail h3{font-size:36px;font-weight:300;line-height:1.15}
+.cal-dt{font-size:21px;color:#dbe4f7}
+.cal-dr{font-size:18px;color:#b9c6e0}
+.cal-desc{font-size:18px;color:#eef3ff;white-space:pre-wrap;background:rgba(255,255,255,.04);padding:12px 14px;border-radius:14px;max-height:240px;overflow-y:auto}
+.cal-note{font-size:15px;color:#8fa0c4}
+.cal-close{align-self:flex-end;min-width:220px}
+/* Nieuwe afspraak: groter, touchvriendelijk */
+.cal-form{width:100%;max-width:960px;margin:0 auto;padding:24px 28px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;min-height:0}
+.cal-form h3{font-size:32px;font-weight:300}
+.cal-form .cal-row{gap:16px}
+.cal-form .cal-lab{width:150px;font-size:18px}
+.cal-form .cal-in{height:60px;font-size:20px;color-scheme:dark}
+.cal-form .cal-big{height:68px;font-size:24px}
+.cal-area{height:110px;padding:12px 14px;resize:none}
+.cal-agchips{display:flex;gap:10px;flex-wrap:wrap;flex:1}
+.cal-agchip{height:56px;padding:0 22px;border-radius:999px;font-size:18px;color:#dbe4f7;cursor:pointer;background:rgba(255,255,255,.04);border:1px solid rgba(150,190,255,.25)}
+.cal-agchip.on{background:var(--cbg);border-color:var(--c);color:#fff}
+.cal-toggle{height:58px;padding:0 24px;border-radius:999px;font-size:18px;cursor:pointer;color:#dbe4f7;background:rgba(255,255,255,.04);border:1px solid rgba(150,190,255,.25)}
+.cal-toggle.on{background:rgba(127,224,160,.16);border-color:rgba(127,224,160,.5);color:#cdf5dc}
+.cal-err{font-size:18px;color:#ffd0d0;min-height:24px}
+.cal-form .veh-cbtns{display:flex;gap:14px;justify-content:flex-end}
+.cal-cancel,.cal-save{min-width:240px;min-height:64px;font-size:19px}
+.cal-missing{color:#ffd0d0}

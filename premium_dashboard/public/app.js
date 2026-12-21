@@ -2577,12 +2577,19 @@ function renderGarden() {
 }
 
 // ---------- Gezinsagenda (detailpagina, fase 8) ----------
-const CAL_COLORS = ['#ffc86b', '#7fa6dc', '#7fe0a0', '#c59bff'];
+// ---------- Gezinsagenda (0.2.95): dagtijdlijn, weekkalender, maand met balken, details en nieuwe afspraak ----------
+const CAL_COLORS = ['#ffc86b', '#7fa6dc', '#7fe0a0', '#c59bff'];   // per agenda (vaste volgorde uit de opties)
 let calView = 'month';
 let calAnchor = new Date();
-let calCache = {};          // startISO -> events
+let calCache = {};          // startISO -> afspraken van dat bereik
 let calPending = {};
+let calErr = {};            // startISO -> true als het ophalen mislukte
 let calNew = null;          // formulier voor nieuwe afspraak
+let calDetail = null;       // geopende afspraak
+let calSaving = false;      // voorkomt een tweede schrijfactie bij een dubbele tik
+const CAL_H0 = 6, CAL_H1 = 23;     // zichtbare uren in dag- en weekweergave
+const CAL_HOUR_PX = 64;            // hoogte van één uur in de dagweergave
+const CAL_WEEK_HOUR_PX = 56;       // hoogte van één uur in de weekweergave
 function calDayKey(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function calStartOfWeek(d) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); const wd = (x.getDay() + 6) % 7; x.setDate(x.getDate() - wd); return x; }
 // Aantal kalenderweken (ma–zo) dat deze maand nodig heeft: 4, 5 of 6.
@@ -2594,8 +2601,8 @@ function calMonthWeeks(anchor) {
 }
 function calRangeFor() {
   if (calView === 'month') { const f = new Date(calAnchor.getFullYear(), calAnchor.getMonth(), 1); const s = calStartOfWeek(f); const weeks = calMonthWeeks(calAnchor); return { s, n: weeks * 7, e: new Date(s.getFullYear(), s.getMonth(), s.getDate() + weeks * 7) }; }
-  if (calView === 'week') { const s = calStartOfWeek(calAnchor); return { s, e: new Date(s.getFullYear(), s.getMonth(), s.getDate() + 7) }; }
-  const s = new Date(calAnchor.getFullYear(), calAnchor.getMonth(), calAnchor.getDate()); return { s, e: new Date(s.getFullYear(), s.getMonth(), s.getDate() + 1) };
+  if (calView === 'week') { const s = calStartOfWeek(calAnchor); return { s, n: 7, e: new Date(s.getFullYear(), s.getMonth(), s.getDate() + 7) }; }
+  const s = new Date(calAnchor.getFullYear(), calAnchor.getMonth(), calAnchor.getDate()); return { s, n: 1, e: new Date(s.getFullYear(), s.getMonth(), s.getDate() + 1) };
 }
 function calRequest() {
   const r = calRangeFor(); const key = r.s.toISOString();
@@ -2606,6 +2613,7 @@ function calRequest() {
 function onAgendaRange(m) {
   if (!m.start) return;
   calPending[m.start] = false;
+  calErr[m.start] = !!m.error;
   calCache[m.start] = Array.isArray(m.events) ? m.events : [];
   if (currentPage === 'calendar') renderCalendar();
 }
@@ -2625,19 +2633,73 @@ function beHolidays(y) {
   for (const [o, n] of off) { const x = new Date(e.getFullYear(), e.getMonth(), e.getDate() + o); out.set(calDayKey(x), n); }
   return out;
 }
-// Meerdaagse afspraak op alle dagen van de reeks (iCal: einddatum van een hele dag is exclusief).
-function calSpans(e, d) {
-  const key = calDayKey(d);
+// Begin- en einddag (einddag inclusief). Hele-dag-einddatum is exclusief; een timed einde om middernacht telt niet als extra dag.
+function calParts(e) {
   if (e.allDay) {
     const sKey = String(e.start).slice(0, 10);
-    const [y, m, dd] = String(e.end || e.start).slice(0, 10).split('-').map(Number);
-    const lastKey = y ? calDayKey(new Date(y, m - 1, dd - 1)) : sKey;
-    return key >= sKey && key <= (lastKey < sKey ? sKey : lastKey);
+    const p = String(e.end || e.start).slice(0, 10).split('-').map(Number);
+    let endKey = sKey;
+    if (p[0]) endKey = calDayKey(new Date(p[0], p[1] - 1, p[2] - 1));
+    if (endKey < sKey) endKey = sKey;
+    return { startKey: sKey, endKey, allDay: true, s: null, en: null };
   }
-  const sd = calDayKey(new Date(e.start)), ed2 = e.end ? calDayKey(new Date(e.end)) : sd;
-  return key >= sd && key <= (ed2 < sd ? sd : ed2);
+  const s = new Date(e.start);
+  let en = e.end ? new Date(e.end) : null;
+  if (!en || isNaN(en) || en <= s) en = new Date(s.getTime() + 3600e3);
+  const startKey = calDayKey(s);
+  let endKey = calDayKey(en);
+  if (en.getHours() === 0 && en.getMinutes() === 0 && en > s) endKey = calDayKey(new Date(en.getTime() - 1));
+  if (endKey < startKey) endKey = startKey;
+  return { startKey, endKey, allDay: false, s, en };
 }
-function calItemsFor(d) {
+// Alle afspraken uit de opgevraagde bereiken, zonder dubbelen (een afspraak die in twee bereiken voorkomt telt één keer).
+function calAllEvents() {
+  const seen = new Set(); const out = [];
+  for (const evs of Object.values(calCache)) for (const e of evs || []) {
+    const id = [e.start, e.end, e.title].join('|');
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.push(Object.assign({}, e, calParts(e), { id }));
+  }
+  return out;
+}
+// Overlappende tijdsblokken naast elkaar: per blok een kolom en het aantal kolommen in de overlap.
+function calColumns(items) {
+  const sorted = items.slice().sort((a, b) => a.from - b.from || b.to - a.to);
+  const colEnd = []; const out = [];
+  for (const it of sorted) {
+    let c = colEnd.findIndex((end) => end <= it.from);
+    if (c < 0) { c = colEnd.length; colEnd.push(it.to); } else colEnd[c] = it.to;
+    out.push({ it, col: c });
+  }
+  for (const o of out) {
+    let max = o.col + 1;
+    for (const p of out) if (p.it.from < o.it.to && o.it.from < p.it.to) max = Math.max(max, p.col + 1);
+    o.cols = max;
+  }
+  return out;
+}
+// Afspraken over meerdere dagen (of hele dag) binnen één reeks van dagen: kolom-bereik en lane zonder overlap.
+function calSegments(all, days) {
+  const segs = [];
+  const first = days[0], last = days[days.length - 1];
+  const laneEnd = [];
+  for (const e of all) {
+    if (!e.allDay && e.startKey === e.endKey) continue;
+    if (e.endKey < first || e.startKey > last) continue;
+    let c0 = days.findIndex((k) => k >= e.startKey);
+    if (c0 < 0) c0 = 0;
+    let c1 = -1;
+    days.forEach((k, i) => { if (k <= e.endKey) c1 = i; });
+    if (c1 < c0) continue;
+    let lane = laneEnd.findIndex((end) => end < c0);
+    if (lane < 0) { lane = laneEnd.length; laneEnd.push(c1); } else laneEnd[lane] = c1;
+    segs.push({ e, c0, c1, lane });
+  }
+  return segs;
+}
+// Dagelijkse items (feestdagen, verjaardagen, aftellingen, ophalingen en afspraken) voor één dag.
+function calDayItems(d, all) {
   const key = calDayKey(d); const items = [];
   const hol = beHolidays(d.getFullYear()).get(key);
   if (hol) items.push({ k: 'hol', text: hol, allDay: true });
@@ -2648,19 +2710,29 @@ function calItemsFor(d) {
     if (c.kind !== 'verjaardag' && String(c.date) === key) items.push({ k: 'cd', text: c.title, allDay: true });
   }
   for (const w of (waste && waste.events) || []) if (w.date === key) items.push({ k: 'waste', text: 'Ophaling ' + (WASTE_LABEL[w.type] || w.type), allDay: true, type: w.type });
-  const r = calRangeFor();
-  for (const [, evs] of Object.entries(calCache)) for (const e of evs) {
-    const ed = e.allDay ? new Date(e.start + 'T00:00:00') : new Date(e.start);
-    if (calSpans(e, d)) items.push({ k: 'ev', cont: calDayKey(ed) !== key, text: (calDayKey(ed) !== key ? '→ ' : '') + (e.title || '(zonder titel)'), allDay: !!e.allDay, time: e.allDay ? '' : ed.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }), cal: e.cal, sort: ed.getTime() });
+  for (const e of all) {
+    if (key < e.startKey || key > e.endKey) continue;
+    const multi = e.allDay || e.startKey !== e.endKey;
+    items.push({ k: 'ev', e, allDay: multi, cal: e.cal || 0, multi, sort: e.s ? e.s.getTime() : 0 });
   }
   return items.sort((a, b) => (a.allDay === b.allDay ? (a.sort || 0) - (b.sort || 0) : a.allDay ? -1 : 1));
 }
+function calTimeText(e) {
+  const p = e.allDay ? null : calParts(e);
+  if (!p || p.allDay) return 'Hele dag';
+  return p.s.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }) + ' – ' + p.en.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' });
+}
 function calChip(it) {
   const c = el('div', 'cal-chip cal-' + it.k);
-  if (it.k === 'ev') c.style.borderLeftColor = CAL_COLORS[(it.cal || 0) % CAL_COLORS.length];
-  if (it.cont) c.classList.add('cal-cont');
-  if (it.time) c.appendChild(el('span', 'cal-time', it.time));
-  c.appendChild(el('span', 'cal-txt', it.text));
+  if (it.k === 'ev') {
+    c.classList.add('cal-c' + (it.cal % CAL_COLORS.length));
+    c.addEventListener('click', () => { calDetail = it.e; renderCalendar(); });
+    const p = it.e.s ? it.e.s.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }) : '';
+    if (!it.allDay && p) c.appendChild(el('span', 'cal-time', p));
+    c.appendChild(el('span', 'cal-txt', it.e.title || '(zonder titel)'));
+  } else {
+    c.appendChild(el('span', 'cal-txt', it.text));
+  }
   return c;
 }
 function calNav(delta) {
@@ -2676,7 +2748,8 @@ function calTitle() {
 }
 function renderCalendar() {
   const box = document.getElementById('calpage');
-  if (!box || calNew) { if (box && calNew) renderCalNew(box); return; }
+  if (!box) return;
+  if (calNew) { renderCalNew(box); return; }
   box.replaceChildren();
   const top = el('div', 'cal-top');
   const t = el('div', 'cal-titlebox'); t.appendChild(el('h2', null, 'Gezinsagenda')); t.appendChild(el('div', 'lp-sub', calTitle())); top.appendChild(t);
@@ -2692,102 +2765,280 @@ function renderCalendar() {
   const next = el('button', 'cal-nav', '›'); next.type = 'button'; next.setAttribute('aria-label', 'Volgende'); next.addEventListener('click', () => calNav(1));
   top.appendChild(prev); top.appendChild(today); top.appendChild(next);
   const add = el('button', 'veh-act cal-add', '+ Afspraak'); add.type = 'button';
-  add.addEventListener('click', () => { calNew = { cal: 0, title: '', date: calDayKey(calAnchor), allDay: false, start: '09:00', end: '10:00' }; renderCalendar(); });
+  add.addEventListener('click', () => { const d = calDayKey(calAnchor); calNew = { cal: 0, title: '', date: d, endDate: d, allDay: false, start: '09:00', end: '10:00', location: '', notes: '' }; renderCalendar(); });
   top.appendChild(add);
   box.appendChild(top);
   if (!agendaCals.length) box.appendChild(el('div', 'card cal-warn', 'Nog geen agenda gekoppeld. Zie het configuratiecentrum.'));
-  if (calView === 'month') renderCalMonth(box);
-  else if (calView === 'week') renderCalWeek(box);
-  else renderCalDay(box);
-  const foot = el('div', 'cal-foot', '');
-  box.appendChild(foot);
+  const r = calRangeFor();
+  if (calErr[r.s.toISOString()]) box.appendChild(el('div', 'card cal-warn cal-missing', 'Meetgegevens ontbreken: de agenda kon voor deze periode niet worden geladen.'));
+  const all = calAllEvents();
+  if (calView === 'month') renderCalMonth(box, all);
+  else if (calView === 'week') renderCalWeek(box, all);
+  else renderCalDay(box, all);
+  if (calDetail) renderCalDetail(box);
 }
-function renderCalMonth(box) {
+function renderCalMonth(box, all) {
   const r = calRangeFor();
   const grid = el('div', 'cal-month');
-  for (const wd of ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo']) grid.appendChild(el('div', 'cal-wd', wd));
+  const head = el('div', 'cal-mhead');
+  for (const wd of ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo']) head.appendChild(el('div', 'cal-wd', wd));
+  grid.appendChild(head);
   const todayKey = calDayKey(new Date());
-  const nDays = r.n || 42;
-  grid.style.gridTemplateRows = 'auto repeat(' + (nDays / 7) + ', minmax(0, 1fr))';
-  for (let i = 0; i < nDays; i++) {
-    const d = new Date(r.s.getFullYear(), r.s.getMonth(), r.s.getDate() + i);
-    const cell = el('div', 'cal-cell' + (d.getMonth() !== calAnchor.getMonth() ? ' other' : '') + (calDayKey(d) === todayKey ? ' today' : ''));
-    cell.appendChild(el('div', 'cal-dnum', String(d.getDate())));
-    const items = calItemsFor(d);
-    for (const it of items.slice(0, 2)) cell.appendChild(calChip(it));
-    if (items.length > 2) cell.appendChild(el('div', 'cal-more', '+' + (items.length - 2) + ' meer'));
-    cell.addEventListener('click', () => { calAnchor = d; calView = 'day'; calRequest(); renderCalendar(); });
-    grid.appendChild(cell);
+  const weeks = r.n / 7;
+  for (let w = 0; w < weeks; w++) {
+    const days = []; const dates = [];
+    for (let i = 0; i < 7; i++) { const d = new Date(r.s.getFullYear(), r.s.getMonth(), r.s.getDate() + w * 7 + i); dates.push(d); days.push(calDayKey(d)); }
+    const segs = calSegments(all, days);
+    const lanes = Math.min(3, segs.reduce((m, s) => Math.max(m, s.lane + 1), 0));
+    const wk = el('div', 'cal-wk');
+    const bars = el('div', 'cal-bars');
+    bars.style.height = (lanes * 28) + 'px';
+    const barred = new Set();
+    for (const s of segs) {
+      if (s.lane >= 3) continue;
+      barred.add(s.e.id);
+      const b = el('div', 'cal-bar cal-c' + ((s.e.cal || 0) % CAL_COLORS.length), s.e.title || '(zonder titel)');
+      b.style.left = (s.c0 * 100 / 7) + '%'; b.style.width = ((s.c1 - s.c0 + 1) * 100 / 7) + '%'; b.style.top = (s.lane * 28) + 'px';
+      b.addEventListener('click', () => { calDetail = s.e; renderCalendar(); });
+      bars.appendChild(b);
+    }
+    wk.appendChild(bars);
+    const cells = el('div', 'cal-cells');
+    for (let i = 0; i < 7; i++) {
+      const d = dates[i];
+      const cell = el('div', 'cal-cell' + (d.getMonth() !== calAnchor.getMonth() ? ' other' : '') + (days[i] === todayKey ? ' today' : ''));
+      cell.appendChild(el('div', 'cal-dnum', String(d.getDate())));
+      const items = calDayItems(d, all).filter((it) => !(it.k === 'ev' && it.multi && barred.has(it.e.id)));
+      const max = 4;
+      for (const it of items.slice(0, max)) cell.appendChild(calChip(it));
+      if (items.length > max) cell.appendChild(el('div', 'cal-more', '+' + (items.length - max) + ' meer'));
+      cell.addEventListener('click', (ev) => { if (ev.target !== cell && !ev.target.classList.contains('cal-dnum')) return; calAnchor = d; calView = 'day'; calRequest(); renderCalendar(); });
+      cells.appendChild(cell);
+    }
+    wk.appendChild(cells);
+    grid.appendChild(wk);
   }
   box.appendChild(grid);
 }
-function renderCalWeek(box) {
+function renderCalWeek(box, all) {
   const s = calStartOfWeek(calAnchor);
-  const grid = el('div', 'cal-week');
+  const days = []; const dates = [];
+  for (let i = 0; i < 7; i++) { const d = new Date(s.getFullYear(), s.getMonth(), s.getDate() + i); dates.push(d); days.push(calDayKey(d)); }
   const todayKey = calDayKey(new Date());
+  const wrap = el('div', 'cal-week');
+  const headRow = el('div', 'cal-whead');
+  headRow.appendChild(el('div', 'cal-gut', ''));
   for (let i = 0; i < 7; i++) {
-    const d = new Date(s.getFullYear(), s.getMonth(), s.getDate() + i);
-    const col = el('section', 'card cal-col' + (calDayKey(d) === todayKey ? ' today' : ''));
-    col.appendChild(el('div', 'cal-colh', d.toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric' })));
-    for (const it of calItemsFor(d)) col.appendChild(calChip(it));
-    if (!calItemsFor(d).length) col.appendChild(el('div', 'note', 'Niets gepland'));
-    grid.appendChild(col);
+    const h = el('div', 'cal-wh' + (days[i] === todayKey ? ' today' : ''));
+    h.appendChild(el('div', 'cal-wday', dates[i].toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'numeric' })));
+    for (const it of calDayItems(dates[i], all).filter((x) => x.k !== 'ev')) h.appendChild(calChip(it));
+    headRow.appendChild(h);
   }
-  box.appendChild(grid);
+  wrap.appendChild(headRow);
+  const segs = calSegments(all, days);
+  const lanes = segs.reduce((m, x) => Math.max(m, x.lane + 1), 0);
+  if (lanes) {
+    const allRow = el('div', 'cal-allrow');
+    allRow.appendChild(el('div', 'cal-gut', 'Hele dag'));
+    const lane = el('div', 'cal-bars cal-bars-week');
+    lane.style.height = (lanes * 32) + 'px';
+    for (const sg of segs) {
+      const b = el('div', 'cal-bar cal-c' + ((sg.e.cal || 0) % CAL_COLORS.length), (sg.e.allDay ? '' : calTimeText(sg.e) + ' ') + (sg.e.title || '(zonder titel)'));
+      b.style.left = (sg.c0 * 100 / 7) + '%'; b.style.width = ((sg.c1 - sg.c0 + 1) * 100 / 7) + '%'; b.style.top = (sg.lane * 32) + 'px';
+      b.addEventListener('click', () => { calDetail = sg.e; renderCalendar(); });
+      lane.appendChild(b);
+    }
+    allRow.appendChild(lane);
+    wrap.appendChild(allRow);
+  }
+  const tg = el('div', 'cal-tgrid');
+  const body = el('div', 'cal-tbody');
+  body.style.height = ((CAL_H1 - CAL_H0 + 1) * CAL_WEEK_HOUR_PX) + 'px';
+  const gut = el('div', 'cal-hours');
+  for (let h = CAL_H0; h <= CAL_H1; h++) { const l = el('div', 'cal-hl', String(h).padStart(2, '0') + ':00'); l.style.top = ((h - CAL_H0) * CAL_WEEK_HOUR_PX) + 'px'; gut.appendChild(l); }
+  body.appendChild(gut);
+  const cols = el('div', 'cal-cols');
+  for (let i = 0; i < 7; i++) {
+    const col = el('div', 'cal-col' + (days[i] === todayKey ? ' today' : ''));
+    const timed = [];
+    for (const e of all) {
+      if (e.allDay || e.startKey !== e.endKey || e.startKey !== days[i]) continue;
+      timed.push(Object.assign({ e, from: e.s.getHours() * 60 + e.s.getMinutes(), to: e.en.getHours() * 60 + e.en.getMinutes() + (e.en.toDateString() !== e.s.toDateString() ? 1440 : 0) }, {}));
+    }
+    for (const c of calColumns(timed.map((t) => ({ from: t.from, to: Math.max(t.to, t.from + 30), e: t.e })))) {
+      const b = calBlock(c.it.e, c.it.from, c.it.to, c.col, c.cols, CAL_WEEK_HOUR_PX);
+      col.appendChild(b);
+    }
+    if (days[i] === todayKey) col.appendChild(calNowLine(CAL_WEEK_HOUR_PX));
+    cols.appendChild(col);
+  }
+  body.appendChild(cols);
+  tg.appendChild(body);
+  wrap.appendChild(tg);
+  box.appendChild(wrap);
+  setTimeout(() => { tg.scrollTop = Math.max(0, (Math.max(7, new Date().getHours()) - CAL_H0 - 0.5) * CAL_WEEK_HOUR_PX); }, 0);
 }
-function renderCalDay(box) {
+// Blok voor een timed afspraak op de juiste hoogte (uren) en kolom.
+function calBlock(e, from, to, col, cols, hourPx) {
+  const startMin = Math.max(CAL_H0 * 60, Math.min(from, CAL_H1 * 60 + 59));
+  const endMin = Math.max(startMin + 20, Math.min(to, (CAL_H1 + 1) * 60));
+  const top = (startMin - CAL_H0 * 60) * hourPx / 60;
+  const height = Math.max(40, (endMin - startMin) * hourPx / 60 - 3);
+  const b = el('div', 'cal-blk cal-c' + ((e.cal || 0) % CAL_COLORS.length));
+  b.style.top = top + 'px'; b.style.height = height + 'px';
+  b.style.left = (col * 100 / cols) + '%'; b.style.width = 'calc(' + (100 / cols) + '% - 6px)';
+  b.appendChild(el('div', 'cal-blk-time', calTimeText(e)));
+  b.appendChild(el('div', 'cal-blk-txt', e.title || '(zonder titel)'));
+  b.addEventListener('click', () => { calDetail = e; renderCalendar(); });
+  return b;
+}
+function calNowLine(hourPx) {
+  const n = new Date();
+  const m = n.getHours() * 60 + n.getMinutes();
+  const d = el('div', 'cal-now');
+  d.style.top = Math.max(0, (m - CAL_H0 * 60) * hourPx / 60) + 'px';
+  return d;
+}
+function renderCalDay(box, all) {
   const d = calAnchor;
+  const items = calDayItems(d, all);
   const card = el('section', 'card cal-day');
-  const items = calItemsFor(d);
+  const allDay = items.filter((it) => it.k !== 'ev' || it.allDay);
+  if (allDay.length) {
+    const row = el('div', 'cal-dayall');
+    row.appendChild(el('div', 'cal-gut-l', 'Hele dag'));
+    const list = el('div', 'cal-dayall-list');
+    for (const it of allDay) list.appendChild(calChip(it));
+    row.appendChild(list);
+    card.appendChild(row);
+  }
+  const tg = el('div', 'cal-tgrid cal-tgrid-day');
+  const body = el('div', 'cal-tbody');
+  body.style.height = ((CAL_H1 - CAL_H0 + 1) * CAL_HOUR_PX) + 'px';
+  const gut = el('div', 'cal-hours');
+  for (let h = CAL_H0; h <= CAL_H1; h++) { const l = el('div', 'cal-hl', String(h).padStart(2, '0') + ':00'); l.style.top = ((h - CAL_H0) * CAL_HOUR_PX) + 'px'; gut.appendChild(l); }
+  body.appendChild(gut);
+  const col = el('div', 'cal-col cal-col-day');
+  const key = calDayKey(d);
+  const timed = [];
+  for (const it of items) {
+    if (it.k !== 'ev' || it.allDay) continue;
+    const e = it.e;
+    timed.push({ from: e.s.getHours() * 60 + e.s.getMinutes(), to: Math.max(e.en.getHours() * 60 + e.en.getMinutes(), e.s.getHours() * 60 + e.s.getMinutes() + 30), e });
+  }
+  for (const c of calColumns(timed)) col.appendChild(calBlock(c.it.e, c.it.from, c.it.to, c.col, c.cols, CAL_HOUR_PX));
+  if (key === calDayKey(new Date())) col.appendChild(calNowLine(CAL_HOUR_PX));
+  body.appendChild(col);
+  tg.appendChild(body);
+  card.appendChild(tg);
   if (!items.length) card.appendChild(el('div', 'note', 'Geen afspraken of gebeurtenissen op deze dag.'));
-  for (const it of items) card.appendChild(calChip(it));
   box.appendChild(card);
+  setTimeout(() => { tg.scrollTop = Math.max(0, (Math.max(7, new Date().getHours()) - CAL_H0 - 0.5) * CAL_HOUR_PX); }, 0);
+}
+// Detailkaart van één afspraak: alleen lezen, want Home Assistant kan agenda-items niet wijzigen of verwijderen.
+function renderCalDetail(box) {
+  const e = calDetail;
+  const ov = el('div', 'cal-ov');
+  const card = el('section', 'card cal-detail');
+  card.appendChild(el('h3', null, e.title || '(zonder titel)'));
+  const p = calParts(e);
+  const when = p.allDay
+    ? (p.startKey === p.endKey ? new Date(p.startKey + 'T12:00:00').toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'Van ' + new Date(p.startKey + 'T12:00:00').toLocaleDateString('nl-BE', { day: 'numeric', month: 'long' }) + ' t/m ' + new Date(p.endKey + 'T12:00:00').toLocaleDateString('nl-BE', { day: 'numeric', month: 'long', year: 'numeric' }) + ' (hele dag)')
+    : p.s.toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + calTimeText(e) + (p.startKey !== p.endKey ? ' (meerdaags)' : '');
+  card.appendChild(el('div', 'cal-dt', when));
+  card.appendChild(el('div', 'cal-dr', 'Agenda: ' + calName(agendaCals[e.cal || 0] || '')));
+  if (e.location) card.appendChild(el('div', 'cal-dr', 'Locatie: ' + e.location));
+  if (e.description) { const d = el('div', 'cal-desc', e.description); card.appendChild(d); }
+  card.appendChild(el('div', 'cal-note', 'Wijzigen of verwijderen kan vanuit het dashboard niet: Home Assistant biedt die acties voor agenda’s niet aan. Dat doe je in de agenda-app.'));
+  const close = el('button', 'veh-act cal-close', 'Sluiten'); close.type = 'button';
+  close.addEventListener('click', () => { calDetail = null; renderCalendar(); });
+  card.appendChild(close);
+  ov.appendChild(card);
+  ov.addEventListener('click', (ev) => { if (ev.target === ov) { calDetail = null; renderCalendar(); } });
+  box.appendChild(ov);
+}
+// Controle van het formulier; geeft een Nederlandse melding of null.
+function calFormError(f) {
+  if (!String(f.title || '').trim()) return 'Vul een titel in.';
+  if (!f.date) return 'Kies een startdatum.';
+  if (f.allDay) { if (!f.endDate || f.endDate < f.date) return 'De einddatum moet op of na de startdatum liggen.'; return null; }
+  if (!f.endDate || f.endDate < f.date) return 'De einddatum moet op of na de startdatum liggen.';
+  const s = new Date(f.date + 'T' + f.start), en = new Date(f.endDate + 'T' + f.end);
+  if (isNaN(s) || isNaN(en)) return 'Controleer de tijden.';
+  if (en <= s) return 'De eindtijd moet na de starttijd liggen.';
+  return null;
+}
+// Verzendt de afspraak in één schrijfactie: UTC-tijdstip met offset, en voor hele dagen de exclusieve einddatum.
+function calPayload(f) {
+  const data = { summary: f.title.trim() };
+  if (f.allDay) { data.start_date = f.date; data.end_date = calNextDay(f.endDate); }
+  else {
+    data.start_date_time = new Date(f.date + 'T' + f.start).toISOString();
+    data.end_date_time = new Date(f.endDate + 'T' + f.end).toISOString();
+  }
+  if (String(f.location || '').trim()) data.location = f.location.trim();
+  if (String(f.notes || '').trim()) data.description = f.notes.trim();
+  return data;
 }
 function renderCalNew(box) {
   box.replaceChildren();
   const f = calNew;
   const card = el('section', 'card cal-form');
   card.appendChild(el('h3', null, 'Nieuwe afspraak'));
+  const err = el('div', 'cal-err', '');
   const row = (lab, input) => { const r = el('label', 'cal-row'); r.appendChild(el('span', 'cal-lab', lab)); r.appendChild(input); card.appendChild(r); };
-  const title = document.createElement('input'); title.type = 'text'; title.maxLength = 120; title.value = f.title; title.placeholder = 'Titel'; title.className = 'cal-in';
+  const title = document.createElement('input'); title.type = 'text'; title.maxLength = 120; title.value = f.title; title.placeholder = 'Titel'; title.className = 'cal-in cal-big';
   title.addEventListener('input', () => { f.title = title.value; });
   row('Titel', title);
   if (agendaCals.length > 1) {
-    const sel = document.createElement('select'); sel.className = 'cal-in';
-    agendaCals.forEach((c, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = calName(c); sel.appendChild(o); });
-    sel.value = String(f.cal); sel.addEventListener('change', () => { f.cal = Number(sel.value); });
-    row('Agenda', sel);
+    const chips = el('div', 'cal-agchips');
+    agendaCals.forEach((c, i) => {
+      const b = el('button', 'cal-agchip cal-c' + (i % CAL_COLORS.length) + (f.cal === i ? ' on' : ''), calName(c)); b.type = 'button';
+      b.addEventListener('click', () => { f.cal = i; renderCalNew(box); });
+      chips.appendChild(b);
+    });
+    row('Agenda', chips);
   }
-  const date = document.createElement('input'); date.type = 'date'; date.value = f.date; date.className = 'cal-in';
-  date.addEventListener('change', () => { f.date = date.value; });
-  row('Datum', date);
-  const allDay = document.createElement('input'); allDay.type = 'checkbox'; allDay.checked = f.allDay; allDay.className = 'cal-chk';
-  allDay.addEventListener('change', () => { f.allDay = allDay.checked; renderCalNew(box); });
-  row('Hele dag', allDay);
+  const allDayBtn = el('button', 'cal-toggle' + (f.allDay ? ' on' : ''), f.allDay ? 'Hele dag: aan' : 'Hele dag: uit'); allDayBtn.type = 'button';
+  allDayBtn.addEventListener('click', () => { f.allDay = !f.allDay; renderCalNew(box); });
+  row('Tijd', allDayBtn);
+  const sd = document.createElement('input'); sd.type = 'date'; sd.value = f.date; sd.className = 'cal-in';
+  sd.addEventListener('change', () => { f.date = sd.value; if (!f.endDate || f.endDate < f.date) f.endDate = f.date; renderCalNew(box); });
+  row('Startdatum', sd);
+  const ed = document.createElement('input'); ed.type = 'date'; ed.value = f.endDate; ed.className = 'cal-in';
+  ed.addEventListener('change', () => { f.endDate = ed.value; });
+  row('Einddatum', ed);
   if (!f.allDay) {
     const st0 = document.createElement('input'); st0.type = 'time'; st0.value = f.start; st0.className = 'cal-in';
     st0.addEventListener('change', () => { f.start = st0.value; });
-    row('Start', st0);
+    row('Begin', st0);
     const en = document.createElement('input'); en.type = 'time'; en.value = f.end; en.className = 'cal-in';
     en.addEventListener('change', () => { f.end = en.value; });
     row('Einde', en);
   }
+  const loc = document.createElement('input'); loc.type = 'text'; loc.maxLength = 200; loc.value = f.location; loc.placeholder = 'Optioneel'; loc.className = 'cal-in';
+  loc.addEventListener('input', () => { f.location = loc.value; });
+  row('Locatie', loc);
+  const notes = document.createElement('textarea'); notes.maxLength = 1000; notes.value = f.notes; notes.placeholder = 'Optioneel'; notes.className = 'cal-in cal-area';
+  notes.addEventListener('input', () => { f.notes = notes.value; });
+  row('Opmerkingen', notes);
+  card.appendChild(err);
   const btns = el('div', 'veh-cbtns');
-  const cancel = el('button', 'lp-chip', 'Annuleren'); cancel.type = 'button';
+  const cancel = el('button', 'veh-act cal-cancel', 'Annuleren'); cancel.type = 'button';
   cancel.addEventListener('click', () => { calNew = null; renderCalendar(); });
-  const save = el('button', 'lp-chip on', 'Opslaan'); save.type = 'button';
+  const save = el('button', 'veh-act cal-save', 'Opslaan'); save.type = 'button';
   save.addEventListener('click', () => {
-    if (!f.title.trim()) { title.focus(); return; }
-    if (!f.date) return;
+    if (calSaving) return;
+    const msg = calFormError(f);
+    if (msg) { err.textContent = msg; return; }
     const cal = agendaCals[f.cal] || agendaCals[0];
-    const when = f.allDay ? f.date : f.date + ' ' + f.start;
-    askConfirm('Afspraak toevoegen?', '“' + f.title.trim() + '” op ' + f.date + (f.allDay ? ' (hele dag)' : ' van ' + f.start + ' tot ' + f.end) + ' in de agenda ' + calName(cal) + '.', () => {
-      const data = f.allDay
-        ? { summary: f.title.trim(), start_date: f.date, end_date: calNextDay(f.date) }
-        : { summary: f.title.trim(), start_date_time: f.date + 'T' + f.start, end_date_time: f.date + 'T' + f.end };
-      send({ type: 'call_service', entity_id: cal, service: 'calendar.create_event', data });
+    const when = f.allDay ? (f.date === f.endDate ? f.date + ' (hele dag)' : f.date + ' t/m ' + f.endDate) : f.date + ' ' + f.start + ' tot ' + (f.endDate !== f.date ? f.endDate + ' ' : '') + f.end;
+    askConfirm('Afspraak toevoegen?', '“' + f.title.trim() + '” op ' + when + ' in de agenda ' + calName(cal) + '.', () => {
+      if (calSaving) return;
+      calSaving = true;
+      send({ type: 'call_service', entity_id: cal, service: 'calendar.create_event', data: calPayload(f) });
       calNew = null; calCache = {}; calPending = {};
-      setTimeout(() => { calRequest(); renderCalendar(); }, 2500);
+      setTimeout(() => { calSaving = false; calRequest(); renderCalendar(); }, 2500);
       renderCalendar();
     });
   });
@@ -2852,7 +3103,7 @@ function showPage(page) {
   if (page === 'vehicles') { requestVehicleHistory(); renderVehicles(); }
   if (page === 'music') renderMusic();
   if (page === 'garden') { requestGardenHistory(); renderGarden(); }
-  if (page === 'calendar') { calRequest(); renderCalendar(); }
+  if (page === 'calendar') { calView = 'month'; calAnchor = new Date(); calNew = null; calDetail = null; calRequest(); renderCalendar(); }
   if (page === 'settings') renderSettings();
 }
 // ---------- Camera's (detailpagina, fase 7) ----------

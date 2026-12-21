@@ -116,7 +116,7 @@ const SERVICE_SCHEMA = {
   'switch.turn_on':         {},
   'switch.turn_off':        {},
   'lock.lock':              {},
-  'calendar.create_event':  { summary: { text: 120 }, start_date_time: { iso: true }, end_date_time: { iso: true }, start_date: { date: true }, end_date: { date: true } },
+  'calendar.create_event':  { summary: { text: 120 }, location: { text: 200 }, description: { text: 1000 }, start_date_time: { iso: true }, end_date_time: { iso: true }, start_date: { date: true }, end_date: { date: true } },
   'media_player.media_play':        {},
   'media_player.media_pause':       {},
   'media_player.media_next_track':  {},
@@ -300,7 +300,7 @@ try {
   const raw = typeof opts.agenda_calendars === 'string' ? opts.agenda_calendars : '';
   for (const part of raw.split(',')) {
     const v = part.trim();
-    if (/^calendar\.[a-z0-9_]{1,160}$/.test(v) && AGENDA_CALS.length < 4) {
+    if (/^calendar\.[a-z0-9_]{1,160}$/.test(v) && !AGENDA_CALS.includes(v) && AGENDA_CALS.length < 4) {
       AGENDA_CALS.push(v);
       ALLOW.entities[v] = { actions: ['calendar.create_event'], attributes: [] };
       ENTITY_IDS.add(v);
@@ -340,7 +340,7 @@ async function handleAgendaRange(client, msg) {
       service_data: { start_date_time: new Date(from).toISOString(), end_date_time: new Date(to).toISOString() }, target: { entity_id: ent }, return_response: true });
     if (!res.success) continue;
     const list = (res.result && res.result.response && res.result.response[ent] && res.result.response[ent].events) || [];
-    AGENDA_CALS.forEach((c, i) => { if (c === ent) out.push(...list.slice(0, 200).filter((e) => typeof e.start === 'string' && typeof e.end === 'string').map((e) => ({ cal: i, start: e.start.slice(0, 30), end: e.end.slice(0, 30), allDay: e.start.length === 10, title: String(e.summary || '').slice(0, 120) }))); });
+    AGENDA_CALS.forEach((c, i) => { if (c === ent) out.push(...list.slice(0, 200).filter((e) => typeof e.start === 'string' && typeof e.end === 'string').map((e) => ({ cal: i, start: e.start.slice(0, 30), end: e.end.slice(0, 30), allDay: e.start.length === 10, title: String(e.summary || '').slice(0, 120), location: typeof e.location === 'string' ? e.location.slice(0, 200) : undefined, description: typeof e.description === 'string' ? e.description.slice(0, 1000) : undefined }))); });
   }
   reply({ events: out });
 }
@@ -650,7 +650,7 @@ function validateCommand(msg) {
       continue;
     }
     if (rule.iso) {
-      if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(v)) return `Waarde voor "${k}" niet toegestaan.`;
+      if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})?$/.test(v)) return `Waarde voor "${k}" niet toegestaan.`;
       continue;
     }
     if (rule.date) {

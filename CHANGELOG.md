@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.95
+- Gezinsagenda: dubbele en driedubbele afspraken zijn opgelost. Afspraken die in meerdere opgehaalde periodes voorkomen, tellen nu één keer. Dubbel ingevulde agenda's in de opties tellen ook één keer.
+- Gezinsagenda: dagweergave met een verticale tijdlijn en grotere afspraken. Hele-dag-afspraken staan bovenaan.
+- Gezinsagenda: weekweergave met uren links, afspraken op het juiste tijdstip en balken voor hele-dagafspraken en meerdaagse afspraken.
+- Gezinsagenda: maandweergave met balken over meerdere dagen en meer afspraken per dag.
+- Gezinsagenda: kleuren per categorie (gezinsafspraken per agenda, verjaardagen, feestdagen, ophalingen).
+- Gezinsagenda: nieuwe afspraak met titel, agenda, hele dag, start- en einddatum en -tijd, locatie en opmerkingen. Opslaan verstuurt één afspraak, ook bij een dubbele tik.
+- Gezinsagenda: bestaande afspraken openen voor details. Wijzigen en verwijderen kan vanuit het dashboard niet, omdat Home Assistant die acties voor agenda's niet aanbiedt.
+- Gezinsagenda: de maandweergave opent bij het betreden van het tabblad.
+- Verificatie: automatische tests met synthetische afspraken. Nog niet gecontroleerd op de echte iCloud-agenda's en op het touchscreen.
+
+
 ## 0.2.94
 - Camera's: de filters (periode, camera en type) zijn verwijderd. De gebeurtenissenlijst toont de gebeurtenissen van de afgelopen 24 uur.
 
