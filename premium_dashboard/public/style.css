@@ -1377,3 +1377,10 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .energypage .en-power .cl-svg{height:280px !important}
 .energypage .en-power .cl-endv.green{fill:#7ee8a8;font-weight:700}
 .energypage .en-power .cl-endt{fill:#c9d6ea}
+
+/* 0.2.59: elektriciteitsgrafiek gebruikt de beschikbare hoogte (viewBox-hoogte uit JS) */
+.energypage .en-power .cl-svg{height:auto !important;flex:none !important;min-height:0 !important;width:100% !important}
+/* 0.2.59: grote getallen (Jaar) blijven op één regel */
+.energypage .en-kpi-val{white-space:nowrap}
+.energypage .en-kpi.long .en-kpi-val{font-size:30px}
+.energypage .en-kpi.long .en-kpi-u{font-size:22px}

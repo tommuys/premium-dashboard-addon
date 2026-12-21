@@ -432,7 +432,7 @@ async function handleHistory(client, msg) {
     if (!Number.isFinite(v)) continue;
     pts.push([Math.round(t), Math.round(v * 100) / 100]);
   }
-  client.send(JSON.stringify({ type: 'history', entity: ent, hours, points: downsampleKeepLast(pts, start.getTime(), end.getTime()) }));
+  client.send(JSON.stringify({ type: 'history', entity: ent, hours, points: downsampleKeepLast(pts, start.getTime(), end.getTime(), hours >= 8760 ? 2000 : hours >= 720 ? 1000 : 240) }));
 }
 function handleStream(client, msg) {
   if (typeof msg.rid !== 'string' || msg.rid.length > 40) return;

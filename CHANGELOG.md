@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.59
+- Energie: alle grafiekassen tonen de juiste eenheid (kW, kWh, m³ of liter), nooit graden.
+- Energie: eindwaarden en meettijdstippen van de grafieken overlappen niet meer.
+- Energie: tegels en staafdiagrammen gebruiken dezelfde periodeberekening en afronding.
+- Energie: staven zijn beperkt in breedte. Vandaag en Gisteren tonen per uur, Week en Maand per dag, Jaar per maand.
+- Energie: de elektriciteitsgrafiek gebruikt de beschikbare hoogte op het scherm.
+- Energie: grote getallen in de tegels blijven op één regel.
+- Historiek: meer datapunten voor Maand en Jaar, zodat de dag- en maandgrenzen nauwkeuriger zijn.
+- Verificatie: getest met synthetische data voor alle vijf periodes en met de automatische tests. Nog niet gecontroleerd met echte meetgegevens. Let op: Maand en Jaar zijn alleen zo betrouwbaar als de bewaartermijn van de historiek in Home Assistant (recorder).
+
+
 ## 0.2.58
 - Energie: periodeverbruik gebruikt een ruimer meetvenster, zodat lege periodetegels zoveel mogelijk worden voorkomen. Vandaag start om middernacht (lokale tijd) in plaats van 24 uur terug.
 - Energie: het stroomschema toont afname en teruglevering apart; de waarden komen overeen met de grafiek.

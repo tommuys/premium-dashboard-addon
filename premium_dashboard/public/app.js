@@ -1123,13 +1123,17 @@ function lineChart(series, hours, opts) {
     if (pts.length > 1 || o.step) svg.appendChild(mk('path', { d: d.trim(), class: 'cl-line ' + sr.cls }));
     if (o.endLabel && t1 - last[0] <= gap) ends.push({ v: last[1], t: last[0], cls: sr.cls, name: sr.name || '', dy: series.indexOf(sr) > 0 ? -22 : 0 });
   }
-  // Eindwaarde + tijdstip van de laatste meting (eerlijk: geen tussenwaarde).
   const tm = (t) => new Date(t).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' });
+  // Eindlabels nooit over elkaar: minimaal 44 px tussen de labels, en binnen de grafiek.
+  const minGap = 44;
+  ends.sort((a, b) => y(a.v) - y(b.v));
+  let prevY = -1e9;
+  for (const e of ends) { e.ly = Math.max(y(e.v) + 6, prevY + minGap); prevY = e.ly; }
+  const maxY = H - pb - 24;
+  for (let i = ends.length - 1; i >= 0; i--) { const cap = i === ends.length - 1 ? maxY : ends[i + 1].ly - minGap; if (ends[i].ly > cap) ends[i].ly = cap; }
   for (const e of ends) {
-    const g = mk('text', { x: W - pr + 10, y: y(e.v) + 5 + e.dy, class: 'cl-endv ' + e.cls });
-    g.appendChild(mk('tspan', { x: W - pr + 10 }, fmtDeg(e.v, o.unit)));
-    svg.appendChild(g);
-    svg.appendChild(mk('text', { x: W - pr + 10, y: y(e.v) + 20 + e.dy, class: 'cl-endt' }, 'gemeten ' + tm(e.t)));
+    svg.appendChild(mk('text', { x: W - pr + 10, y: e.ly, class: 'cl-endv ' + e.cls }, fmtDeg(e.v, o.unit)));
+    svg.appendChild(mk('text', { x: W - pr + 10, y: e.ly + 20, class: 'cl-endt' }, 'gemeten ' + tm(e.t)));
   }
   // Tijdaanduidingen: datum boven, tijd onder; vijf standen; geen overlap.
   const fmtD = (t) => new Date(t).toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -1349,30 +1353,80 @@ function dailyDelta(pts) {
   }
   return [...byDay.values()].map((r) => ({ t: r.t, value: Math.max(0, r.last - r.first) }));
 }
+function fmtNum(v, dec) { return Number(v).toLocaleString('nl-BE', { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
+// Granulariteit van de grafieken: Vandaag/Gisteren per uur, Week/Maand per dag, Jaar per maand.
+function energyGrain() { return energyRange <= 48 ? 'uur' : energyRange <= 720 ? 'dag' : 'maand'; }
+function energyChartH() { return Math.max(300, Math.min(560, Math.round(window.innerHeight - 740))); }
+// Tijdvakken binnen de periode. Vakken lopen aaneen van begin tot eind, zodat de som gelijk is aan de periodetotaal-tegel.
+function energyBounds() {
+  const w = energyWindow(); const g = energyGrain();
+  const next = (t) => { const d = new Date(t); if (g === 'uur') return new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours() + 1).getTime(); if (g === 'dag') return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime(); return new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime(); };
+  const cuts = [w.t0];
+  let c = next(w.t0);
+  while (c < w.t1 && cuts.length < 800) { cuts.push(c); c = next(c); }
+  cuts.push(w.t1);
+  const out = [];
+  for (let i = 0; i < cuts.length - 1; i++) {
+    const a = cuts[i], b = cuts[i + 1];
+    const d = new Date(a);
+    const label = g === 'uur' ? String(d.getHours()).padStart(2, '0') : g === 'dag' ? d.toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric' }) : d.toLocaleDateString('nl-BE', { month: 'short' });
+    out.push({ t: a, t1: b, label });
+  }
+  return out;
+}
+// Verbruik per tijdvak = stand aan het einde − stand aan het begin, voor een of meer meters samen.
+function energyBucketValues(ents) {
+  return energyBounds().map((b) => {
+    let sum = null;
+    for (const ent of ents) {
+      const pts = HIST[ent + '|' + (METER_H[energyRange] || energyRange)];
+      if (!Array.isArray(pts) || pts.length < 2) continue;
+      const a = meterAt(pts, b.t), z = meterAt(pts, b.t1);
+      if (a === null || z === null) continue;
+      sum = (sum || 0) + Math.max(0, z - a);
+    }
+    return { t: b.t, label: b.label, value: sum };
+  });
+}
+function periodBars(ents) { return energyBucketValues(ents); }
+function periodBarsSum(a, b) { return energyBucketValues([a, b]); }
 function barChart(items, cls, unit) {
   const NS = 'http://www.w3.org/2000/svg';
-  const W = 620, H = 170, pb = 30, pt = 14;
+  const W = 620, H = 170, pl = 84, pb = 30, pt = 14;
   const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('class', 'cl-svg');
   if (!items.length) { const t = document.createElementNS(NS, 'text'); t.setAttribute('x', W / 2); t.setAttribute('y', H / 2); t.setAttribute('text-anchor', 'middle'); t.setAttribute('class', 'cl-msg'); t.textContent = 'Nog geen historiek'; svg.appendChild(t); return svg; }
   const vals = items.map((i) => (typeof i.value === 'number' && isFinite(i.value) ? Math.max(0, i.value) : 0));
   const tks = niceTicks(0, Math.max(...vals, 0.0001));
   const max = tks[tks.length - 1] || 1;
+  const dec = unit === 'l' ? 0 : 2;
+  const uTxt = unit ? ' ' + unit : '';
   for (const tv of tks) {
     const yy = H - pb - (tv / max) * (H - pb - pt);
-    const gl = document.createElementNS(NS, 'line'); gl.setAttribute('x1', 46); gl.setAttribute('x2', W - 6); gl.setAttribute('y1', yy); gl.setAttribute('y2', yy); gl.setAttribute('class', 'cl-grid'); svg.appendChild(gl);
-    const tl = document.createElementNS(NS, 'text'); tl.setAttribute('x', 40); tl.setAttribute('y', yy + 5); tl.setAttribute('text-anchor', 'end'); tl.setAttribute('class', 'cl-ax'); tl.textContent = fmtDeg(tv, ''); svg.appendChild(tl);
+    const gl = document.createElementNS(NS, 'line'); gl.setAttribute('x1', pl); gl.setAttribute('x2', W - 6); gl.setAttribute('y1', yy); gl.setAttribute('y2', yy); gl.setAttribute('class', 'cl-grid'); svg.appendChild(gl);
+    const tl = document.createElementNS(NS, 'text'); tl.setAttribute('x', pl - 8); tl.setAttribute('y', yy + 5); tl.setAttribute('text-anchor', 'end'); tl.setAttribute('class', 'cl-ax'); tl.textContent = fmtNum(tv, tv % 1 ? 1 : 0) + uTxt; svg.appendChild(tl);
   }
-  const bw = (W - 60) / items.length;
+  const n = items.length;
+  const bw = (W - pl - 6) / n;
+  const barW = Math.min(bw * 0.64, 34); // maximale staafbreedte
+  const showVal = n <= 12;
+  const step = n > 12 ? Math.ceil(n / 12) : 1;
   items.forEach((it, i) => {
+    const cx = pl + i * bw + bw / 2;
     const h = (vals[i] / max) * (H - pb - pt);
-    const r = document.createElementNS(NS, 'rect');
-    r.setAttribute('x', 50 + i * bw + bw * 0.18); r.setAttribute('y', H - pb - h); r.setAttribute('width', bw * 0.64); r.setAttribute('height', h); r.setAttribute('rx', 5);
-    r.setAttribute('class', 'en-bar ' + (cls || '') + (i === items.length - 1 ? ' today' : ''));
-    svg.appendChild(r);
-    const lab = document.createElementNS(NS, 'text'); lab.setAttribute('x', 50 + i * bw + bw / 2); lab.setAttribute('y', H - 8); lab.setAttribute('text-anchor', 'middle'); lab.setAttribute('class', 'cl-ax');
-    lab.textContent = it.label || ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'][new Date(it.t).getDay()]; svg.appendChild(lab);
-    const v = document.createElementNS(NS, 'text'); v.setAttribute('x', 50 + i * bw + bw / 2); v.setAttribute('y', H - pb - h - 6); v.setAttribute('text-anchor', 'middle'); v.setAttribute('class', 'cl-ax');
-    v.textContent = it.value.toFixed(1).replace('.', ','); svg.appendChild(v);
+    if (it.value !== null && it.value !== undefined) {
+      const r = document.createElementNS(NS, 'rect');
+      r.setAttribute('x', cx - barW / 2); r.setAttribute('y', H - pb - h); r.setAttribute('width', barW); r.setAttribute('height', h); r.setAttribute('rx', 4);
+      r.setAttribute('class', 'en-bar ' + (cls || '') + (i === n - 1 ? ' today' : ''));
+      svg.appendChild(r);
+    }
+    if (showVal) {
+      const v = document.createElementNS(NS, 'text'); v.setAttribute('x', cx); v.setAttribute('y', H - pb - h - 6); v.setAttribute('text-anchor', 'middle'); v.setAttribute('class', 'cl-ax');
+      v.textContent = it.value === null || it.value === undefined ? '–' : fmtNum(it.value, dec); svg.appendChild(v);
+    }
+    if (i % step === 0) {
+      const lab = document.createElementNS(NS, 'text'); lab.setAttribute('x', cx); lab.setAttribute('y', H - 8); lab.setAttribute('text-anchor', 'middle'); lab.setAttribute('class', 'cl-ax');
+      lab.textContent = it.label; svg.appendChild(lab);
+    }
   });
   return svg;
 }
@@ -1460,32 +1514,10 @@ function periodDelta(ent) {
   if (end === null || start === null) return null;
   return Math.max(0, end - start);
 }
-// Dag- of maandtotalen binnen de periode, zonder ontbrekende dagen als nul.
-function periodBars(ent, monthly) {
-  const pts = HIST[ent + '|' + (METER_H[energyRange] || energyRange)];
-  if (!Array.isArray(pts)) return [];
-  const w = energyWindow();
-  const inW = pts.filter((q) => q[0] >= w.t0 && q[0] <= w.t1);
-  let items = dailyDelta(inW);
-  if (monthly) {
-    const byM = new Map();
-    for (const it of items) { const d = new Date(it.t); const k = d.getFullYear() + '-' + d.getMonth(); const cur = byM.get(k) || { t: it.t, value: 0, label: d.toLocaleDateString('nl-BE', { month: 'short' }) }; cur.value += it.value; byM.set(k, cur); }
-    items = [...byM.values()];
-  }
-  return items;
-}
-// Dagtotalen van meter a plus meter b (per dag), zodat tarief 1 en 2 samen worden getoond.
-function periodBarsSum(a, b) {
-  const m = new Map();
-  for (const it of [...periodBars(a, false), ...periodBars(b, false)]) {
-    const d = new Date(it.t); const k = d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
-    const cur = m.get(k) || { t: it.t, value: 0 }; cur.value += it.value; m.set(k, cur);
-  }
-  return [...m.values()].sort((x, y) => x.t - y.t);
-}
 function kpiTile(label, value, unit, sub, cls, ico) {
   const t = el('section', 'card en-kpi ' + (cls || ''));
   const top = el('div', 'en-kpi-top'); if (ico) top.appendChild(icon(ico)); top.appendChild(el('span', 'en-kpi-lab', label)); t.appendChild(top);
+  if (String(value).length > 8) t.classList.add('long');
   const v = el('div', 'en-kpi-val'); v.appendChild(document.createTextNode(value)); if (unit) v.appendChild(el('span', 'en-kpi-u', ' ' + unit)); t.appendChild(v);
   if (sub) t.appendChild(el('div', 'en-kpi-sub', sub));
   return t;
@@ -1598,24 +1630,28 @@ function renderEnergyPage() {
   const ptsN = Array.isArray(pN) ? pN : [], ptsI = Array.isArray(pI) ? pI : [];
   const peakPts = ptsN.filter((q) => q[0] >= w.t0 && q[0] <= w.t1);
   if (peakPts.length) pc.querySelector('.en-c3-head').appendChild(el('span', 'en-c3-peak', 'Piek ' + fmtKw(Math.max(...peakPts.map((q) => q[1]))) + ' kW'));
-  pc.appendChild(lineChart([{ pts: ptsN, cls: 'gold', name: 'Netafname' }, { pts: ptsI, cls: 'green', name: 'Teruglevering' }], energyRange, { step: false, endLabel: true, h: 280, unit: ' kW', t0: w.t0, t1: w.t1, lowest: true }));
+  const mkPc = (hh) => lineChart([{ pts: ptsN, cls: 'gold', name: 'Netafname' }, { pts: ptsI, cls: 'green', name: 'Teruglevering' }], energyRange, { step: false, endLabel: true, h: hh, unit: ' kW', t0: w.t0, t1: w.t1, lowest: true });
+  let pcSvg = mkPc(300); pc.appendChild(pcSvg);
   const lg = el('div', 'cl-legend'); lg.appendChild(el('span', 'cl-lg gold', 'Netafname')); lg.appendChild(el('span', 'cl-lg green', 'Teruglevering')); pc.appendChild(lg);
   bot.appendChild(pc);
+  // Grafiek vult de resterende hoogte van het scherm (onderkant van de pagina); breedte bepaalt de viewBox-verhouding.
+  const fitPc = () => { try { const lgEl = pc.querySelector('.cl-legend'); const headH = pc.querySelector('.en-c3-head').offsetHeight; const avail = (window.innerHeight - 32) - pc.getBoundingClientRect().top - headH - (lgEl ? lgEl.offsetHeight : 0) - 52; const wdt = Math.max(300, pc.clientWidth - 48); const hh = Math.max(240, Math.min(640, Math.floor(avail * 760 / wdt))); pc.replaceChild(mkPc(hh), pcSvg); pcSvg = pc.querySelector('svg.cl-svg'); } catch (e) { console.error(e); } };
   const stack = el('div', 'en-stack');
-  const gC = energyCardV3('Gas (m³) per ' + (energyRange >= 720 ? 'maand' : 'dag'), 'en-gas', 'flame');
-  gC.appendChild(barChart(periodBars(EN.gas, energyRange >= 8760), 'gas', 'm³'));
+  const gC = energyCardV3('Gas (m³) per ' + energyGrain(), 'en-gas', 'flame');
+  gC.appendChild(barChart(periodBars([EN.gas]), 'gas', 'm³'));
   stack.appendChild(gC);
-  const wC = energyCardV3('Water (liter) per ' + (energyRange >= 8760 ? 'maand' : 'dag'), 'en-water', 'droplets');
-  wC.appendChild(barChart(periodBars(EN.water, energyRange >= 8760).map((it) => Object.assign({}, it, { value: it.value * 1000 })), 'water', 'l'));
+  const wC = energyCardV3('Water (liter) per ' + energyGrain(), 'en-water', 'droplets');
+  wC.appendChild(barChart(periodBars([EN.water]).map((it) => Object.assign({}, it, { value: it.value === null ? null : Math.round(it.value * 1000) })), 'water', 'l'));
   stack.appendChild(wC);
   bot.appendChild(stack);
   box.appendChild(bot);
+  fitPc();
   // 4) Extra: netafname en teruglevering per dag (kWh)
   const row5 = el('div', 'en-row5');
-  const impC = energyCardV3('Netafname per dag (kWh)', 'en-imp-bars', 'plug');
+  const impC = energyCardV3('Netafname per ' + energyGrain() + ' (kWh)', 'en-imp-bars', 'plug');
   impC.appendChild(barChart(periodBarsSum(EN.t1, EN.t2), 'imp', 'kWh'));
   row5.appendChild(impC);
-  const expC = energyCardV3('Teruglevering per dag (kWh)', 'en-exp-bars', 'inject');
+  const expC = energyCardV3('Teruglevering per ' + energyGrain() + ' (kWh)', 'en-exp-bars', 'inject');
   expC.appendChild(barChart(periodBarsSum(EN.p1, EN.p2), 'exp', 'kWh'));
   row5.appendChild(expC);
   box.appendChild(row5);
