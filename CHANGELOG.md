@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.110
+- Seizoen- en feestthema: het scherm krijgt automatisch subtiele accentkleuren. Kerst, Nieuwjaar, Pasen (rond Eerste Paasdag), Halloween (vanaf 25 oktober), lente en zomer.
+- Op een verjaardag wordt de begroeting "Hoera!" en krijgt het scherm een feestelijk accent.
+- Verificatie: syntaxiscontrole. Nog niet gecontroleerd op het echte scherm.
+
+
 ## 0.2.109
 - Overzicht: de tekst onder de begroeting is relevant. Op een verjaardag verschijnt "Gefeliciteerd, [naam]!". Op feestdagen komt de feestdag, daarna afvalophaling van vandaag of morgen, en aftellingen van vandaag, morgen of binnen een week.
 - Overzicht: als er niets speciaals is, wisselen berichten elkaar af, zoals een opgeladen Volvo of het weer van morgen. Anders blijft het standaardadvies, met een avondregel na 20:00.
