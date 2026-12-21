@@ -1069,3 +1069,51 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .cl-endv.gold{fill:#ffc86b}
 .cl-endv.blue{fill:#7fa6dc}
 .cl-line{stroke-width:3.5}
+
+/* Klimaat 0.2.50: groter en leesbaar op afstand, zonder scrollen */
+.main.climate-on .cl-unit{padding:12px 18px;gap:12px}
+.main.climate-on .cl-left{gap:8px}
+.main.climate-on .cl-head{gap:12px}
+.main.climate-on .cl-name{font-size:30px}
+.main.climate-on .cl-switch{order:-1;height:52px;font-size:19px;margin-left:0}
+.main.climate-on .cl-sw-track{width:54px;height:30px}
+.main.climate-on .cl-sw-track::after{width:22px;height:22px;top:4px;left:4px}
+.main.climate-on .cl-switch.on .cl-sw-track::after{transform:translateX(24px)}
+.main.climate-on .cl-dial{width:195px;height:195px}
+.main.climate-on .cl-ring{width:195px;height:195px}
+.main.climate-on .cl-ring-trk,.main.climate-on .cl-ring-arc{stroke-width:14}
+.main.climate-on .cl-cur{font-size:60px;white-space:nowrap}
+.main.climate-on .cl-cur-u{font-size:26px;color:#c3cde6;font-weight:300}
+.main.climate-on .cl-curlab{font-size:17px}
+.main.climate-on .cl-target{gap:16px}
+.main.climate-on .cl-target .cl-step{width:66px;height:66px;font-size:34px}
+.main.climate-on .cl-target .cl-tv{min-width:160px}
+.main.climate-on .cl-tlab{font-size:17px}
+.main.climate-on .cl-tval{font-size:42px}
+.main.climate-on .cl-m5{height:72px;font-size:16px;gap:4px;border-radius:18px}
+.main.climate-on .cl-m5 .ico svg{width:30px;height:30px}
+.main.climate-on .cl-advs{display:inline-flex;align-items:center;height:46px;padding:0 18px;border-radius:999px;font-size:17px;color:#e6edfb;background:rgba(255,200,110,.10);border:1px solid rgba(255,200,110,.35);cursor:pointer;list-style:none}
+.main.climate-on .cl-advs::-webkit-details-marker{display:none}
+.main.climate-on .cl-advs::before{content:"+ ";color:#ffc86b;font-size:20px;margin-right:6px}
+.main.climate-on .cl-adv[open] .cl-advs::before{content:"− "}
+.main.climate-on .cl-right{gap:6px}
+.main.climate-on .cl-svg{height:130px}
+.main.climate-on .cl-ax{font-size:15px}
+.main.climate-on .cl-stats{gap:0}
+.main.climate-on .cl-stat{background:none;border:none;padding:4px 10px;border-left:1px solid rgba(150,190,255,.14)}
+.main.climate-on .cl-stat:first-child{border-left:none;padding-left:0}
+.main.climate-on .cl-sval{font-size:24px;color:#eef3ff}
+.main.climate-on .cl-slab{font-size:15px;color:#b9c6e0}
+/* Klimaat 0.2.50: alles past binnen de kaart op 1920×1080 */
+.main.climate-on .climatepage{gap:12px}
+.main.climate-on .cl-top{margin-bottom:0}
+.main.climate-on .cl-unit{padding:10px 16px;gap:10px}
+.main.climate-on .cl-left{gap:6px}
+.main.climate-on .cl-target .cl-step{width:60px;height:60px;font-size:30px}
+.main.climate-on .cl-target{gap:12px}
+.main.climate-on .cl-m5{height:62px;font-size:15px}
+.main.climate-on .cl-m5 .ico svg{width:26px;height:26px}
+.main.climate-on .cl-advs{height:40px;font-size:16px}
+.main.climate-on .cl-adv{margin-top:0}
+.main.climate-on .cl-svg{height:120px}
+.main.climate-on .cl-right{gap:4px}

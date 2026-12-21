@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.50
+- Klimaat: temperatuurcirkel 30% groter, met de actuele temperatuur en eenheid (bijvoorbeeld 21,5 °C).
+- Klimaat: aan/uit-schakelaar direct naast Beneden of Boven; geen dubbele statusvermelding meer.
+- Klimaat: doeltemperatuur groter, met min- en plusknop direct ernaast.
+- Klimaat: vijf modi met grotere iconen en tekst; actieve modus duidelijk gemarkeerd.
+- Klimaat: "Geavanceerde instellingen" als duidelijke uitklapknop; onderste statistieken groter en zonder binnenkaders.
+- Klimaat grafiek: tijdaanduidingen met datum. Een temperatuur blijft gelden tot de volgende meting; een onderbreking verschijnt pas na 24 uur zonder meting.
+- Alles past op 1920×1080 zonder te scrollen.
+
+
 ## 0.2.49
 - Klimaat: de pagina past nu op één scherm zonder te scrollen (compactere temperatuurring, knoppen en meetwaarden).
 - Klimaat: de temperatuurgrafiek is een stapgrafiek: een waarde blijft staan tot de volgende meting, met de laatste temperatuur aan het einde van de lijn. Lijnen breken alleen af bij echte onderbrekingen.

@@ -1085,7 +1085,8 @@ function lineChart(series, hours, opts) {
     svg.appendChild(tx);
   }
   // Ontbrekende meting: geen lijn over grote gaten. Stapsgewijs: een waarde geldt tot de volgende meting.
-  const gap = o.gap || (hours && hours > 24 ? 12 * 3600e3 : 3 * 3600e3);
+  // Een temperatuur wordt alleen gelogd bij verandering: de laatste meting geldt dus tot de volgende. Pas na 24 uur zonder meting is er een echte onderbreking.
+  const gap = o.gap || (o.step ? 24 * 3600e3 : (hours && hours > 24 ? 12 * 3600e3 : 3 * 3600e3));
   const ends = [];
   for (const sr of series) {
     const pts = (sr.pts || []).filter((q) => q[0] >= t0 && q[0] <= t1).sort((a, b) => a[0] - b[0]);
@@ -1110,7 +1111,7 @@ function lineChart(series, hours, opts) {
     tx.textContent = e.v.toFixed(1).replace('.', ',') + (o.unit || '°'); svg.appendChild(tx);
   }
   // Tijdaanduidingen: vijf standen over de hele periode.
-  const fmtT = (t) => new Date(t).toLocaleString('nl-BE', hours && hours > 24 ? { weekday: 'short', hour: '2-digit', minute: '2-digit' } : { hour: '2-digit', minute: '2-digit' });
+  const fmtT = (t) => new Date(t).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   for (let i = 0; i <= 4; i++) {
     const t = t0 + (t1 - t0) * i / 4;
     const tx = document.createElementNS(NS, 'text');
@@ -1154,7 +1155,7 @@ function climateUnitCard(u) {
   // Kop: naam, één bedrijfsstatus en de aan-uitschakelaar (bediening, geen label).
   const head = el('div', 'cl-head');
   head.appendChild(el('div', 'cl-name', u.name));
-  if (!offline) head.appendChild(el('span', 'cl-chip' + (a.hvac_action === 'heating' ? ' warm' : a.hvac_action === 'cooling' ? ' cool' : ''), on ? (ACTION_NL[a.hvac_action] || 'Aan') : 'Uit'));
+  if (!offline && on) head.appendChild(el('span', 'cl-chip' + (a.hvac_action === 'heating' ? ' warm' : a.hvac_action === 'cooling' ? ' cool' : ''), ACTION_NL[a.hvac_action] || 'Aan'));
   if (!offline) {
     const sw = el('button', 'cl-switch' + (on ? ' on' : '')); sw.type = 'button';
     sw.setAttribute('aria-label', on ? u.name + ' uitschakelen' : u.name + ' inschakelen');
@@ -1177,8 +1178,10 @@ function climateUnitCard(u) {
   arc.setAttribute('transform', 'rotate(-90 120 120)'); svg.appendChild(arc);
   dial.appendChild(svg);
   const center = el('div', 'cl-center');
-  center.appendChild(el('div', 'cl-cur', cur !== null ? cur.toFixed(1).replace('.', ',') : '–'));
-  center.appendChild(el('div', 'cl-curlab', 'Nu' + (cur !== null ? ' · °C' : '')));
+  const curRow = el('div', 'cl-cur'); curRow.appendChild(document.createTextNode(cur !== null ? cur.toFixed(1).replace('.', ',') : '–'));
+  if (cur !== null) curRow.appendChild(el('span', 'cl-cur-u', ' °C'));
+  center.appendChild(curRow);
+  center.appendChild(el('div', 'cl-curlab', 'Nu'));
   dial.appendChild(center);
   left.appendChild(dial);
   // Doel met − en + direct ernaast.
@@ -1206,7 +1209,7 @@ function climateUnitCard(u) {
   }
   left.appendChild(row5);
   // Geavanceerd: ventilator, luchtstroom en streamer, standaard ingeklapt.
-  const adv = el('details', 'cl-adv'); adv.appendChild(el('summary', 'cl-advs', 'Geavanceerd: ventilator, luchtstroom, streamer'));
+  const adv = el('details', 'cl-adv'); adv.appendChild(el('summary', 'cl-advs', 'Geavanceerde instellingen'));
   left.appendChild(adv);
   const fans = Array.isArray(a.fan_modes) ? a.fan_modes : [];
   if (fans.length) adv.appendChild(segmented(fans.map((f) => [f, FAN_NL[f] || capFirst(f)]), a.fan_mode, (f) => send({ type: 'call_service', entity_id: u.climate, service: 'climate.set_fan_mode', data: { fan_mode: f } }), 'Ventilator'));
@@ -1229,7 +1232,7 @@ function climateUnitCard(u) {
   }
   rh.appendChild(tabs); right.appendChild(rh);
   const ptsOf = (h) => (Array.isArray(h) ? h : []);
-  right.appendChild(lineChart([{ pts: ptsOf(histSeries(u.binnen)), cls: 'gold' }, { pts: ptsOf(histSeries(u.buiten)), cls: 'blue' }], climateRange, { step: true, endLabel: true, h: 150 }));
+  right.appendChild(lineChart([{ pts: ptsOf(histSeries(u.binnen)), cls: 'gold' }, { pts: ptsOf(histSeries(u.buiten)), cls: 'blue' }], climateRange, { step: true, endLabel: true, h: 130 }));
   const legend = el('div', 'cl-legend');
   legend.appendChild(el('span', 'cl-lg gold', 'Binnen')); legend.appendChild(el('span', 'cl-lg blue', 'Buiten'));
   right.appendChild(legend);
