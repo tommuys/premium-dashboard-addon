@@ -1986,3 +1986,12 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .wx-a-sun{animation:wxSpin 60s linear infinite}
 .wx-a-flicker{animation:wxFlicker 4s ease-in-out infinite}
 @media (prefers-reduced-motion: reduce){.wx-a-float,.wx-a-sway,.wx-a-sun,.wx-a-flicker{animation:none}}
+
+/* Verjaardagsmodus (0.2.112): feestelijke accenten en lichte confetti op de verjaardag zelf */
+#stage.party .hello h1{color:#ffd98a}
+#stage.party #subline{color:#ffc9e6}
+#stage.party .card{box-shadow:inset 0 1px 0 rgba(255,154,208,.55)}
+.confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.confetti span{position:absolute;top:-24px;width:9px;height:9px;border-radius:2px;background:var(--c);opacity:.45;animation:confFall linear infinite}
+@keyframes confFall{0%{transform:translateY(0) rotate(0deg)}100%{transform:translateY(1120px) rotate(540deg)}}
+@media (prefers-reduced-motion: reduce){.confetti span{animation:none;display:none}}

@@ -179,6 +179,7 @@ function render() {
   if (currentPage === 'climate') renderClimate();
   if (currentPage === 'energy') renderEnergyPage();
   const now = new Date();
+  applyParty(now);
   // Weer nu (zijbalk)
   const w = st(E.weather);
   const wNow = document.getElementById('nowwx');
@@ -190,7 +191,7 @@ function render() {
   wt.appendChild(el('div', 'co', w ? nl(w.state) : 'Weer laden…'));
   wNow.appendChild(wt);
   // Begroeting
-  document.getElementById('greet').textContent = greetingFor(now) + '!';
+  document.getElementById('greet').textContent = birthdayNames(now).length ? 'Hoera!' : greetingFor(now) + '!';
   document.getElementById('subline').textContent = boodschapFor(now, w && w.state);
   renderWeather();
   renderClimateTile('clim-beneden', E.climBeneden, 'Beneden');
@@ -3577,8 +3578,8 @@ function boodschapFor(d, cond) {
   // 1. Verjaardag van vandaag
   for (const { c, p } of cds) {
     if (c.kind === 'verjaardag' && p[1] === d.getMonth() + 1 && p[2] === d.getDate()) {
-      const name = String(c.title).split(' ')[0];
-      return 'Gefeliciteerd' + (name ? ', ' + name : '') + '!';
+      const names = birthdayNames(d);
+      return 'Gefeliciteerd, ' + names.join(' en ') + '!';
     }
   }
   // 2. Feestdag
@@ -3613,4 +3614,32 @@ function boodschapFor(d, cond) {
   if (others.length) return others[Math.floor(Date.now() / 600000) % others.length];
   // 6. Standaardadvies (incl. avond- en nachtregels)
   return sublineFor(d, cond);
+}
+
+// Verjaardagsmodus: op de verjaardag zelf een persoonlijke begroeting, subtiele confetti en feestelijke accenten.
+function birthdayNames(d) {
+  const m = d.getMonth() + 1, dd = d.getDate();
+  return allCountdowns().filter((c) => c.kind === 'verjaardag').filter((c) => { const p = String(c.date).split('-').map(Number); return p[1] === m && p[2] === dd; })
+    .map((c) => String(c.title).split(' ')[0]).filter(Boolean);
+}
+function applyParty(d) {
+  const st = document.getElementById('stage');
+  if (!st) return;
+  const on = birthdayNames(d).length > 0;
+  st.classList.toggle('party', on);
+  const old = st.querySelector('.confetti');
+  if (!on) { if (old) old.remove(); return; }
+  if (old) return;
+  const box = document.createElement('div');
+  box.className = 'confetti';
+  const cols = ['#ffd98a', '#ff9ad0', '#8fd3ff', '#b9f5c7'];
+  for (let i = 0; i < 26; i++) {
+    const s = document.createElement('span');
+    s.style.left = (Math.random() * 100) + '%';
+    s.style.animationDelay = (-Math.random() * 14) + 's';
+    s.style.animationDuration = (12 + Math.random() * 10) + 's';
+    s.style.setProperty('--c', cols[i % cols.length]);
+    box.appendChild(s);
+  }
+  st.insertBefore(box, st.firstChild);
 }

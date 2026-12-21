@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.112
+- Verjaardagsmodus: op een verjaardag verschijnt een persoonlijke begroeting ("Gefeliciteerd, [naam]!", bij meerdere jarigen met "en"). De begroeting bovenaan wordt "Hoera!".
+- Verjaardagsmodus: subtiele confetti achter de tegels en feestelijke goud- en roze accenten. Alleen op de verjaardag zelf, en uit bij "verminder beweging".
+- Verificatie: syntaxiscontrole en een test van de verjaardagsnamen. Nog niet gecontroleerd op het echte scherm.
+
+
 ## 0.2.111
 - Seizoen- en feestthema verwijderd. De accentkleuren voor Kerst, Nieuwjaar, Pasen, Halloween, lente en zomer zijn teruggedraaid, en de begroeting op verjaardagen is weer de standaardtekst.
 - Verificatie: syntaxiscontrole. Nog niet gecontroleerd op het echte scherm.
