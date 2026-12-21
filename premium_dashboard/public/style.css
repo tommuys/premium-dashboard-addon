@@ -1944,3 +1944,10 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 #energy[hidden]{display:none}
 .central{grid-template-rows:88px 250px minmax(0,1fr) 84px}
 .quick{grid-row:4}
+
+/* Overzicht (0.2.102): weer en airco's 30 px hoger, videodeurbel en voertuigen 30 px lager; airco-ring en knoppen iets groter */
+.central{grid-template-rows:88px 280px minmax(0,1fr) 84px}
+.top3 .ring{width:128px;height:128px}
+.top3 .ring svg{width:128px;height:128px}
+.top3 .ring .cur{font-size:34px}
+.top3 .ctrlrow .btn{height:56px}
