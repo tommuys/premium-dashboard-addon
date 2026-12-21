@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.91
+- Tuin: de pagina scrolt weer verticaal. De kaarten krimpen niet meer, zodat de weerstrip onderaan bereikbaar is.
+
+
 ## 0.2.90
 - Tuin: grasrobotkaart vergroot, batterijbalk groen, "In laadstation" bij gedokt. Maaihoogte aan te passen met −/+ binnen de grenzen van de maaier. Volgende en laatste maaibeurt zichtbaar.
 - Tuin: maaigeschiedenis met totale maaitijd uit de maaitijd-statistiek en een staafdiagram per dag (of per week bij 90 dagen).

@@ -1710,3 +1710,6 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .cm-row.clickable{cursor:pointer}
 .cm-row.clickable:hover{background:rgba(255,255,255,.03)}
 .cm-row .ico svg{width:20px;height:20px;color:#8fb4ff;flex:none}
+
+/* Tuin (0.2.91): kaarten krimpen niet meer, zodat de pagina verticaal scrolt */
+.main.garden-on .gardenpage > *{flex:none}
