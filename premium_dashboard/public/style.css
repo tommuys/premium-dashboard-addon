@@ -1418,3 +1418,9 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .energypage .en-exp-chart .cl-svg{height:auto !important;flex:none !important;min-height:0 !important;width:100% !important}
 .energypage .en-bottom{min-height:0}
 .energypage .en-node .en-v{font-size:40px}
+/* 0.2.63: tekst in energiestromen 10% kleiner, zodat het in de vakjes past */
+.energypage .en-node .en-t{font-size:22px}
+.energypage .en-node .en-v{font-size:36px}
+.energypage .en-node .en-v.sm{font-size:27px}
+.energypage .en-node .en-s{font-size:18px}
+.energypage .en-node .en-s2{font-size:16px}

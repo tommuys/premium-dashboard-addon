@@ -1064,6 +1064,33 @@ function onHistory(m) {
   if (currentPage === 'cams') renderCams();
   if (currentPage === 'calendar') renderCalendar();
 }
+// Langetermijnstatistieken per meter, per periode-granulariteit (uur/dag/maand).
+const STATS = {};
+function statPeriod() { return energyRange <= 48 ? 'hour' : energyRange <= 720 ? 'day' : 'month'; }
+function onStats(m) {
+  STATS[m.entity + '|' + m.period] = m.error ? null : (m.points || []);
+  if (currentPage === 'energy') renderEnergyPage();
+}
+function nextStart(t, period) {
+  const d = new Date(t);
+  if (period === 'hour') return t + 3600e3;
+  if (period === 'day') return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
+  return new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime();
+}
+// Verbruik van één meter in een tijdvak: statistieken van de recorder; het nog niet berekende deel uit de historiek.
+function bucketUse(ent, b) {
+  const period = statPeriod();
+  const sp = STATS[ent + '|' + period];
+  const pts = HIST[ent + '|' + (METER_H[energyRange] || energyRange)];
+  if (Array.isArray(sp) && sp.length) {
+    let v = 0;
+    for (const q of sp) if (q[0] >= b.t && q[0] < b.t1) v += q[1];
+    const lastEnd = nextStart(sp[sp.length - 1][0], period);
+    if (b.t1 > lastEnd) { const inc = meterInc(pts, Math.max(b.t, lastEnd), b.t1); if (inc !== null) v += inc; }
+    return v;
+  }
+  return meterInc(pts, b.t, b.t1);
+}
 function histSeries(ent) { return HIST[ent + '|' + climateRange]; }
 // SVG-lijndiagram zonder externe bibliotheek.
 // Ronde Y-waarden: 2–4 streepjes op stappen van 0,5 / 1 / 2 / 5 / 10 graden.
@@ -1342,6 +1369,7 @@ function requestEnergyHistory() {
   const extra = [SOLAR.power, BATT.power].filter(Boolean);
   for (const hh of [...new Set([energyRange, 24])]) for (const ent of [EN.vermogenNet, EN.vermogenInj, EN.laden, E.dsmrPower, ...extra]) send({ type: 'history', entity: ent, hours: hh });
   if (SOLAR.day) send({ type: 'history', entity: SOLAR.day, hours: 48 });
+  for (const ent of [EN.t1, EN.t2, EN.p1, EN.p2, EN.gas, EN.water]) send({ type: 'stats', entity: ent, hours: energyRange, period: statPeriod() });
   for (const ent of [EN.gas, EN.water, EN.t1, EN.t2, EN.p1, EN.p2]) send({ type: 'history', entity: ent, hours: METER_H[energyRange] || energyRange });
 }
 function fmtKwh(v) { return v === null ? '–' : v.toLocaleString('nl-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
@@ -1381,11 +1409,9 @@ function energyBucketValues(ents) {
   return energyBounds().map((b) => {
     let sum = null;
     for (const ent of ents) {
-      const pts = HIST[ent + '|' + (METER_H[energyRange] || energyRange)];
-      if (!Array.isArray(pts) || pts.length < 2) continue;
-      const inc = meterInc(pts, b.t, b.t1);
-      if (inc === null) continue;
-      sum = (sum || 0) + inc;
+      const v = bucketUse(ent, b);
+      if (v === null) continue;
+      sum = (sum || 0) + v;
     }
     return { t: b.t, label: b.label, value: sum };
   });
@@ -1520,14 +1546,15 @@ function meterInc(pts, t0, t1) {
   return sum;
 }
 function periodDelta(ent) {
-  const pts = HIST[ent + '|' + (METER_H[energyRange] || energyRange)];
-  const w = energyWindow();
-  return meterInc(pts, w.t0, w.t1);
+  // Periodetotaal = som van de tijdvakken (zelfde berekening als de grafieken).
+  let s = null;
+  for (const b of energyBounds()) { const v = bucketUse(ent, b); if (v === null) return null; s = (s || 0) + v; }
+  return s;
 }
 function kpiTile(label, value, unit, sub, cls, ico) {
   const t = el('section', 'card en-kpi ' + (cls || ''));
   const top = el('div', 'en-kpi-top'); if (ico) top.appendChild(icon(ico)); top.appendChild(el('span', 'en-kpi-lab', label)); t.appendChild(top);
-  if (String(value).length > 8) t.classList.add('long');
+  if (String(value).length > 7) t.classList.add('long');
   const v = el('div', 'en-kpi-val'); v.appendChild(document.createTextNode(value)); if (unit) v.appendChild(el('span', 'en-kpi-u', ' ' + unit)); t.appendChild(v);
   if (sub) t.appendChild(el('div', 'en-kpi-sub', sub));
   return t;
@@ -1544,22 +1571,24 @@ function energyCardV3(title, cls, icoName) {
 const SOLAR = { power: null, day: null, aanwezig: null };
 const BATT = { soc: null, power: null, aanwezig: null };
 // Lees een sensor in kW: 'nc' = niet gekoppeld, 'unk' = gekoppeld maar geen waarde, 'ok' = waarde.
+// Eenheid van een status (uit de door de server gestuurde attributen).
+function unitOf(s) { if (!s) return ''; const at = s.attrs || s.attributes || {}; return String(at.unit_of_measurement || ''); }
 function sensorKw(id, scale) {
   if (!id) return { k: 'nc' };
   const s = st(id);
   if (unavailable(s)) return { k: 'unk' };
   const v = num(s.state);
   if (v === null) return { k: 'unk' };
-  const unit = (s.attributes && s.attributes.unit_of_measurement) || '';
-  const kw = unit === 'kW' ? v : (unit === 'W' || unit === '') ? v / 1000 : v;
+  const unit = unitOf(s);
+  const kw = unit === 'kW' ? v : unit === 'W' ? v / 1000 : (Math.abs(v) > 50 ? v / 1000 : v);
   return { k: 'ok', v: kw * (scale || 1) };
 }
 // Historiekpunten van een vermogenssensor omrekenen naar kW (zelfde regel als sensorKw).
 function kwPts(ent, pts) {
   if (!Array.isArray(pts)) return [];
-  const s = st(ent); const unit = s && s.attributes ? s.attributes.unit_of_measurement : '';
+  const unit = unitOf(st(ent));
   const maxAbs = pts.reduce((m, q) => Math.max(m, Math.abs(q[1])), 0);
-  const div = unit === 'kW' ? 1 : (unit === 'W' || unit === '') && maxAbs > 50 ? 1000 : unit === 'W' ? 1000 : 1;
+  const div = unit === 'kW' ? 1 : unit === 'W' ? 1000 : (maxAbs > 50 ? 1000 : 1);
   return pts.map((q) => [q[0], q[1] / div]);
 }
 // Integratie van een vermogensreeks (kW) over een tijdvak → kWh. Gaten langer dan 1 uur tellen niet mee.
@@ -2662,6 +2691,8 @@ function connect() {
       onAgendaRange(m);
     } else if (m.type === 'history') {
       onHistory(m);
+    } else if (m.type === 'stats') {
+      onStats(m);
     } else if (m.type === 'webrtc_event') {
       onRtcEvent(m);
     } else if (m.type === 'error') {

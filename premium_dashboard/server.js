@@ -414,6 +414,25 @@ function downsampleKeepLast(pts, startMs, endMs, maxPts = 240) {
   if (out[0] !== pts[0]) out.unshift(pts[0]);
   return out;
 }
+// Langetermijnstatistieken van de recorder (alleen lezen): uurtotalen, daguitgaven of maandtotalen per meter.
+async function handleStats(client, msg) {
+  const ent = typeof msg.entity === "string" ? msg.entity : "";
+  const period = ["hour", "day", "month"].includes(msg.period) ? msg.period : "hour";
+  const hours = [24, 48, 168, 720, 2160, 8760].includes(msg.hours) ? msg.hours : 48;
+  if (!ENTITY_IDS.has(ent) || !/^sensor\./.test(ent)) { client.send(JSON.stringify({ type: "stats", entity: ent, period, hours, error: "niet toegestaan" })); return; }
+  const end = new Date(), start = new Date(end.getTime() - hours * 3600e3 - 36 * 3600e3);
+  const res = await request({ type: "recorder/statistics_during_period", start_time: start.toISOString(), end_time: end.toISOString(), statistic_ids: [ent], period, types: ["change"] });
+  if (!res.success) { client.send(JSON.stringify({ type: "stats", entity: ent, period, hours, error: "geen statistiek" })); return; }
+  const list = (res.result && res.result[ent]) || [];
+  const pts = [];
+  for (const r of list) {
+    if (r.change === null || r.change === undefined) continue;
+    const t = typeof r.start === "number" ? r.start : Date.parse(r.start);
+    const c = Number(r.change);
+    if (Number.isFinite(t) && Number.isFinite(c)) pts.push([Math.round(t), Math.round(c * 10000) / 10000]);
+  }
+  client.send(JSON.stringify({ type: "stats", entity: ent, period, hours, points: pts }));
+}
 async function handleHistory(client, msg) {
   const ent = typeof msg.entity === 'string' ? msg.entity : '';
   const hours = [24, 48, 168, 720, 2160, 8760].includes(msg.hours) ? msg.hours : 24; // 1 dag, 7 dagen, 30 dagen, 90 dagen (seizoen)
@@ -430,7 +449,7 @@ async function handleHistory(client, msg) {
     if (/^(lawn_mower|binary_sensor|event)\./.test(ent)) { pts.push([Math.round(t), String(rawV).slice(0, 40)]); continue; }
     const v = parseFloat(rawV);
     if (!Number.isFinite(v)) continue;
-    pts.push([Math.round(t), Math.round(v * 100) / 100]);
+    pts.push([Math.round(t), Math.round(v * 10000) / 10000]); // 4 decimalen: watermeter (m³, 3 decimalen) blijft nauwkeurig
   }
   client.send(JSON.stringify({ type: 'history', entity: ent, hours, points: downsampleKeepLast(pts, start.getTime(), end.getTime(), hours >= 8760 ? 2000 : hours >= 720 ? 1000 : 240) }));
 }
@@ -522,12 +541,18 @@ function pickAttrs(attrs, allowed) {
   }
   return out;
 }
+// Eenheid (unit_of_measurement) is nodig om vermogen goed om te rekenen; altijd meesturen.
+function clientAttrs(attrs, allowed) {
+  const out = pickAttrs(attrs, allowed);
+  if (attrs && attrs.unit_of_measurement !== undefined) out.unit_of_measurement = String(attrs.unit_of_measurement).slice(0, 12);
+  return out;
+}
 function clean(s) {
   const meta = ALLOW.entities[s.entity_id] || {};
   return {
     entity_id: s.entity_id,
     state: String(s.state),
-    attrs: pickAttrs(s.attributes, meta.attributes || []),
+    attrs: clientAttrs(s.attributes, meta.attributes || []),
     last_updated: s.last_updated || null,
   };
 }
@@ -722,6 +747,7 @@ wss.on('connection', (client) => {
     let msg;
     try { msg = JSON.parse(raw); } catch { return; }
     if (msg.type === 'history') { handleHistory(client, msg); return; }
+    if (msg.type === 'stats') { handleStats(client, msg); return; }
     if (msg.type === 'agenda_range') { handleAgendaRange(client, msg); return; }
     if (msg.type === 'browse') { handleBrowse(client, msg); return; }
     if (typeof msg.type === 'string' && msg.type.startsWith('webrtc_')) { handleStream(client, msg); return; }

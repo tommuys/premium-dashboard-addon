@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.63
+- Energiestromen: vermogens-sensoren tonen nu de juiste waarde. De eenheid (kW of W) wordt meegestuurd, zodat netafname, laadpaal en airco's niet meer op 0,00 kW blijven staan.
+- Energie: periodetotalen (Week, Maand, Jaar) komen uit de langetermijnstatistieken van Home Assistant (alleen lezen). Tegels en grafieken gebruiken dezelfde bron. Zonder statistieken valt de app terug op de historiek.
+- Historiek: meterstanden met 4 decimalen, zodat de watermeter nauwkeurig blijft.
+- Stroomschema: iets kleinere tekst zodat die beter in de vakjes past.
+- Verificatie: getest met synthetische data en de automatische tests. Nog niet gecontroleerd met echte meetgegevens.
+
+
 ## 0.2.62
 - Stroomschema: de onderdelen zijn hoger, met minder tekst per onderdeel, zodat cijfers en regels binnen de vakjes passen.
 - Verificatie: getest met synthetische data (incl. een scenario met alle onderdelen actief) en de automatische tests. Nog niet gecontroleerd met echte meetgegevens.
