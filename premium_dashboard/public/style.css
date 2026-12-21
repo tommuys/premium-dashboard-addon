@@ -1915,3 +1915,9 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .shop-foot{display:flex;gap:12px;justify-content:flex-end;flex:none}
 .shop-clr{min-width:240px;min-height:62px;font-size:18px}
 .shop-clr:disabled{opacity:.35}
+
+/* Overzicht (0.2.99): één airco-tegel (beneden en boven naast elkaar); het weer krijgt de vrijgekomen ruimte */
+.weather{grid-column:1 / span 7;grid-row:2}
+.climate-combi{grid-column:8 / span 5;grid-row:2;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding:16px 18px;min-height:0;align-items:stretch}
+.climate-combi #clim-beneden,.climate-combi #clim-boven{grid-column:auto;grid-row:auto;min-width:0;min-height:0}
+.climate-combi .cc-half{display:grid}

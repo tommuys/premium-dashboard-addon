@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.99
+- Overzicht: de klimaattegels voor beneden en boven zijn samengevoegd tot één tegel, met de twee thermostaten naast elkaar. De tegel neemt minder ruimte in.
+- Overzicht: het weer krijgt de vrijgekomen ruimte, zodat de windinformatie beter past.
+- Verificatie: syntaxiscontrole. Nog niet gecontroleerd op het echte scherm.
+
+
 ## 0.2.98
 - Boodschappenlijst: nieuw menu-item. Artikelen toevoegen, afvinken en verwijderen. Veelgekozen artikelen als snelkeuze. Afgevinkte of alle artikelen wissen na bevestiging. De lijst wordt op dit scherm bewaard (browser), niet in Home Assistant.
 - Overzicht: de windsnelheden staan volledig zichtbaar in de weerkaart.
