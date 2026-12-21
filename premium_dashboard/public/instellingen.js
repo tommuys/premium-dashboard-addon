@@ -469,6 +469,11 @@ function renderSettings() {
   const roleKeys = ['bmw_battery', 'bmw_range', 'bmw_charge_status', 'bmw_plug', 'bmw_charge_limit', 'bmw_km'];
   const missing = roleKeys.filter((k) => !roles[k]);
   cSy.appendChild(el('div', 'set-hint', 'Koppelingen: ' + (missing.length ? 'ontbreekt nog ' + missing.join(', ') : 'alle BMW-koppelingen ingesteld') + '.'));
+  for (const [lab, ent] of [['Maaitijd (statistiek)', E.mowerTotal], ['Volgende maaibeurt', E.mowerNext], ['Gebruiksduur maaimes', E.mowerUse], ['Storingssensor', E.mowerFault], ['Maaihoogte', E.mowerHeight]]) {
+    const s = st(ent);
+    cSy.appendChild(el('div', 'set-hint', 'Tuin · ' + lab + ': ' + (s && !unavailable(s) ? 'gekoppeld' : 'niet beschikbaar')));
+  }
+  cSy.appendChild(el('div', 'set-hint', 'Tuin · Regenmeter (recente neerslag): niet gekoppeld; de maaigeschiktheid gebruikt alleen de verwachting.'));
   cSy.appendChild(el('div', 'set-hint', 'Diagnostiek: ' + states.size + ' entiteiten in het dashboard. CPU- en RAM-gebruik zijn niet beschikbaar in het dashboard; zie Home Assistant.'));
   box.appendChild(cSy);
   // Beheer
@@ -478,7 +483,6 @@ function renderSettings() {
   const info = el('div', 'set-info');
   info.appendChild(el('div', 'set-hint', 'Versie: ' + (appVersion || '–')));
   info.appendChild(el('div', 'set-hint', 'Verbinding met Home Assistant: ' + (connected === true ? 'verbonden' : connected === false ? 'verbroken' : 'verbinden…')));
-  info.appendChild(el('div', 'set-hint', 'Tuin: kaartweergave en maaizones zijn niet gekoppeld. Volgende maaibeurt is alleen zichtbaar als die sensor is ingesteld.'));
   info.appendChild(el('div', 'set-hint', 'Voertuigen: bedieningen en extra gegevens staan in de serveropties (voertuig_entiteiten).'));
   info.appendChild(el('div', 'set-hint', 'Gezinsagenda: nieuwe afspraken aanmaken werkt. Wijzigen en verwijderen zijn via de agendakoppeling nog niet beschikbaar (Home Assistant biedt daarvoor geen dienst aan).'));
   c6.appendChild(info);

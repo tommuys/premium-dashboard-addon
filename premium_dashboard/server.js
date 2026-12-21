@@ -838,7 +838,7 @@ async function handleRecordingAvail(client, msg) {
   if (!ent || !Array.isArray(msg.ts)) return reply({ ok: false, asked: [], avail: [] });
   const asked = msg.ts.filter((t) => typeof t === 'number' && Number.isFinite(t) && Math.abs(Date.now() - t) <= 8 * 24 * 3600e3).slice(0, 80);
   const found = await recFindClips(ent);
-  if (!found.ok) return reply({ ok: false, asked: [], avail: [] });
+  if (!found.ok) return reply({ ok: false, asked, avail: [] });
   reply({ ok: true, asked, avail: asked.filter((t) => pickClip(found.clips, t) !== null) });
 }
 async function handleRecording(client, msg) {

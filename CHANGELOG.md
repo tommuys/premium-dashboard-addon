@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.93
+- Camera's: de herhaalde tekst onder de beelden is vervangen door een fullscreen-icoon rechtsboven. Tik op het beeld of het icoon voor het livebeeld.
+- Camera's: de "…" bij gebeurtenissen is vervangen door een duidelijke status: "Controleren…", "Geen opname" of "Onbekend" als Home Assistant niet antwoordt. De afspeelknop verschijnt alleen bij een bevestigde opname.
+- Tuin: de bovenste tegels zijn ongeveer 20% lager.
+- Tuin: bij een lege maaigeschiedenis staat "Geen maaibeurten in deze periode". Ontbrekende meetgegevens worden apart aangegeven.
+- Tuin: de toelichting bij de maaigeschiktheid is korter. Technische informatie over sensoren staat onder Instellingen > Systeem.
+- Verificatie: automatische tests, waaronder de afspeelroute met nagebootste Home Assistant-antwoorden. Nog niet gecontroleerd op de echte Home Assistant: het afspelen van opnames, de maaihoogte-eenheid en de hoogte van de tegels.
+
+
 ## 0.2.92
 - Tuin: foutieve storingsmelding opgelost; "no_error" telt niet meer als storing. Rode waarschuwing alleen bij een echte storing.
 - Tuin: grasrobotafbeelding 40% groter; maaigeschiedenis-grafiek hoger.

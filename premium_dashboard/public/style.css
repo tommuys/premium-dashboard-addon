@@ -1728,3 +1728,10 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .cm-dot{width:9px;height:9px;border-radius:50%;background:#ffc86b;box-shadow:0 0 8px rgba(255,200,110,.8);flex:none}
 @keyframes cmPulse{0%,100%{background:transparent}50%{background:rgba(255,200,110,.14)}}
 .cm-row.is-new{border-radius:12px;animation:cmPulse 1.2s ease-in-out 3}
+
+/* 0.2.93: fullscreen-icoon, Tuin-hoogte -20 %, meldingen */
+.cm-fs{position:absolute;top:12px;right:12px;z-index:3;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(5,8,15,.65);border:1px solid rgba(150,190,255,.32);color:#dbe4f7;cursor:pointer;padding:0}
+.cm-fs .ico svg{width:22px;height:22px}
+.cm-fs:hover{border-color:rgba(127,224,160,.55);color:#cdf5dc}
+.main.garden-on .gd-img{height:336px}
+.gd-empty.gd-missing{color:#ffd0d0;border-color:rgba(255,107,107,.3);background:rgba(255,107,107,.06)}
