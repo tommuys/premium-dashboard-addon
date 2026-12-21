@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.61
+- Stroomschema: volledige paginabreedte, woning centraal, met zonnepanelen, thuisbatterij, elektriciteitsnet, laadpaal en beide airco's eromheen.
+- Stroomschema: per onderdeel het actuele vermogen, het dagverbruik of de dagproductie en de status. De thuisbatterij heeft een balk voor het batterijpercentage.
+- Stroomschema: geanimeerde stroomlijnen met pijlen. De richting en kleur volgen de werkelijke stroom.
+- Grootverbruikers zijn in het stroomschema opgenomen; de aparte tegel is verwijderd.
+- Netafname in het schema en in de grafiek komen overeen: de historiek is omgerekend naar kW en de actuele waarde is toegevoegd.
+- Teruglevering heeft een eigen grafiek met een dynamische schaal.
+- Voorbereid op de SolarEdge-koppeling. Zolang de sensoren ontbreken, tonen zonnepanelen en batterij "Niet gekoppeld" en wordt er geen waarde verzonnen.
+- Verificatie: getest met synthetische data (incl. een scenario met alle onderdelen actief) en de automatische tests. Nog niet gecontroleerd met echte meetgegevens.
+
+
 ## 0.2.60
 - Stroomschema: dynamisch energieoverzicht met geanimeerde stroompijlen. De richting en kleur volgen de werkelijke stroom.
 - Stroomschema: netafname en teruglevering komen van dezelfde live sensoren als de tegels. Laadpaal toont vermogen, status en energie vandaag. Airco toont het gecombineerde vermogen.

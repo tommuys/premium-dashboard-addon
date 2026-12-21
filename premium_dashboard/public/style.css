@@ -1397,3 +1397,24 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .energypage .en-gv.off .en-gv-n{color:#d3dcf0}
 .energypage .en-gv.off .en-gv-v{color:#aab8d6}
 .energypage .en-gv.off .en-gv-s{color:#9aa8c8}
+/* 0.2.61: energiestromen over de volle breedte, woning centraal, grotere cijfers */
+.energypage .en-row2.en-wide{display:block}
+.energypage .en-flow3{width:100%}
+.energypage .en-svg{width:100%;height:auto;display:block}
+.energypage .en-node .en-box{stroke:rgba(150,190,255,.22);fill:rgba(14,24,50,.72)}
+.energypage .en-node.home .en-box{fill:rgba(40,70,140,.55);stroke:rgba(150,190,255,.45)}
+.energypage .en-node.off .en-box{stroke-dasharray:7 7;fill:rgba(20,28,52,.45)}
+.energypage .en-node .en-t{font-size:24px;fill:#e6edfb}
+.energypage .en-node .en-v{font-size:44px;font-weight:400;fill:#fff}
+.energypage .en-node .en-v.sm{font-size:30px}
+.energypage .en-node .en-s{font-size:20px;fill:#c9d6ea}
+.energypage .en-node .en-s2{font-size:18px;fill:#a9b8d4}
+.energypage .en-node.off .en-v,.energypage .en-node.off .en-t{fill:#a9b8d4}
+.energypage .en-node.unk .en-v{fill:#8593b3}
+.energypage .en-bat-track{fill:rgba(255,255,255,.10)}
+.energypage .en-flow-l{stroke-width:5}
+.energypage .en-row5{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.energypage .en-row5 .card{min-height:0}
+.energypage .en-exp-chart .cl-svg{height:auto !important;flex:none !important;min-height:0 !important;width:100% !important}
+.energypage .en-bottom{min-height:0}
+.energypage .en-node .en-v{font-size:40px}
