@@ -1939,3 +1939,8 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .top3 .ctrlrow{display:flex;gap:10px;width:100%}
 .top3 .ctrlrow .btn{flex:1 1 0;min-width:0;width:auto;height:54px}
 .top3 .ctrlrow .btn .ico svg{width:26px;height:26px}
+
+/* Overzicht (0.2.101): energiebalk verborgen op het Overzicht (energietabblad blijft beschikbaar); quick-tegels schuiven op */
+#energy[hidden]{display:none}
+.central{grid-template-rows:88px 250px minmax(0,1fr) 84px}
+.quick{grid-row:4}
