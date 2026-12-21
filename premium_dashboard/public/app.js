@@ -516,6 +516,8 @@ function renderAgenda() {
   markOrphanHeaders(list); // direct na opbouw: forceert de layout en verbergt losse dagtitels
   trimAgendaToFit(list);
   const b = el('div', 'abtn'); b.appendChild(document.createTextNode('Volledige agenda ')); b.appendChild(icon('arrow-right'));
+  b.setAttribute('role', 'button'); b.tabIndex = 0;
+  b.addEventListener('click', () => showPage('calendar'));
   box.appendChild(b);
 }
 
@@ -794,9 +796,14 @@ function roomIconFor(room) { const o = settings().kamerIconen && settings().kame
 const COLOR_PRESETS = [[255, 255, 255], [255, 214, 170], [255, 150, 80], [120, 170, 255], [190, 120, 255], [120, 255, 170]];
 let lightsFilter = 'alle';
 let lightsDetail = null;   // kamernaam van de open detailweergave
-function lightIds() { return Object.keys(rooms).filter((id) => id.startsWith('light.') && st(id)); }
+// Alle lampen uit Home Assistant (ook verborgen); lightIds() laat de verborgen lampen weg.
+function allLightIds() { return Object.keys(rooms).filter((id) => id.startsWith('light.') && st(id)); }
+function lightIds() { const h = settings().verborgenLampen || []; return allLightIds().filter((id) => !h.includes(id)); }
 function sceneIds() { return Object.keys(rooms).filter((id) => id.startsWith('scene.') && st(id)); }
-function nameOf(id) { const ov = settings().namen && settings().namen[id]; if (ov) return ov; const r = rooms[id]; if (r && r.name) return r.name; const s = st(id); const fn = s && s.attrs && s.attrs.friendly_name; return fn ? String(fn) : id.split('.')[1].replace(/_/g, ' '); }
+function nameOf(id) { const ov = settings().namen && settings().namen[id]; if (ov) return ov; const r = rooms[id]; if (r && r.name) return r.name; const s = st(id); const fn = s && s.attrs && s.attrs.friendly_name; const base = fn ? String(fn) : id.split('.')[1].replace(/_/g, ' ');
+  // Generieke namen (Lamp 2, Spot 5) krijgen de kamer erbij, zodat ze uniek en herkenbaar zijn.
+  if (/^(lamp|spot|light|licht)\s*\d+$/i.test(base)) { const rm = roomInfo(id).room; return rm && rm !== 'Overige' ? rm + ' · ' + base : base; }
+  return base; }
 function roomInfo(id) {
   const k = settings().kamers && settings().kamers[id];
   if (k && k.room) return { room: k.room, floor: k.floor || 'Overige', name: (rooms[id] || {}).name };

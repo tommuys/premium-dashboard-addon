@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.47
+- Overzicht: de knop "Volledige agenda" opent nu de gezinsagenda.
+- Verlichting: lampen kun je op dit dashboard verbergen en weer tonen (Instellingen, Verlichting, Ruimte-indeling). Een lamp wordt niet uit Home Assistant verwijderd.
+- Verlichting: generieke lampnamen (Lamp 2, Spot 5) krijgen de kamernaam erbij, zodat ze uniek en herkenbaar zijn.
+
+
 ## 0.2.46
 - Overzicht: energiebalk met iconen en stroomrichting; marge onder de weertegel; voertuigregel met dezelfde kW-weergave als de detailpagina.
 - Verlichting: grotere ruimtetegels en knoppen; warme gloed bij actieve ruimtes; doorklik-label "Lampen"; instelbare volgorde van de ruimtes.

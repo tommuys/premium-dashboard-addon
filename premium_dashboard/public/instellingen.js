@@ -402,10 +402,14 @@ function renderSettings() {
   // Ruimte-indeling: per lamp de kamer en verdieping (op dit scherm; leeg = standaard uit de serveropties).
   const row4 = el('div', 'set-row');
   const cr = setCard('Ruimte-indeling', 'Kies per lamp de kamer en de verdieping. Geen keuze = standaard.');
-  for (const id of lightIds()) {
+  for (const id of allLightIds()) {
     const r = el('div', 'set-item');
     const cur = (s.kamers && s.kamers[id]) || {};
-    r.appendChild(el('span', 'set-name', nameOf(id)));
+    const hidden = (s.verborgenLampen || []).includes(id);
+    r.appendChild(el('span', 'set-name', nameOf(id) + (hidden ? ' (verborgen)' : '')));
+    const vb = el('button', 'lp-chip', hidden ? 'Tonen' : 'Verbergen'); vb.type = 'button';
+    vb.addEventListener('click', () => { const h = new Set(s.verborgenLampen || []); if (hidden) h.delete(id); else h.add(id); s.verborgenLampen = [...h]; saveSettings(); renderSettings(); if (currentPage === 'lights') renderLights(); });
+    r.appendChild(vb);
     const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 30; inp.className = 'set-input';
     inp.value = cur.room || roomInfo(id).room || ''; inp.placeholder = 'Kamer';
     inp.setAttribute('aria-label', 'Kamer voor ' + nameOf(id));
