@@ -310,6 +310,10 @@ let agendaEvents = [];
 function agendaState() { return { configured: AGENDA_CALS.length > 0, events: agendaEvents }; }
 // Afspraken voor een datumbereik (dag/week/maand). Alleen de agenda's uit de opties; max. 62 dagen.
 // Bladeren door de mediabron van een speaker of Spotify (alleen-lezen; afspelen gaat via play_media).
+// Niet-muziekbronnen uit de bladerboom (camera's, afbeeldingen, AI-beelden) worden niet getoond.
+const BROWSE_NON_MUSIC = /camera|image|afbeelding|ai[ _-]?generated|ai_generated|media-source:\/\/(camera|image|ai)/i;
+const BROWSE_NL = { Favorites: 'Favorieten', Favourites: 'Favorieten', Playlists: 'Afspeellijsten', Radio: 'Radio', 'Radio stations': 'Radiozenders', Albums: 'Albums', Artists: 'Artiesten', Tracks: 'Nummers', Podcasts: 'Podcasts', Audiobooks: 'Luisterboeken', 'Recently played': 'Recent gespeeld', 'Recently Played': 'Recent gespeeld', Genres: 'Genres', Library: 'Bibliotheek', Search: 'Zoeken' };
+function browseNl(t) { return BROWSE_NL[t] || t; }
 async function handleBrowse(client, msg) {
   const ent = typeof msg.entity === 'string' ? msg.entity : '';
   const meta = ALLOW.entities[ent];
@@ -319,9 +323,9 @@ async function handleBrowse(client, msg) {
   if (msg.id) { payload.media_content_id = String(msg.id).slice(0, 300); payload.media_content_type = String(msg.ctype || '').slice(0, 60); }
   const res = await request(payload);
   if (!res || !res.success || !res.result) { reply({ error: 'geen bladerinformatie' }); return; }
-  const children = (res.result.children || []).slice(0, 40).map((c) => ({
-    title: String(c.title || '').slice(0, 120), id: String(c.media_content_id || '').slice(0, 300),
-    ctype: String(c.media_content_type || '').slice(0, 60), expand: !!c.can_expand, play: !!c.can_play,
+  const children = (res.result.children || []).filter((c) => !BROWSE_NON_MUSIC.test(String(c.title || '')) && !BROWSE_NON_MUSIC.test(String(c.media_content_id || ''))).slice(0, 40).map((c) => ({
+    title: browseNl(String(c.title || '')).slice(0, 120), id: String(c.media_content_id || '').slice(0, 300),
+    ctype: String(c.media_content_type || '').slice(0, 60), expand: !!c.can_expand, play: !!c.can_play, img: maImageOk(c.thumbnail),
   }));
   reply({ title: String(res.result.title || ''), items: children });
 }

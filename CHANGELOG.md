@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.88
+- Muziek: Bladeren is een muziekbibliotheek. Rubrieken met covers waar beschikbaar; niet-muziekbronnen (camera's, afbeeldingen, AI-beelden) zijn weggefilterd.
+- Muziek: Nederlandse labels (Favorieten, Afspeellijsten, Radio, Albums, Artiesten, Nummers, Recent gespeeld). "Volume" heet nu "Geluid".
+- Muziek: groepsknop naast het volume. Groepsvolume alleen bij een echte groep.
+- Muziek: bij TV geen vorige-, volgende-, willekeurig- en herhalenknop. Grotere albumcover tijdens afspelen.
+- Verificatie: getest met synthetische data en de automatische tests. Nog niet gecontroleerd met de echte bibliotheek en luidsprekers.
+
+
 ## 0.2.87
 - Muziek: laatste ronde. Zoeken compacter; "Muziekbron" in plaats van "Bron"; groeperen als compact icoon; groen alleen voor Spotify.
 - Muziek: bij TV geen volgende-, willekeurig- en herhalenknop. Nu speelt is compacter, zodat Bladeren al zichtbaar is zonder te scrollen.

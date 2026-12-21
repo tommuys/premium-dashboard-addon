@@ -1644,3 +1644,10 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .main.music-on .mu-now .mu-ctl2{margin-top:2px}
 .main.music-on .mu-now .mu-srclbl{margin-top:4px}
 .main.music-on .mu-now .segmented,.main.music-on .mu-now .cl-seg{margin-top:0}
+/* 0.2.89: muziekbibliotheek, TV-bediening, grotere cover, groepsknop naast volume */
+.main.music-on .mu-now.is-tv .mu-ctl button:first-child{display:none}
+.main.music-on .mu-now.is-playing .mu-art{width:200px;height:200px}
+.main.music-on .mu-now.is-playing .mu-title{font-size:30px}
+.main.music-on .mu-br-item{display:flex;align-items:center;gap:12px}
+.main.music-on .mu-br-cover{width:52px;height:52px;border-radius:10px;object-fit:cover;flex:none}
+.main.music-on .mu-spk-row .mu-grp{width:44px;min-height:44px;margin-top:0;flex:none}

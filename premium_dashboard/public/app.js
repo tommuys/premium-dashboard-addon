@@ -2140,6 +2140,7 @@ function nowPlayingCard(id) {
   ctl.appendChild(prev); ctl.appendChild(play); ctl.appendChild(next);
   card.appendChild(ctl);
   card.classList.toggle('is-tv', a.source === 'TV');
+  card.classList.toggle('is-playing', playingNow(id, s));
   card.classList.toggle('is-spotify', a.source === 'Spotify');
   const sec = el('div', 'mu-ctl2');
   const shB = el('button', 'mu-mode' + (a.shuffle ? ' on' : '')); shB.type = 'button'; shB.setAttribute('aria-label', 'Willekeurig'); shB.appendChild(icon('shuffle'));
@@ -2156,7 +2157,7 @@ function nowPlayingCard(id) {
     card.appendChild(el('div', 'mu-srclbl', 'Muziekbron'));
     card.appendChild(segmented(srcs.map((x) => [x, x]), a.source || null, (x) => mediaCmd(id, 'media_player.select_source', { data: { source: x } }), 'Muziekbron'));
   }
-  card.appendChild(lightSlider('Volume', 0, 100, vol, (v) => mediaCmd(id, 'media_player.volume_set', { data: { volume_level: v / 100 } }), '%', 'lp-slider mu-vol'));
+  card.appendChild(lightSlider('Geluid', 0, 100, vol, (v) => mediaCmd(id, 'media_player.volume_set', { data: { volume_level: v / 100 } }), '%', 'lp-slider mu-vol'));
   return card;
 }
 function speakerCard(sp) {
@@ -2182,7 +2183,7 @@ function speakerCard(sp) {
     const inGroup = members.includes(sp.id);
     const g = el('button', 'mu-grp' + (inGroup ? ' on' : '')); g.type = 'button'; g.setAttribute('aria-label', inGroup ? 'Ontkoppelen' : 'Groeperen'); g.title = inGroup ? 'Ontkoppelen' : 'Groeperen'; g.appendChild(icon(inGroup ? 'unlink' : 'link'));
     g.addEventListener('click', () => inGroup ? mediaCmd(sp.id, 'media_player.unjoin') : mediaCmd(musicSel, 'media_player.join', { data: { group_members: [sp.id] } }));
-    card.appendChild(g);
+    row.appendChild(g);
   }
   return card;
 }
@@ -2213,6 +2214,7 @@ function browseCard() {
   const grid = el('div', 'mu-br-grid');
   for (const it of BROWSE.items) {
     const b = el('button', 'mu-br-item', it.title || '(zonder titel)'); b.type = 'button';
+    if (it.img) { const dir = location.pathname.slice(0, location.pathname.lastIndexOf('/') + 1); const im = document.createElement('img'); im.className = 'mu-br-cover'; im.alt = ''; im.src = dir + 'ma/img?u=' + encodeURIComponent(it.img); im.onerror = () => { im.hidden = true; }; b.prepend(im); }
     b.setAttribute('aria-label', it.expand ? it.title + ', openen' : it.title + ', afspelen');
     b.addEventListener('click', () => {
       if (it.expand) { BROWSE.stack.push({ id: it.id, ctype: it.ctype }); requestBrowse(it.id, it.ctype); BROWSE.items = null; renderMusic(); }
@@ -2291,7 +2293,7 @@ function renderMusic() {
   row.appendChild(nowPlayingCard(nowTarget()));
   const rooms = el('section', 'card mu-rooms');
   rooms.appendChild(el('div', 'lbl', 'Ruimtes'));
-  { const mS = st(musicSel); const mem = mS && mS.attrs && Array.isArray(mS.attrs.group_members) ? mS.attrs.group_members : []; if (mem.length) { const mv = mS.attrs && num(mS.attrs.volume_level) !== null ? Math.round(num(mS.attrs.volume_level) * 100) : 30; rooms.appendChild(lightSlider('Groepsvolume', 0, 100, mv, (v) => mediaCmd(musicSel, 'media_player.volume_set', { data: { volume_level: v / 100 } }), '%', 'lp-slider mu-vol-sm')); } }
+  { const mS = st(musicSel); const mem = mS && mS.attrs && Array.isArray(mS.attrs.group_members) ? mS.attrs.group_members : []; if (mem.length > 1) { const mv = mS.attrs && num(mS.attrs.volume_level) !== null ? Math.round(num(mS.attrs.volume_level) * 100) : 30; rooms.appendChild(lightSlider('Groepsvolume', 0, 100, mv, (v) => mediaCmd(musicSel, 'media_player.volume_set', { data: { volume_level: v / 100 } }), '%', 'lp-slider mu-vol-sm')); } }
   const grid = el('div', 'mu-grid');
   for (const sp of speakerList()) grid.appendChild(speakerCard(sp));
   rooms.appendChild(grid);
