@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.71
+- Klimaat: "Vermogen nu" is verwijderd bij beide airco's (klimaatkaart en stroomschema). De geschatte compressorwaarde van de Daikin-integratie was niet betrouwbaar.
+- Stroomschema: de airco-knooppunten tonen de energie van vandaag. De status (verwarmt, koelt, stand-by of uit) komt uit de airco zelf.
+- Verificatie: getest met synthetische data en de automatische tests. Nog niet gecontroleerd op de echte airco's.
+
+
 ## 0.2.70
 - Klimaat: energie vandaag van een airco wordt pas als verouderd getoond na 90 minuten (die sensor wordt ongeveer elk uur bijgewerkt). Vermogen na 10 minuten.
 - Verificatie: getest met synthetische data en de automatische tests. Nog niet gecontroleerd op de echte airco's.

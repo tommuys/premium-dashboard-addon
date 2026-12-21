@@ -1363,10 +1363,8 @@ function climateUnitCard(u) {
   const fmt = (id, d, unit) => { const v = numState(id); return v !== null ? v.toFixed(d).replace('.', ',') + ' ' + unit : '–'; };
   addStat('Buiten', fmt(u.buiten, 1, '°'));
   addStat('Luchtvochtigheid', fmt(u.lucht, 0, '%'));
-  const staleEnergie = isStale(u.energie, 90), stalePw = isStale(u.vermogen);
+  const staleEnergie = isStale(u.energie, 90);
   if (staleEnergie) addStat('Energie vandaag · sinds ' + lastUpdText(staleEnergie), '–'); else addStat('Energie vandaag', fmt(u.energie, 1, 'kWh'));
-  if (stalePw) addStat('Vermogen nu · sinds ' + lastUpdText(stalePw), '–');
-  else { const pw = sensorKw(u.vermogen); addStat('Vermogen nu', pw.k === 'ok' ? fmtNum(pw.v, 2) + ' kW' : '–'); }
   left.appendChild(stats);
   card.appendChild(left);
   return card;
@@ -1387,8 +1385,8 @@ function renderClimate() {
 const EN = {
   vermogenNet: E.dsmrPower, vermogenInj: E.dsmrProd, t1: E.dsmrUse1, t2: E.dsmrUse2, p1: E.dsmrProd1, p2: E.dsmrProd2,
   gas: E.gasTotal, water: E.waterTotal, laden: 'sensor.volvo_ex40_oplaadvermogen', laadpaal: E.laadpaal,
-  airco: [{ naam: 'Boven', e: 'sensor.gang_daikin_boven_energieverbruik_vandaag', w: 'sensor.gang_daikin_boven_geschat_vermogen_compressor' },
-          { naam: 'Beneden', e: 'sensor.keuken_daikin_beneden_energieverbruik_vandaag', w: 'sensor.keuken_daikin_beneden_geschat_vermogen_compressor' }],
+  airco: [{ naam: 'Boven', c: 'climate.gang_daikin_boven', e: 'sensor.gang_daikin_boven_energieverbruik_vandaag', w: 'sensor.gang_daikin_boven_geschat_vermogen_compressor' },
+          { naam: 'Beneden', c: 'climate.keuken_daikin_beneden', e: 'sensor.keuken_daikin_beneden_energieverbruik_vandaag', w: 'sensor.keuken_daikin_beneden_geschat_vermogen_compressor' }],
 };
 let energyRange = 24;
 let energyRequested = '';
@@ -1740,12 +1738,14 @@ function flowDiagramV3() {
     soc.k === 'ok' ? { text: fmtNum(socPct, 0) + ' %' } : val(soc, (x) => fmtNum(x, 0) + ' %'), batSub, '', batExtra, 130));
   // Airco boven en beneden
   const airoNode = (x, y, a, r) => {
-    const status = r.k === 'ok' ? (r.v > 0.05 ? 'in bedrijf' : 'stand-by') : 'status onbekend';
     const dag = numState(a.e);
-    const staleP = isStale(a.w), staleE = isStale(a.e, 90);
-    const rr = staleP ? { k: 'unk' } : r;
-    svg.appendChild(node(x, y, rr.k === 'nc' ? 'off' : rr.k === 'unk' ? 'unk' : 'air', 'snowflake', 'Airco ' + a.naam.toLowerCase(),
-      val(rr, fmtKwNode), staleE ? 'energie sinds ' + lastUpdText(staleE) : 'vandaag ' + fmtKwhNode(dag), staleP ? 'vermogen sinds ' + lastUpdText(staleP) : status));
+    const staleE = isStale(a.e, 90);
+    const cs = a.c ? st(a.c) : null;
+    const act = cs && cs.attrs ? cs.attrs.hvac_action : null;
+    const status = cs && cs.state === 'off' ? 'uit' : (ACTION_NL[act] || 'status onbekend');
+    const enVal = staleE ? { text: '–' } : { text: dag !== null ? fmtNum(dag, 1) + ' kWh' : '–' };
+    svg.appendChild(node(x, y, r.k === 'nc' ? 'off' : r.k === 'unk' ? 'unk' : 'air', 'snowflake', 'Airco ' + a.naam.toLowerCase(),
+      enVal, staleE ? 'energie sinds ' + lastUpdText(staleE) : 'energie vandaag', status));
   };
   airoNode(20, 298, EN.airco[0], airA);
   airoNode(1050, 298, EN.airco[1], airB);
