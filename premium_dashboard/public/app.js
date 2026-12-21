@@ -184,7 +184,7 @@ function render() {
   const wNow = document.getElementById('nowwx');
   wNow.replaceChildren();
   const wIcon = WEATHER_ICON[w && w.state] || 'cloud';
-  wNow.appendChild(icon(wIcon));
+  wNow.appendChild(wxIcon(wIcon));
   const wt = el('div');
   wt.appendChild(el('div', 'deg', w && num(w.attrs && w.attrs.temperature) !== null ? fmt0(num(w.attrs.temperature)) + '°' : '–°'));
   wt.appendChild(el('div', 'co', w ? nl(w.state) : 'Weer laden…'));
@@ -212,7 +212,14 @@ function render() {
     : connected === null ? 'Verbinden…' : '';
 }
 
-function wxIcon(name) { const i = icon(name); i.classList.add(/sun/.test(name) ? 'wx-sun' : /rain|lightning|snow/.test(name) ? 'wx-rain' : 'wx-cloud'); return i; }
+function wxIcon(name) {
+  const i = icon(name);
+  i.classList.add(/sun/.test(name) ? 'wx-sun' : /rain|lightning|snow/.test(name) ? 'wx-rain' : 'wx-cloud');
+  // Subtiele animatie per weertype (één icoon-SVG per type, dus de hele icoon beweegt).
+  const anim = /lightning/.test(name) ? 'wx-a-flicker' : /^sun$/.test(name) ? 'wx-a-sun' : /snow|rain|wind/.test(name) ? 'wx-a-sway' : /cloud-sun/.test(name) ? 'wx-a-float' : 'wx-a-float';
+  i.classList.add(anim);
+  return i;
+}
 function renderWeather() {
   const box = document.getElementById('weather');
   box.replaceChildren();

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.108
+- Overzicht: de weericonen zijn subtiel geanimeerd. Zon draait langzaam, wolken zweven, regen en sneeuw deinen zacht en onweer flikkert. Bij de systeeminstelling "verminder beweging" staat de animatie uit.
+- Verificatie: syntaxiscontrole. Nog niet gecontroleerd op het echte scherm.
+
+
 ## 0.2.107
 - Stabiliteit: een fout bij het zoeken naar opnamen laat de add-on niet meer herstarten. De fout wordt in het logboek gezet.
 - Logboek: bij het begin van elke opnamezoektocht staat een regel "Opnames zoeken gestart voor …".

@@ -1974,3 +1974,15 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .top3 .ctrlrow .btn{flex:0 0 auto;width:96px;height:50px;border-radius:16px;transform:none;background:linear-gradient(160deg,rgba(90,130,230,.45),rgba(30,46,96,.85))}
 .abtn{opacity:1 !important;filter:none !important;background:linear-gradient(90deg,#3f6fe6,#5b8cff) !important;border:1px solid rgba(190,215,255,.75) !important;color:#ffffff !important;font-weight:600;box-shadow:0 6px 18px rgba(63,111,230,.35)}
 .abtn .ico{color:#ffffff}
+
+/* Overzicht (0.2.108): subtiel geanimeerde weericonen; uit bij 'verminder beweging' */
+@keyframes wxFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes wxSway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+@keyframes wxSpin{to{transform:rotate(360deg)}}
+@keyframes wxFlicker{0%,100%{opacity:1}45%{opacity:1}50%{opacity:.4}55%{opacity:1}}
+.wx-a-float,.wx-a-sway,.wx-a-sun,.wx-a-flicker{display:inline-flex}
+.wx-a-float{animation:wxFloat 6s ease-in-out infinite}
+.wx-a-sway{animation:wxSway 5s ease-in-out infinite;transform-origin:50% 70%}
+.wx-a-sun{animation:wxSpin 60s linear infinite}
+.wx-a-flicker{animation:wxFlicker 4s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.wx-a-float,.wx-a-sway,.wx-a-sun,.wx-a-flicker{animation:none}}
