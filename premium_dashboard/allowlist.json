@@ -1147,6 +1147,44 @@
         "shuffle",
         "repeat"
       ]
+    },
+    "sensor.garden_gratien_totale_maaitijd": {
+      "actions": [],
+      "attributes": [
+        "unit_of_measurement",
+        "friendly_name"
+      ]
+    },
+    "sensor.garden_gratien_volgende_start": {
+      "actions": [],
+      "attributes": [
+        "friendly_name"
+      ]
+    },
+    "sensor.garden_gratien_gebruiksduur_maaimes": {
+      "actions": [],
+      "attributes": [
+        "unit_of_measurement",
+        "friendly_name"
+      ]
+    },
+    "sensor.garden_gratien_fout": {
+      "actions": [],
+      "attributes": [
+        "friendly_name"
+      ]
+    },
+    "number.garden_gratien_mijn_gazon_maaihoogte": {
+      "actions": [
+        "number.set_value"
+      ],
+      "attributes": [
+        "min",
+        "max",
+        "step",
+        "unit_of_measurement",
+        "friendly_name"
+      ]
     }
   }
 }

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.90
+- Tuin: grasrobotkaart vergroot, batterijbalk groen, "In laadstation" bij gedokt. Maaihoogte aan te passen met −/+ binnen de grenzen van de maaier. Volgende en laatste maaibeurt zichtbaar.
+- Tuin: maaigeschiedenis met totale maaitijd uit de maaitijd-statistiek en een staafdiagram per dag (of per week bij 90 dagen).
+- Tuin: 7-daagse weerverwachting met min/max-temperatuur, neerslag en kans. Vorst, nat weer en maaigeschiktheid zijn indicatief.
+- Camera's: paginatitel, 2×2-raster met gelijke vakken en vaste beeldverhouding (niet uitgerekt). Tijdstip van de laatste snapshot per camera.
+- Camera's: filters op camera en type (beweging, persoon, voertuig, pakket, dier, aanbellen). Gebeurtenislijst apart scrollbaar.
+- Camera's: tik op een gebeurtenis om de opname te bekijken (UniFi Protect via Home Assistant). Lukt dat niet, dan staat er een melding met de reden.
+- Camera's: de aanbelmelding sluit de screensaver en opent de videodeurbel, ook vanaf andere tabbladen. Livestreams worden afgesloten bij terugkeer naar het dashboard.
+- Muziek: Bladeren verwijderd van de muziekpagina.
+- Verificatie: automatische tests en synthetische data. Nog niet gecontroleerd op de echte Home Assistant: opnames, maaihoogte, screensaver en aanbelmelding.
+
+
 ## 0.2.88
 - Muziek: Bladeren is een muziekbibliotheek. Rubrieken met covers waar beschikbaar; niet-muziekbronnen (camera's, afbeeldingen, AI-beelden) zijn weggefilterd.
 - Muziek: Nederlandse labels (Favorieten, Afspeellijsten, Radio, Albums, Artiesten, Nummers, Recent gespeeld). "Volume" heet nu "Geluid".

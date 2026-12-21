@@ -109,6 +109,7 @@ const SERVICE_SCHEMA = {
   'light.turn_off':         {},
   'light.toggle':           {},
   'climate.set_temperature':{ temperature: { min: 5, max: 30 } },
+  'number.set_value': { value: { min: 0, max: 10 } },
   'climate.set_hvac_mode':  { hvac_mode: { enum: ['off', 'heat', 'cool', 'auto', 'heat_cool', 'dry', 'fan_only'] } },
   'climate.set_fan_mode':   { fan_mode: { fromAttr: 'fan_modes' } },
   'climate.set_swing_mode': { swing_mode: { fromAttr: 'swing_modes' } },
@@ -371,7 +372,7 @@ async function fetchForecast() {
   if (!res.success) return;
   const resp = res.result && res.result.response;
   const entry = resp && resp[FORECAST_ENTITY];
-  const list = entry && Array.isArray(entry.forecast) ? entry.forecast.slice(0, 2) : [];
+  const list = entry && Array.isArray(entry.forecast) ? entry.forecast.slice(0, 7) : [];
   forecastCache = list.map((f) => ({
     datetime: typeof f.datetime === 'string' ? f.datetime.slice(0, 10) : '',
     condition: typeof f.condition === 'string' && f.condition.length <= 30 ? f.condition : '',
@@ -506,6 +507,7 @@ async function handleHistory(client, msg) {
 }
 function handleStream(client, msg) {
   if (typeof msg.rid !== 'string' || msg.rid.length > 40) return;
+  if (msg.type === 'recording') { handleRecording(client, msg); return; }
   if (!client.streams) client.streams = new Map();
   if (msg.type === 'webrtc_stop') {
     const hid = client.streams.get(msg.rid);
@@ -746,6 +748,100 @@ async function serveCamera(name, res) {
   }
 }
 
+// ---------- UniFi Protect-opnames (media-source) — alleen de gekoppelde camera's ----------
+// De browser kiest nooit een media-ID: hij vraagt alleen een camera en een tijdstip. De server zoekt de clip,
+// haalt de afspeel-URL op en levert die via een eigen route met een kortlevend, willekeurig id.
+const REC_ROOT = 'media-source://unifiprotect';
+const REC_MAX_NODES = 400;
+const REC_MAX_DEPTH = 5;
+const REC_WINDOW_MS = 3 * 60 * 1000;      // een clip telt als 'bij het tijdstip' binnen 3 minuten
+const REC_TTL_MS = 10 * 60 * 1000;
+const recMap = new Map();                 // id -> { url, exp }
+const recClipCache = new Map();           // camera -> { at, clips, ok }
+function recNorm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, ''); }
+function recSlug(ent) { return recNorm(String(ent).replace(/^camera\./, '').split('_')[0]); }
+// Kiest de clip die het dichtst bij het tijdstip t ligt. Titels met datum (JJJJ-MM-DD) worden exact gebruikt;
+// zonder datum wordt de dag van t, de dag ervoor en erna geprobeerd. Geen clip binnen het venster = null.
+function pickClip(clips, t) {
+  let best = null;
+  for (const c of clips) {
+    const tm = /(\d{1,2})[:.](\d{2})/.exec(c.title || '');
+    if (!tm) continue;
+    const hh = Number(tm[1]), mi = Number(tm[2]);
+    if (hh > 23 || mi > 59) continue;
+    const dm = /(\d{4})-(\d{2})-(\d{2})/.exec(c.title || '');
+    const bases = dm ? [new Date(Number(dm[1]), Number(dm[2]) - 1, Number(dm[3]))] : [-1, 0, 1].map((o) => { const d = new Date(t); d.setDate(d.getDate() + o); return d; });
+    for (const b of bases) {
+      const cand = new Date(b.getFullYear(), b.getMonth(), b.getDate(), hh, mi, 0, 0).getTime();
+      const diff = Math.abs(cand - t);
+      if (diff <= REC_WINDOW_MS && (!best || diff < best.diff)) best = { clip: c, diff };
+    }
+  }
+  return best ? best.clip : null;
+}
+// Loopt de media-boom af en verzamelt afspeelbare clips van de gevraagde camera (begrensd op diepte en aantal knooppunten).
+async function recFindClips(ent) {
+  const cached = recClipCache.get(ent);
+  if (cached && Date.now() - cached.at < 60000) return cached;
+  const slug = recSlug(ent);
+  const clips = [];
+  let nodes = 0;
+  let rootOk = false;
+  const walk = async (id, depth, underCam) => {
+    if (nodes++ > REC_MAX_NODES || depth > REC_MAX_DEPTH) return;
+    const res = await request({ type: 'media_source/browse_media', media_content_id: id }, 15000);
+    if (!res.success || !res.result || !Array.isArray(res.result.children)) return;
+    if (depth === 0) rootOk = true;
+    for (const c of res.result.children) {
+      if (!c || typeof c.media_content_id !== 'string' || !c.media_content_id.startsWith(REC_ROOT)) continue;
+      const match = underCam || recNorm(c.title).includes(slug);
+      if (c.can_play && match) clips.push({ id: c.media_content_id, title: String(c.title || '').slice(0, 120) });
+      else if (c.can_expand) await walk(c.media_content_id, depth + 1, match);
+    }
+  };
+  await walk(REC_ROOT, 0, false);
+  const out = { at: Date.now(), clips, ok: rootOk };
+  recClipCache.set(ent, out);
+  return out;
+}
+async function handleRecording(client, msg) {
+  const reply = (o) => { if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify({ type: 'recording', cam: msg.cam, t: msg.t, ...o })); };
+  const ent = Object.prototype.hasOwnProperty.call(CAMERAS, msg.cam) ? CAMERAS[msg.cam] : null;
+  if (!ent) return reply({ error: 'Camera is niet gekoppeld.' });
+  const t = typeof msg.t === 'number' && Number.isFinite(msg.t) ? msg.t : NaN;
+  if (!Number.isFinite(t) || Math.abs(Date.now() - t) > 48 * 3600e3) return reply({ error: 'Ongeldig tijdstip.' });
+  const found = await recFindClips(ent);
+  if (!found.ok) return reply({ error: 'UniFi-opnames zijn via Home Assistant niet bereikbaar.' });
+  const clip = pickClip(found.clips, t);
+  if (!clip) return reply({ error: 'Geen opname gevonden voor dit tijdstip.' });
+  const r = await request({ type: 'media_source/resolve_media', media_content_id: clip.id }, 15000);
+  const url = r.success && r.result && typeof r.result.url === 'string' ? r.result.url : '';
+  if (!url.startsWith('/') || url.startsWith('//')) return reply({ error: 'Opname kan niet worden opgehaald.' });
+  const id = require('crypto').randomBytes(16).toString('hex');
+  const now = Date.now();
+  for (const [k, v] of recMap) if (v.exp < now) recMap.delete(k);
+  recMap.set(id, { url, exp: now + REC_TTL_MS });
+  reply({ id });
+}
+async function serveRecording(id, req, res) {
+  const r = recMap.get(id);
+  if (!r || r.exp < Date.now()) { res.writeHead(404); return res.end(); }
+  const headers = { Authorization: 'Bearer ' + TOKEN };
+  if (typeof req.headers.range === 'string' && req.headers.range.length < 100) headers.Range = req.headers.range;
+  try {
+    const up = await fetch('http://supervisor/core' + r.url, { headers, signal: AbortSignal.timeout(30000) });
+    if (!up.ok && up.status !== 206) { res.writeHead(502); return res.end(); }
+    const out = { 'Content-Type': up.headers.get('content-type') || 'video/mp4', 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
+    for (const k of ['content-length', 'content-range']) { const v = up.headers.get(k); if (v) out[k] = v; }
+    res.writeHead(up.status, out);
+    if (!up.body) return res.end();
+    require('stream').Readable.fromWeb(up.body).pipe(res);
+  } catch {
+    if (!res.headersSent) res.writeHead(502);
+    res.end();
+  }
+}
+
 const ALLOWED_EXT = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' , '.png': 'image/png' };
 
 function isIngress(req) {
@@ -757,6 +853,8 @@ const server = http.createServer((req, res) => {
   if (!isIngress(req)) { res.writeHead(403); return res.end('Alleen via Home Assistant (Ingress).'); }
   if ((req.url || '').split('?')[0] === '/media/art') { serveMediaArt(req, res); return; }
   if ((req.url || '').split('?')[0] === '/ma/img') { serveMaImage(req, res); return; }
+  const recPath = /^\/recording\/([a-f0-9]{32})\.mp4$/.exec((req.url || '').split('?')[0]);
+  if (recPath) { serveRecording(recPath[1], req, res); return; }
   const camMatch = /^\/camera\/([a-z]+)\.jpg$/.exec((req.url || '').split('?')[0]);
   if (camMatch) { serveCamera(camMatch[1], res); return; }
   let urlPath;
