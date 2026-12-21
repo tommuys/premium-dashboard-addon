@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.66
+- Klimaat: de grafieken zijn van de pagina verwijderd. Beneden en Boven staan naast elkaar.
+- Klimaat: per airco de bediening links en de meetwaarden onderaan in een raster. De pagina scrolt als de inhoud niet past.
+- Verificatie: getest met synthetische data en de automatische tests. Nog niet gecontroleerd op het echte scherm.
+
+
 ## 0.2.65
 - Klimaat: de pagina is rustiger en scrolt. Beneden en Boven staan onder elkaar, met bediening links en grafiek rechts.
 - Klimaat: de temperatuurgrafiek is vloeiend in plaats van trapvormig.

@@ -1458,3 +1458,22 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .main.climate-on .cl-stat .cl-slab{font-size:15px}
 .main.climate-on .cl-stat .cl-sval{font-size:30px;white-space:nowrap}
 .main.climate-on .cl-stat .cl-su{font-size:17px}
+
+/* 0.2.66: klimaatpagina zonder grafieken; Beneden en Boven naast elkaar, alles binnen het scherm */
+.main.climate-on .climatepage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:22px;overflow:hidden}
+.main.climate-on .climatepage > .cl-top{grid-column:1 / -1}
+.main.climate-on .cl-unit{display:flex;flex-direction:column;min-height:0;height:100%;box-sizing:border-box;padding:22px 26px;overflow:hidden}
+.main.climate-on .cl-right{display:none}
+.main.climate-on .cl-left{width:100%;gap:14px;min-width:0}
+.main.climate-on .cl-dial{width:280px;height:280px;margin:0 auto}
+.main.climate-on .cl-ring{width:280px;height:280px}
+.main.climate-on .cl-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:4px}
+.main.climate-on .cl-stat{padding:12px 16px;border-radius:18px;min-width:0}
+.main.climate-on .cl-slab{font-size:15px}
+.main.climate-on .cl-sval{font-size:28px;white-space:nowrap}
+.main.climate-on .cl-segb{height:54px}
+/* 0.2.66b: klimaat scrollt; kaarten bepalen hun eigen hoogte */
+.main.climate-on .climatepage{grid-template-rows:auto auto;overflow-y:auto;overflow-x:hidden;align-content:start;scrollbar-width:thin;scrollbar-color:rgba(150,190,255,.35) transparent}
+.main.climate-on .cl-unit{height:auto;overflow:visible}
+.main.climate-on .cl-dial{width:260px;height:260px}
+.main.climate-on .cl-ring{width:260px;height:260px}

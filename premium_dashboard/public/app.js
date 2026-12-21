@@ -1241,7 +1241,7 @@ function climateUnitCard(u) {
   const offline = !s || unavailable(s);
   const on = !offline && s.state !== 'off';
   const card = el('section', 'card cl-unit');
-  const left = el('div', 'cl-left'); const right = el('div', 'cl-right');
+  const left = el('div', 'cl-left');
   // Kop: naam, één bedrijfsstatus en de aan-uitschakelaar (bediening, geen label).
   const head = el('div', 'cl-head');
   head.appendChild(el('div', 'cl-name', u.name));
@@ -1254,7 +1254,7 @@ function climateUnitCard(u) {
     head.appendChild(sw);
   }
   left.appendChild(head);
-  if (offline) { left.appendChild(el('div', 'cl-msg2', 'Geen verbinding met dit toestel.')); card.appendChild(left); card.appendChild(right); return card; }
+  if (offline) { left.appendChild(el('div', 'cl-msg2', 'Geen verbinding met dit toestel.')); card.appendChild(left); return card; }
   const cur = num(a.current_temperature), tgt = num(a.temperature);
   // Ronde weergave: actuele temperatuur centraal; ring toont de schaal 10–30 °C.
   const dial = el('div', 'cl-dial');
@@ -1341,25 +1341,7 @@ function climateUnitCard(u) {
     sw.addEventListener('click', () => send({ type: 'call_service', entity_id: u.streamer, service: str.state === 'on' ? 'switch.turn_off' : 'switch.turn_on' }));
     adv.appendChild(sw);
   }
-  // Rechts: grafiek over de gekozen periode, binnen en buiten in vaste kleuren.
-  const rh = el('div', 'cl-rhead');
-  rh.appendChild(el('span', 'cl-rtitle', 'Temperatuur'));
-  const tabs = el('div', 'cl-tabs');
-  for (const [h, lab] of [[24, '24 uur'], [168, '7 dagen']]) {
-    const b = el('button', 'cl-tab' + (climateRange === h ? ' on' : ''), lab); b.type = 'button';
-    b.addEventListener('click', () => { climateRange = h; climateRequested = ''; requestClimateHistory(); renderClimate(); });
-    tabs.appendChild(b);
-  }
-  rh.appendChild(tabs); right.appendChild(rh);
-  const ptsOf = (h) => (Array.isArray(h) ? h.slice() : []);
-  const binPts = ptsOf(histSeries(u.binnen));
-  const liveT = s && s.last_updated ? Date.parse(s.last_updated) : NaN;
-  if (cur !== null && !isNaN(liveT) && (!binPts.length || liveT > binPts[binPts.length - 1][0])) binPts.push([liveT, cur]);
-  right.appendChild(lineChart([{ pts: binPts, cls: 'gold', name: 'Binnen' }, { pts: ptsOf(histSeries(u.buiten)), cls: 'blue', name: 'Buiten' }], climateRange, { step: false, endLabel: true, h: 250, target: tgt, unit: '°', range: climateSharedRange() }));
-  const legend = el('div', 'cl-legend');
-  legend.appendChild(el('span', 'cl-lg gold', 'Binnen')); legend.appendChild(el('span', 'cl-lg blue', 'Buiten')); legend.appendChild(el('span', 'cl-lg target', 'Gewenste temperatuur'));
-  right.appendChild(legend);
-  // Overige meetwaarden (de binnentemperatuur staat al in het midden).
+  // Meetwaarden onder de bediening (geen grafieken meer op de klimaatpagina).
   const stats = el('div', 'cl-stats');
   const addStat = (lab, val) => { const c = el('div', 'cl-stat'); c.appendChild(el('div', 'cl-slab', lab)); c.appendChild(el('div', 'cl-sval', val)); stats.appendChild(c); };
   const fmt = (id, d, unit) => { const v = numState(id); return v !== null ? v.toFixed(d).replace('.', ',') + ' ' + unit : '–'; };
@@ -1367,8 +1349,8 @@ function climateUnitCard(u) {
   addStat('Luchtvochtigheid', fmt(u.lucht, 0, '%'));
   addStat('Energie vandaag', fmt(u.energie, 1, 'kWh'));
   addStat('Vermogen nu', fmt(u.vermogen, 0, 'W'));
-  right.appendChild(stats);
-  card.appendChild(left); card.appendChild(right);
+  left.appendChild(stats);
+  card.appendChild(left);
   return card;
 }
 function renderClimate() {
