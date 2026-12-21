@@ -1556,3 +1556,10 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .main.car-on .veh-histcard .veh-tr{grid-template-columns:1.4fr 0.8fr 0.9fr 1.4fr}
 .main.car-on .lp-kpis .en-kpi-top .ico,.main.car-on .lp-kpis .ico{width:26px;height:26px;display:inline-flex}
 .main.car-on .lp-kpis .ico svg{width:26px;height:26px}
+/* 0.2.79: gelijke hoogte voertuigtegels; Vergrendelen inactief als al vergrendeld */
+.main.car-on .veh-row{align-items:stretch}
+.main.car-on .veh-card{align-self:stretch;height:auto}
+.main.car-on .veh-act.done{opacity:.55;cursor:default;background:rgba(127,224,160,.12);border-color:rgba(127,224,160,.45);color:#cdf5dc}
+.main.car-on .veh-act:disabled{cursor:default}
+/* 0.2.79b: muziek: knop toont meteen de verwachte status */
+.mu-btn.pending,.mu-mini.pending{opacity:.6}

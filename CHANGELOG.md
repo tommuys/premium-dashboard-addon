@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.79
+- Voertuigen en laden: beide voertuigtegels even hoog. Vergrendelen is uitgeschakeld als het voertuig al vergrendeld is en de status actueel is.
+- Laadpaal: dubbele status rechtsboven en de overbodige tekst onder het kerncijfer zijn weg.
+- Batterijgrafiek: stapvorm op basis van echte metingen; ontbrekende metingen worden niet verbonden.
+- Muziek: de play- en pauzeknop toont meteen de verwachte status, zonder te wachten op Home Assistant.
+- Verificatie: getest met synthetische data en de automatische tests. Nog niet gecontroleerd op de echte apparaten.
+
+
 ## 0.2.78
 - Voertuigen en laden: gegevens in twee kolommen, compacter. Beter leesbare labels en waarden.
 - Voertuigen en laden: laadpaal met vier kerncijfers naast elkaar: status, laadvermogen, laadsessies en geladen energie. Status "Beschikbaar" in plaats van "Klaar".

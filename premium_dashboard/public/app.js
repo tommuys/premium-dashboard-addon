@@ -1917,7 +1917,8 @@ function vehicleControls(k) {
     row.appendChild(b);
   }
   if (exS && bedienOn('slot')) {
-    const b = el('button', 'veh-act', 'Vergrendelen'); b.type = 'button'; b.prepend(icon('lock'));
+    const sSl = st(exS); const lockedNow = !!(sSl && sSl.state === 'locked' && !isStale(exS, 30));
+    const b = el('button', 'veh-act' + (lockedNow ? ' done' : ''), lockedNow ? 'Vergrendeld' : 'Vergrendelen'); b.type = 'button'; b.prepend(icon('lock')); b.disabled = lockedNow;
     b.addEventListener('click', () => askConfirm('Voertuig vergrendelen?', 'Het voertuig wordt vergrendeld. Ontgrendelen is niet via het dashboard mogelijk.', () => send({ type: 'call_service', entity_id: exS, service: 'lock.lock' })));
     row.appendChild(b);
   }
@@ -1993,14 +1994,13 @@ function laadpaalCard() {
   const top = el('div', 'lp-card-top');
   top.appendChild(el('div', 'lbl', 'Laadpaal'));
   const ps = st(E.laadpaal);
-  top.appendChild(el('span', 'cl-chip', ps && !unavailable(ps) ? statusNl(ps.state) : 'Niet gekoppeld'));
   c.appendChild(top);
   const pwS = st(E.volvoPower);
   const pw = pwS && !unavailable(pwS) && num(pwS.state) !== null ? num(pwS.state) / 1000 : null;
   const sess7 = homeSessions().filter((q) => q.start >= Date.now() - 7 * 86400e3);
   const kwh7 = sess7.reduce((x, q) => x + (q.kwh || 0), 0);
   const kpis = el('div', 'en-kpis lp-kpis');
-  kpis.appendChild(kpiTile('Status', ps && !unavailable(ps) ? statusNl(ps.state) : 'Niet gekoppeld', '', 'laadpaal', 'kpi-status', 'plug'));
+  kpis.appendChild(kpiTile('Status', ps && !unavailable(ps) ? statusNl(ps.state) : 'Niet gekoppeld', '', '', 'kpi-status', 'plug'));
   kpis.appendChild(kpiTile('Laadvermogen', pw !== null ? fmtKw(pw) : '–', pw !== null ? 'kW' : '', 'actueel', 'kpi-imp', 'zap'));
   kpis.appendChild(kpiTile('Laadsessies', String(sess7.length), '', '7 dagen', 'kpi-gas', 'clock'));
   kpis.appendChild(kpiTile('Geladen energie', sess7.length ? fmtKwh(kwh7) : '–', sess7.length ? 'kWh' : '', '7 dagen', 'kpi-exp', 'flame'));
@@ -2024,7 +2024,7 @@ function batteryRow() {
     const d = VEH_DEF[k];
     const c = el('section', 'card veh-batcard'); c.appendChild(el('div', 'lbl', d.name + ' · batterijpercentage'));
     const bh = d.bat() ? HIST[d.bat() + '|' + vehRange] : null;
-    if (Array.isArray(bh) && bh.length > 1) c.appendChild(lineChart([{ pts: bh, cls: 'gold' }], vehRange, { unit: '%', h: 250, range: { lo: 0, hi: 100 }, ticks: [0, 25, 50, 75, 100], gap: 24 * 3600e3 }));
+    if (Array.isArray(bh) && bh.length > 1) c.appendChild(lineChart([{ pts: bh, cls: 'gold' }], vehRange, { unit: '%', h: 250, range: { lo: 0, hi: 100 }, ticks: [0, 25, 50, 75, 100], step: true, gap: 24 * 3600e3 }));
     else c.appendChild(el('div', 'note', 'Batterijgeschiedenis verschijnt na enkele uren.'));
     pair.appendChild(c);
   }
@@ -2076,6 +2076,22 @@ function mediaCmd(id, service, extra) { send(Object.assign({ type: 'call_service
 function fmtMin(sec) { if (!Number.isFinite(sec)) return '–'; const m = Math.floor(sec / 60), s = Math.floor(sec % 60); return m + ':' + String(s).padStart(2, '0'); }
 let nowEnt = null; // welke speler de centrale kaart bestuurt (ruimte of Spotify)
 function nowTarget() { return nowEnt || musicSel; }
+// Afspeelknop reageert meteen: de verwachte status wordt getoond tot Home Assistant die bevestigt (of na 4 seconden).
+const optPlay = {};
+function playingNow(id, s) {
+  const real = !!(s && s.state === 'playing');
+  const o = optPlay[id];
+  if (!o) return real;
+  if (real === o.playing || Date.now() >= o.until) { delete optPlay[id]; return real; }
+  return o.playing;
+}
+function togglePlay(id, s) {
+  const cur = playingNow(id, s);
+  optPlay[id] = { playing: !cur, until: Date.now() + 4000 };
+  mediaCmd(id, cur ? 'media_player.media_pause' : 'media_player.media_play');
+  renderMusic();
+  setTimeout(() => { if (optPlay[id] && Date.now() >= optPlay[id].until) renderMusic(); }, 4100);
+}
 function nowPlayingCard(id) {
   const s = st(id); const a = (s && s.attrs) || {};
   const card = el('section', 'card mu-now');
@@ -2109,9 +2125,9 @@ function nowPlayingCard(id) {
   const ctl = el('div', 'mu-ctl');
   const prev = el('button', 'mu-btn', '⏮'); prev.type = 'button'; prev.setAttribute('aria-label', 'Vorige');
   prev.addEventListener('click', () => mediaCmd(id, 'media_player.media_previous_track'));
-  const playing = s && s.state === 'playing';
-  const play = el('button', 'mu-btn big', playing ? '⏸' : '▶'); play.type = 'button'; play.setAttribute('aria-label', playing ? 'Pauzeer' : 'Speel af');
-  play.addEventListener('click', () => mediaCmd(id, playing ? 'media_player.media_pause' : 'media_player.media_play'));
+  const playing = playingNow(id, s);
+  const play = el('button', 'mu-btn big' + (optPlay[id] ? ' pending' : ''), playing ? '⏸' : '▶'); play.type = 'button'; play.setAttribute('aria-label', playing ? 'Pauzeer' : 'Speel af');
+  play.addEventListener('click', () => togglePlay(id, s));
   const next = el('button', 'mu-btn', '⏭'); next.type = 'button'; next.setAttribute('aria-label', 'Volgende');
   next.addEventListener('click', () => mediaCmd(id, 'media_player.media_next_track'));
   ctl.appendChild(prev); ctl.appendChild(play); ctl.appendChild(next);
@@ -2136,8 +2152,8 @@ function speakerCard(sp) {
   head.appendChild(el('span', 'mu-spk-state', musicStateNl(s && s.state)));
   card.appendChild(head);
   const row = el('div', 'mu-spk-row');
-  const pp = el('button', 'mu-mini', s && s.state === 'playing' ? '⏸' : '▶'); pp.type = 'button'; pp.setAttribute('aria-label', 'Afspelen of pauzeren');
-  pp.addEventListener('click', () => mediaCmd(sp.id, s && s.state === 'playing' ? 'media_player.media_pause' : 'media_player.media_play'));
+  const pp = el('button', 'mu-mini' + (optPlay[sp.id] ? ' pending' : ''), playingNow(sp.id, s) ? '⏸' : '▶'); pp.type = 'button'; pp.setAttribute('aria-label', 'Afspelen of pauzeren');
+  pp.addEventListener('click', () => togglePlay(sp.id, s));
   row.appendChild(pp);
   const vol = num(a.volume_level) !== null ? Math.round(num(a.volume_level) * 100) : 30;
   row.appendChild(lightSlider('', 0, 100, vol, (v) => mediaCmd(sp.id, 'media_player.volume_set', { data: { volume_level: v / 100 } }), '%', 'lp-slider mu-vol-sm'));
