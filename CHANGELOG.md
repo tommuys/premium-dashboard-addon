@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.60
+- Stroomschema: dynamisch energieoverzicht met geanimeerde stroompijlen. De richting en kleur volgen de werkelijke stroom.
+- Stroomschema: netafname en teruglevering komen van dezelfde live sensoren als de tegels. Laadpaal toont vermogen, status en energie vandaag. Airco toont het gecombineerde vermogen.
+- Stroomschema: onderscheid tussen 0,00 kW (echte nulmeting), een streepje bij ontbrekende gegevens en "Niet gekoppeld" voor apparaten zonder sensor.
+- Stroomschema: het woningtotaal wordt alleen berekend als netmeting en de benodigde apparaten bekend zijn. Laadpaal en airco worden niet dubbel geteld.
+- Voorbereid op de SolarEdge-koppeling (zonnepanelen en thuisbatterij). Zolang de sensoren ontbreken, tonen ze "Niet gekoppeld" en wordt er geen waarde verzonnen.
+- Grafieken: exacte waarde bij aanraken of hover; de staafdiagrammen tonen de waarde van het aangeraakte tijdvak.
+- Meterberekening: een teller-reset telt niet mee als daling, zodat het dagverbruik niet meer kan dalen terwijl de meterstand stijgt.
+- Verificatie: getest met synthetische data (incl. een SolarEdge-scenario) en de automatische tests. Nog niet gecontroleerd met echte meetgegevens.
+
+
 ## 0.2.59
 - Energie: alle grafiekassen tonen de juiste eenheid (kW, kWh, m³ of liter), nooit graden.
 - Energie: eindwaarden en meettijdstippen van de grafieken overlappen niet meer.

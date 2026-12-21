@@ -1159,7 +1159,7 @@ function lineChart(series, hours, opts) {
     const tt = t0 + (Math.min(Math.max(px, pl), W - pr) - pl) / Math.max(1, W - pl - pr) * (t1 - t0);
     const xx = x(tt); cl.setAttribute('x1', xx); cl.setAttribute('x2', xx);
     const parts = []; let when = null;
-    for (const sr of series) { const v = valueAt(sr.pts || [], tt); if (v && tt - v[0] <= gap) { parts.push((sr.name || '') + ' ' + fmtDeg(v[1], o.unit) + ' (gemeten ' + tm(v[0]) + ')'); } }
+    for (const sr of series) { const v = valueAt(sr.pts || [], tt); if (v && tt - v[0] <= gap) { parts.push((sr.name || '') + ' ' + fmtNum(v[1], 2) + (o.unit || '') + ' (gemeten ' + tm(v[0]) + ')'); } }
     t1s.textContent = fmtD(tt) + ' · ' + tm(tt);
     t2s.textContent = parts.length ? parts.join('  ·  ') : 'geen meting';
     const bw = Math.max(170, Math.max(t1s.textContent.length, t2s.textContent.length) * 8.2 + 20);
@@ -1339,7 +1339,7 @@ function requestEnergyHistory() {
   const key = String(energyRange);
   if (energyRequested === key) return;
   energyRequested = key;
-  for (const ent of [EN.vermogenNet, EN.vermogenInj]) send({ type: 'history', entity: ent, hours: energyRange });
+  for (const hh of [...new Set([energyRange, 24])]) for (const ent of [EN.vermogenNet, EN.vermogenInj, EN.laden, E.dsmrPower]) send({ type: 'history', entity: ent, hours: hh });
   for (const ent of [EN.gas, EN.water, EN.t1, EN.t2, EN.p1, EN.p2]) send({ type: 'history', entity: ent, hours: METER_H[energyRange] || energyRange });
 }
 function fmtKwh(v) { return v === null ? '–' : v.toLocaleString('nl-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
@@ -1381,9 +1381,9 @@ function energyBucketValues(ents) {
     for (const ent of ents) {
       const pts = HIST[ent + '|' + (METER_H[energyRange] || energyRange)];
       if (!Array.isArray(pts) || pts.length < 2) continue;
-      const a = meterAt(pts, b.t), z = meterAt(pts, b.t1);
-      if (a === null || z === null) continue;
-      sum = (sum || 0) + Math.max(0, z - a);
+      const inc = meterInc(pts, b.t, b.t1);
+      if (inc === null) continue;
+      sum = (sum || 0) + inc;
     }
     return { t: b.t, label: b.label, value: sum };
   });
@@ -1428,6 +1428,9 @@ function barChart(items, cls, unit) {
       lab.textContent = it.label; svg.appendChild(lab);
     }
   });
+  const ro = document.createElementNS(NS, 'text'); ro.setAttribute('x', W - 6); ro.setAttribute('y', 12); ro.setAttribute('text-anchor', 'end'); ro.setAttribute('class', 'cl-tip-v'); svg.appendChild(ro);
+  const show = (ev) => { const r = svg.getBoundingClientRect(); const px = (ev.clientX - r.left) / r.width * W; const k = Math.floor((px - pl) / bw); if (k < 0 || k >= n) return; const q = items[k]; ro.textContent = q.label + ': ' + (q.value === null || q.value === undefined ? 'geen gegevens' : fmtNum(q.value, dec) + uTxt); };
+  svg.addEventListener('pointerdown', show); svg.addEventListener('pointermove', show);
   return svg;
 }
 // Stroomschema: alleen gemeten knooppunten. Zonnepanelen en batterij staan als "niet gekoppeld".
@@ -1506,13 +1509,18 @@ function energyWindow() {
 // Waarde van een meter op een tijdstip: de laatste meting op of voor dat tijdstip.
 function meterAt(pts, t) { let v = null; for (const q of pts) { if (q[0] <= t) v = q[1]; else break; } return v; }
 // Verbruik over de periode = stand aan het einde − stand aan het begin (alleen met echte metingen).
+function meterInc(pts, t0, t1) {
+  if (!Array.isArray(pts) || pts.length < 2) return null;
+  const start = meterAt(pts, t0), end = meterAt(pts, t1);
+  if (start === null || end === null) return null;
+  let prev = start, sum = 0;
+  for (const q of pts) { if (q[0] <= t0) continue; if (q[0] > t1) break; if (q[1] >= prev) sum += q[1] - prev; prev = q[1]; }
+  return sum;
+}
 function periodDelta(ent) {
   const pts = HIST[ent + '|' + (METER_H[energyRange] || energyRange)];
-  if (!Array.isArray(pts) || pts.length < 2) return null;
   const w = energyWindow();
-  const end = meterAt(pts, w.t1), start = meterAt(pts, w.t0);
-  if (end === null || start === null) return null;
-  return Math.max(0, end - start);
+  return meterInc(pts, w.t0, w.t1);
 }
 function kpiTile(label, value, unit, sub, cls, ico) {
   const t = el('section', 'card en-kpi ' + (cls || ''));
@@ -1527,42 +1535,109 @@ function energyCardV3(title, cls, icoName) {
   const h = el('div', 'en-c3-head'); if (icoName) h.appendChild(icon(icoName)); h.appendChild(el('span', 'en-c3-title', title)); c.appendChild(h);
   return c;
 }
-// Stroomschema: woning centraal, omringd door zon, batterij, net, laadpaal en airco.
-function flowDiagramV3(pwNet, pwInj, pwAirco, pwLaden) {
+// ---------- Stroomschema (0.2.60): dynamisch, betrouwbaar en klaar voor SolarEdge ----------
+// Sensorsleutels voor zonnepanelen en thuisbatterij staan op null tot de SolarEdge-koppeling bestaat.
+// Conventie (te bevestigen bij koppeling): batterijvermogen positief = ontladen naar de woning, negatief = laden.
+const SOLAR = { power: null, day: null, aanwezig: null };          // SolarEdge: actuele productie (W of kW) en dagtotaal (kWh)
+const BATT = { soc: null, power: null, aanwezig: null };           // SolarEdge/batterij: laadniveau (%) en vermogen
+// Woning-totaal alleen tonen als je aangeeft of er zonnepanelen/batterij zijn (null = onbekend → geen woningtotaal).
+// Lees een sensor: 'nc' = niet gekoppeld (geen sleutel), 'unk' = gekoppeld maar geen waarde, 'ok' = waarde in kW.
+function sensorKw(id, scale) {
+  if (!id) return { k: 'nc' };
+  const s = st(id);
+  if (unavailable(s)) return { k: 'unk' };
+  const v = num(s.state);
+  if (v === null) return { k: 'unk' };
+  const unit = (s.attributes && s.attributes.unit_of_measurement) || '';
+  const kw = unit === 'kW' ? v : unit === 'W' || unit === '' ? v / 1000 : v;
+  return { k: 'ok', v: kw * (scale || 1) };
+}
+// Integratie van een vermogensreeks (kW) over een tijdvak → kWh. Waarde geldt tot de volgende meting; gaten > 1 uur tellen niet mee.
+function integrateKwh(pts, t0, t1) {
+  if (!Array.isArray(pts) || pts.length < 2) return null;
+  const p = pts.filter((q) => q[0] >= t0 - 3600e3 && q[0] <= t1).sort((a, b) => a[0] - b[0]);
+  if (p.length < 2) return null;
+  let kwh = 0;
+  for (let i = 0; i < p.length; i++) {
+    const a = Math.max(p[i][0], t0), b = i + 1 < p.length ? Math.min(p[i + 1][0], t1) : t1;
+    if (b <= a) continue;
+    if (i + 1 < p.length && p[i + 1][0] - p[i][0] > 3600e3) continue;
+    kwh += Math.max(0, p[i][1]) * (b - a) / 3600e3;
+  }
+  return kwh;
+}
+function histKey(id) { return HIST[id + '|24']; }
+function fmtKwNode(v) { return v === null || v === undefined ? '–' : fmtNum(v, 2) + ' kW'; }
+function flowDiagramV3() {
   const NS = 'http://www.w3.org/2000/svg';
   const box = el('div', 'en-flow3');
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 940 300'); svg.setAttribute('class', 'en-svg');
   svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Energiestroomschema');
   const mk = (tag, attrs, text) => { const n = document.createElementNS(NS, tag); for (const k of Object.keys(attrs || {})) n.setAttribute(k, attrs[k]); if (text !== undefined) n.textContent = text; return n; };
-  const kwNet = pwNet !== null ? (pwNet - (pwInj || 0)) / 1000 : null;
-  const kwImp = pwNet !== null ? pwNet / 1000 : null;
-  const kwExp = pwInj !== null && pwInj !== undefined ? pwInj / 1000 : null;
-  const kwLaden = pwLaden !== null ? pwLaden / 1000 : null;
-  const kwAirco = pwAirco !== null ? pwAirco / 1000 : null;
-  const path = (d, cls) => svg.appendChild(mk('path', { d, class: 'en-line ' + cls }));
-  path('M260,69 C300,69 300,95 350,95', 'off');
-  path('M260,231 C300,231 300,95 350,95', 'off');
-  if (kwImp !== null && kwImp > 0.02) path('M680,69 C640,69 640,95 590,95', 'imp');
-  else if (kwExp !== null && kwExp > 0.02) path('M590,95 C640,95 640,69 680,69', 'exp');
-  else path('M680,69 C640,69 640,95 590,95', 'idle');
-  if (kwLaden !== null && kwLaden > 0.05) path('M590,95 C640,95 640,231 680,231', 'laad'); else path('M590,95 C640,95 640,231 680,231', 'idle');
-  if (kwAirco !== null && kwAirco > 0.05) path('M470,150 L470,196', 'airco'); else path('M470,150 L470,196', 'idle');
+  // Pijlpunten per stroomrichting/kleur
+  const defs = mk('defs', {});
+  const COL = { imp: '#f5a524', exp: '#5fe39a', sun: '#ffd23f', bat: '#8fb4ff', laad: '#ffb35c', air: '#7fd8ff', off: '#3b4a6b' };
+  for (const k of Object.keys(COL)) defs.appendChild(mk('marker', { id: 'arr-' + k, viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, undefined)).appendChild(mk('path', { d: 'M0,0 L10,5 L0,10 z', fill: COL[k] }));
+  svg.appendChild(defs);
+  // Meetwaarden
+  const imp = sensorKw(E.dsmrPower), exp = sensorKw(E.dsmrProd);
+  const sol = sensorKw(SOLAR.power), bat = sensorKw(BATT.power, 1), soc = sensorKw(BATT.soc);
+  const airW = EN.airco.map((a) => sensorKw(a.w)).filter((r) => r.k === 'ok');
+  const air = airW.length ? { k: 'ok', v: airW.reduce((x, r) => x + r.v, 0) } : { k: 'unk' };
+  const laad = sensorKw(E.volvoPower);
+  const v = (r) => (r.k === 'ok' ? r.v : null);
+  // Woning: alleen als alle benodigde bronnen bekend zijn (geen dubbeltelling: laadpaal en airco zitten in de meter).
+  const pvOk = SOLAR.aanwezig === false || (SOLAR.aanwezig === true && sol.k === 'ok');
+  const batOk = BATT.aanwezig === false || (BATT.aanwezig === true && bat.k === 'ok');
+  const homeKw = imp.k === 'ok' && exp.k === 'ok' && pvOk && batOk
+    ? imp.v - exp.v + (SOLAR.aanwezig === true ? sol.v : 0) + (BATT.aanwezig === true ? bat.v : 0) : null;
+  // Verbruik vandaag (integratie van het historiekverloop, alleen met echte historiek)
+  const t0 = new Date(); const midnight = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate()).getTime();
+  const iImp = integrateKwh(histKey(E.dsmrPower), midnight, Date.now()), iExp = integrateKwh(histKey(E.dsmrProd), midnight, Date.now());
+  const homeToday = iImp !== null && iExp !== null && pvOk && batOk ? iImp - iExp : null;
+  const laadToday = integrateKwh(histKey(E.volvoPower), midnight, Date.now());
+  // Geanimeerde verbindingen: richting volgt de werkelijke stroom; inactief = stippellijn.
+  const link = (ax, ay, bx, by, kind, on) => {
+    const dx = (bx - ax) / 2;
+    const d = (ax === bx || ay === by) ? 'M' + ax + ' ' + ay + ' L' + bx + ' ' + by : 'M' + ax + ' ' + ay + ' C' + (ax + dx) + ' ' + ay + ' ' + (bx - dx) + ' ' + by + ' ' + bx + ' ' + by;
+    const cls = 'en-flow-l ' + (on ? 'on ' + kind : 'idle');
+    const attrs = { d, class: cls, stroke: on ? COL[kind] : COL.off };
+    if (on) attrs['marker-end'] = 'url(#arr-' + kind + ')';
+    svg.appendChild(mk('path', attrs));
+  };
+  // Netafname (+) of teruglevering (−): pijl van net naar woning of omgekeerd
+  const netOn = (v(imp) || 0) > 0.02, expOn = (v(exp) || 0) > 0.02;
+  if (netOn) link(680, 69, 590, 95, 'imp', true); else if (expOn) link(590, 95, 680, 69, 'exp', true); else link(680, 69, 590, 95, 'imp', false);
+  link(260, 69, 350, 95, 'sun', sol.k === 'ok' && sol.v > 0.02);
+  const bv = v(bat);
+  if (bv !== null && bv > 0.02) link(260, 231, 350, 95, 'bat', true);
+  else if (bv !== null && bv < -0.02) link(350, 95, 260, 231, 'bat', true);
+  else link(260, 231, 350, 95, 'bat', false);
+  link(590, 95, 680, 231, 'laad', (v(laad) || 0) > 0.05);
+  link(470, 150, 470, 196, 'air', (v(air) || 0) > 0.05);
+  // Knooppunten
   const node = (x, y, w, h, cls, ico, title, value, sub) => {
     const g = mk('g', { class: 'en-node ' + cls });
     g.appendChild(mk('rect', { x, y, width: w, height: h, rx: 20, class: 'en-box' }));
     g.appendChild(svgIcon(ico, x + 16, y + 14, 38));
     g.appendChild(mk('text', { x: x + 64, y: y + 40, class: 'en-t' }, title));
-    g.appendChild(mk('text', { x: x + 18, y: y + h - 28, class: 'en-v' }, value));
-    if (sub) g.appendChild(mk('text', { x: x + 18, y: y + h - 8, class: 'en-s' }, sub));
+    g.appendChild(mk('text', { x: x + 18, y: y + h - 34, class: 'en-v' }, value));
+    if (sub) g.appendChild(mk('text', { x: x + 18, y: y + h - 9, class: 'en-s' }, sub));
     return g;
   };
-  svg.appendChild(node(20, 14, 240, 110, 'sun off', 'sun', 'Zonnepanelen', 'Niet gekoppeld', 'productie onbekend'));
-  svg.appendChild(node(20, 176, 240, 110, 'batt off', 'battery-full', 'Thuisbatterij', 'Niet gekoppeld', 'niveau onbekend'));
-  svg.appendChild(node(350, 40, 240, 110, 'home', 'house', 'Woning', '–', 'verbruik nog onbekend'));
-  svg.appendChild(node(350, 196, 240, 100, 'air', 'snowflake', 'Airco', kwAirco !== null ? fmtKw(kwAirco) + ' kW' : '–', 'beneden en boven'));
-  svg.appendChild(node(680, 14, 240, 110, 'grid', 'zap', 'Elektriciteitsnet', kwImp === null ? '–' : fmtKw(kwImp) + ' kW', kwExp === null ? 'geen gegevens' : 'teruglevering ' + fmtKw(kwExp) + ' kW'));
-  svg.appendChild(node(680, 176, 240, 110, 'car', 'plug', 'Laadpaal', kwLaden === null ? '–' : fmtKw(kwLaden) + ' kW', kwLaden !== null && kwLaden > 0.05 ? 'Volvo laadt' : 'niet aan het laden'));
+  const ncOrUnk = (r) => (r.k === 'nc' ? 'Niet gekoppeld' : '–');
+  // Dagtotaal zonnepanelen: cumulatieve dagteller (toename vanaf middernacht); zonder historiek: streepje.
+  const solToday = SOLAR.day ? meterInc(HIST[SOLAR.day + '|24'], midnight, Date.now()) : null;
+  const solSub = sol.k === 'nc' ? 'SolarEdge nog niet gekoppeld' : sol.k === 'unk' ? 'geen gegevens' : (SOLAR.day ? (solToday === null ? 'vandaag –' : 'vandaag ' + fmtNum(solToday, 2) + ' kWh') : 'vandaag: niet gekoppeld');
+  svg.appendChild(node(20, 14, 240, 110, sol.k === 'nc' ? 'off' : '', 'sun', 'Zonnepanelen', sol.k === 'ok' ? fmtKwNode(sol.v) : ncOrUnk(sol), solSub));
+  const batSub = bat.k === 'ok' ? (bat.v > 0.02 ? 'ontlaadt ' + fmtNum(bat.v, 2) + ' kW' : bat.v < -0.02 ? 'laadt ' + fmtNum(-bat.v, 2) + ' kW' : 'inactief') : bat.k === 'nc' ? 'niveau onbekend' : 'geen gegevens';
+  svg.appendChild(node(20, 176, 240, 110, bat.k === 'nc' ? 'off' : '', 'battery-full', 'Thuisbatterij', soc.k === 'ok' ? fmtNum(soc.v, 0) + ' %' : ncOrUnk(bat), batSub));
+  svg.appendChild(node(350, 40, 240, 110, homeKw === null ? 'unk' : 'home', 'house', 'Woning', fmtKwNode(homeKw), homeToday !== null ? 'vandaag ' + fmtNum(homeToday, 2) + ' kWh' : 'totaal nog niet berekend'));
+  svg.appendChild(node(350, 196, 240, 100, air.k === 'unk' ? 'unk' : 'air', 'snowflake', 'Airco', fmtKwNode(v(air)), 'beneden en boven (in woning)'));
+  svg.appendChild(node(680, 14, 240, 110, imp.k === 'unk' ? 'unk' : 'grid', 'zap', 'Elektriciteitsnet', fmtKwNode(v(imp)), exp.k === 'ok' ? 'teruglevering ' + fmtNum(exp.v, 2) + ' kW' : 'teruglevering: geen gegevens'));
+  const laadSub = laad.k === 'ok' ? (laadToday !== null ? 'vandaag ' + fmtNum(laadToday, 2) + ' kWh' : 'vandaag: –') : 'geen gegevens';
+  svg.appendChild(node(680, 176, 240, 110, laad.k === 'nc' ? 'off' : laad.k === 'unk' ? 'unk' : 'car', 'plug', 'Laadpaal', fmtKwNode(v(laad)), laadSub));
   box.appendChild(svg);
   return box;
 }
@@ -1603,7 +1678,7 @@ function renderEnergyPage() {
   // 2) Midden: stroomschema (60%) en grootverbruikers (40%)
   const mid = el('div', 'en-row2');
   const sc = energyCardV3('Stroomschema', 'en-schema', 'zap');
-  sc.appendChild(flowDiagramV3(pwNet, pwInj, pwAirco, pwLaden));
+  sc.appendChild(flowDiagramV3());
   mid.appendChild(sc);
   const gv = energyCardV3('Grootverbruikers', 'en-groot', 'plug');
   const grow = (ico, name, w, status) => {

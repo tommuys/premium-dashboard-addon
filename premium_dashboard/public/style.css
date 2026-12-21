@@ -1384,3 +1384,16 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .energypage .en-kpi-val{white-space:nowrap}
 .energypage .en-kpi.long .en-kpi-val{font-size:30px}
 .energypage .en-kpi.long .en-kpi-u{font-size:22px}
+/* 0.2.60: stroomschema, dynamische energiestromen, grotere cijfers, contrast inactieve grootverbruikers */
+.en-flow-l{fill:none;stroke-width:4;stroke-linecap:round}
+.en-flow-l.on{stroke-dasharray:10 12;animation:enflow 1.1s linear infinite}
+.en-flow-l.idle{stroke-dasharray:3 9;opacity:.75}
+@keyframes enflow{from{stroke-dashoffset:22}to{stroke-dashoffset:0}}
+.energypage .en-v{font-size:36px;font-weight:400}
+.energypage .en-s{font-size:19px}
+.energypage .en-t{font-size:22px}
+.energypage .en-node.off .en-v,.energypage .en-node.off .en-t{fill:#9fb0cf}
+.energypage .en-node.unk .en-v{fill:#7f8daa}
+.energypage .en-gv.off .en-gv-n{color:#d3dcf0}
+.energypage .en-gv.off .en-gv-v{color:#aab8d6}
+.energypage .en-gv.off .en-gv-s{color:#9aa8c8}
