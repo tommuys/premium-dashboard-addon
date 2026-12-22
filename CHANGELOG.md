@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.126
+- Zijbalk: het add-on-paneel heet nu "Paneel Keuken".
+- Verificatie: controle van de configuratie. De paneelnaam wordt na een herstart van de add-on zichtbaar in het zijmenu.
+
+
 ## 0.2.125
 - Overzicht: de vier eerstvolgende aftellingen op datum staan altijd op het Overzicht. Vastpinnen bepaalt die selectie niet meer.
 - Menu: Voertuigen en laden heet nu Voertuigen.

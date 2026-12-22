@@ -1,5 +1,5 @@
 name: Premium Dashboard
-version: "0.2.125"
+version: "0.2.126"
 slug: premium_dashboard
 description: Eigen touchscreen-dashboard voor 1920x1080, bereikbaar via Ingress na Home Assistant-login.
 arch:
@@ -12,7 +12,7 @@ ingress: true
 ingress_port: 8099
 ingress_stream: true
 panel_icon: mdi:view-dashboard
-panel_title: Dashboard
+panel_title: Paneel Keuken
 homeassistant_api: true
 # Geen hostnetwerk, geen extra poorten, geen privileges. Alleen Ingress en de Home Assistant-API.
 host_network: false
