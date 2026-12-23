@@ -6,6 +6,7 @@
 'use strict';
 
 const http = require('http');
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const APP_VERSION = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version || '?'; } catch { return '?'; } })();
@@ -1171,8 +1172,49 @@ function isIngress(req) {
   return ip === INGRESS_GATEWAY && typeof req.headers['x-ingress-path'] === 'string';
 }
 
+// Lokale toegang (scherm zonder Home Assistant-frame). Alleen actief als optie scherm_code is ingevuld.
+// Met de code krijgt de browser een cookie met een HMAC van de code; de code zelf staat nergens in de cookie.
+const SCHERM_CODE = (() => { try { return String(JSON.parse(fs.readFileSync('/data/options.json', 'utf8')).scherm_code || '').trim(); } catch { return ''; } })();
+const SCHERM_HMAC_KEY = 'premium-dashboard-scherm';
+const SCHERM_VAL = SCHERM_CODE ? crypto.createHmac('sha256', SCHERM_HMAC_KEY).update(SCHERM_CODE).digest('hex') : '';
+const scherm_fails = []; // tijdstippen van mislukte codepogingen
+function schermCodeOk(code) {
+  if (!SCHERM_CODE || typeof code !== 'string' || code.length > 256) return false;
+  const a = crypto.createHmac('sha256', SCHERM_HMAC_KEY).update(code).digest();
+  return crypto.timingSafeEqual(a, Buffer.from(SCHERM_VAL, 'hex'));
+}
+function schermCookieOk(req) {
+  if (!SCHERM_VAL) return false;
+  const m = /(?:^|;\s*)pd_scherm=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie || '');
+  if (!m) return false;
+  return crypto.timingSafeEqual(Buffer.from(m[1], 'hex'), Buffer.from(SCHERM_VAL, 'hex'));
+}
+function access(req) {
+  if (isIngress(req)) return 'ingress';
+  if (schermCookieOk(req)) return 'lan';
+  return null;
+}
+function schermLogin(code, res) {
+  if (!SCHERM_CODE) { res.writeHead(403); return res.end('Lokale toegang staat uit: vul optie scherm_code in.'); }
+  const now = Date.now();
+  while (scherm_fails.length && now - scherm_fails[0] > 10 * 60 * 1000) scherm_fails.shift();
+  if (scherm_fails.length >= 10) { res.writeHead(429); return res.end('Te veel pogingen. Probeer het over tien minuten opnieuw.'); }
+  if (!schermCodeOk(code)) { scherm_fails.push(now); res.writeHead(403); return res.end('Ongeldige schermcode.'); }
+  res.writeHead(302, {
+    Location: '/',
+    'Set-Cookie': 'pd_scherm=' + SCHERM_VAL + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000',
+    'Cache-Control': 'no-store',
+  });
+  res.end();
+}
+
 const server = http.createServer((req, res) => {
-  if (!isIngress(req)) { res.writeHead(403); return res.end('Alleen via Home Assistant (Ingress).'); }
+  if (!isIngress(req) && (req.url || '').split('?')[0] === '/' && req.method === 'GET') {
+    let code = null;
+    try { code = new URL(req.url, 'http://localhost').searchParams.get('code'); } catch { code = null; }
+    if (code !== null) return schermLogin(code, res);
+  }
+  if (!access(req)) { res.writeHead(403); return res.end(SCHERM_CODE ? 'Toegang geweigerd. Open de link met de schermcode.' : 'Alleen via Home Assistant (Ingress).'); }
   if ((req.url || '').split('?')[0] === '/media/art') { serveMediaArt(req, res); return; }
   if ((req.url || '').split('?')[0] === '/ma/img') { serveMaImage(req, res); return; }
   const aftPath = /^\/aftel-img\/([^/]+)$/.exec((req.url || '').split('?')[0]);
@@ -1206,7 +1248,7 @@ const server = http.createServer((req, res) => {
 
 const wss = new WebSocket.Server({ noServer: true });
 server.on('upgrade', (req, socket, head) => {
-  if (!isIngress(req) || (req.url || '').split('?')[0] !== '/ws') {
+  if (!access(req) || (req.url || '').split('?')[0] !== '/ws') {
     socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
     return socket.destroy();
   }

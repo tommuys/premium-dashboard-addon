@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.127
+- Scherm op het LAN: nieuwe optie "scherm_code". Met die code en de link http://<ip-van-home-assistant>:8099/?code=<code> opent het dashboard zonder Home Assistant-frame en zonder login. De code is nodig; zonder ingevulde code staat de LAN-toegang uit.
+- Poort 8099 is op het LAN opengezet (alleen bruikbaar met scherm_code).
+- Ingress (via Home Assistant) werkt ongewijzigd.
+
+
 ## 0.2.126
 - Zijbalk: het add-on-paneel heet nu "Paneel Keuken".
 - Verificatie: controle van de configuratie. De paneelnaam wordt na een herstart van de add-on zichtbaar in het zijmenu.

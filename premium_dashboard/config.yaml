@@ -1,7 +1,7 @@
 name: Premium Dashboard
-version: "0.2.126"
+version: "0.2.127"
 slug: premium_dashboard
-description: Eigen touchscreen-dashboard voor 1920x1080, bereikbaar via Ingress na Home Assistant-login.
+description: Eigen touchscreen-dashboard voor 1920x1080, bereikbaar via Ingress na Home Assistant-login, of op het LAN met scherm_code.
 arch:
   - aarch64
   - amd64
@@ -14,12 +14,16 @@ ingress_stream: true
 panel_icon: mdi:view-dashboard
 panel_title: Paneel Keuken
 homeassistant_api: true
-# Geen hostnetwerk, geen extra poorten, geen privileges. Alleen Ingress en de Home Assistant-API.
+# Geen hostnetwerk, geen privileges. Ingress en de Home Assistant-API; poort 8099 alleen op het LAN, en alleen met scherm_code.
 host_network: false
 privileged: []
-ports: {}
+ports:
+  8099/tcp: 8099
+ports_description:
+  8099/tcp: "Dashboard op het LAN (scherm). Alleen bruikbaar als optie scherm_code is ingevuld."
 map: []
 options:
+  scherm_code: ""
   bmw_battery: ""
   bmw_range: ""
   bmw_charge_status: ""
@@ -40,6 +44,7 @@ options:
   tuin_entiteiten: ""
   camera_melding_bij_aanbellen: "ja"
 schema:
+  scherm_code: "password?"
   bmw_battery: "str?"
   bmw_range: "str?"
   bmw_charge_status: "str?"
