@@ -4241,39 +4241,31 @@ setInterval(() => { if (currentPage === 'aftel' && !aftOverlay) renderAftelPage(
   }
 })();
 
-// Kerstman (0.2.129): decoratieve SVG, opgebouwd met createElementNS (geen innerHTML, CSP-proof).
-(function santaInit() {
-  const box = document.getElementById('santa');
+// Kerstaccenten (0.2.130): knipperende lichtslinger bovenaan en een versierde kerstboom bij de begroeting. Puur decoratief.
+(function xmasInit() {
+  const COLS = ['#ff5a5a', '#5ee38a', '#ffd54a', '#6fb8ff', '#ff9fd0'];
+  const garland = document.getElementById('xmas-garland');
+  if (garland) {
+    const N = 42;
+    for (let i = 0; i < N; i++) {
+      const b = document.createElement('i');
+      b.style.setProperty('--x', (i * 100 / N + Math.random() * 1.2).toFixed(2) + '%');
+      b.style.setProperty('--c', COLS[i % COLS.length]);
+      b.style.setProperty('--dl', (-Math.random() * 3).toFixed(2) + 's');
+      garland.appendChild(b);
+    }
+  }
+  const box = document.getElementById('xmas-tree');
   if (!box) return;
   const NS = 'http://www.w3.org/2000/svg';
   const mk = (tag, attrs, cls) => { const n = document.createElementNS(NS, tag); for (const k of Object.keys(attrs || {})) n.setAttribute(k, attrs[k]); if (cls) n.setAttribute('class', cls); return n; };
-  const svg = mk('svg', { viewBox: '0 0 120 120' });
-  // Sneeuwhoop (blijft staan)
-  svg.appendChild(mk('ellipse', { cx: 60, cy: 110, rx: 58, ry: 14, fill: '#eaf2ff' }));
-  svg.appendChild(mk('ellipse', { cx: 60, cy: 106, rx: 44, ry: 9, fill: '#ffffff' }));
-  const body = mk('g', {}, 'sn-body');
-  // Hoofd met gezicht
-  body.appendChild(mk('circle', { cx: 56, cy: 66, r: 20, fill: '#f6d2b5' }));
-  // Muts: rood met witte rand en pompon
-  body.appendChild(mk('path', { d: 'M36 58 Q44 22 74 30 Q86 34 84 46 Q72 40 60 46 Q48 52 36 58 Z', fill: '#d6262e' }));
-  body.appendChild(mk('ellipse', { cx: 36, cy: 60, rx: 6, ry: 5, fill: '#ffffff' }));
-  body.appendChild(mk('circle', { cx: 84, cy: 42, r: 7, fill: '#ffffff' }));
-  body.appendChild(mk('rect', { x: 30, y: 54, width: 54, height: 9, rx: 4.5, fill: '#ffffff' }));
-  // Baard
-  body.appendChild(mk('path', { d: 'M38 70 Q44 96 58 92 Q72 96 78 70 Q72 84 58 82 Q44 84 38 70 Z', fill: '#ffffff' }));
-  // Ogen (knipperen), neus, wangen
-  const eyes = mk('g', {}, 'sn-eyes');
-  eyes.appendChild(mk('circle', { cx: 50, cy: 62, r: 2.4, fill: '#1b2440' }));
-  eyes.appendChild(mk('circle', { cx: 63, cy: 62, r: 2.4, fill: '#1b2440' }));
-  body.appendChild(eyes);
-  body.appendChild(mk('circle', { cx: 57, cy: 70, r: 3, fill: '#e0463f' }));
-  body.appendChild(mk('circle', { cx: 46, cy: 70, r: 3, fill: '#f29a8a', opacity: 0.7 }));
-  body.appendChild(mk('circle', { cx: 68, cy: 70, r: 3, fill: '#f29a8a', opacity: 0.7 }));
-  svg.appendChild(body);
-  // Zwaaiende arm (rechts)
-  const arm = mk('g', {}, 'sn-arm');
-  arm.appendChild(mk('path', { d: 'M80 84 Q96 80 100 66', stroke: '#d6262e', 'stroke-width': 9, 'stroke-linecap': 'round', fill: 'none' }));
-  arm.appendChild(mk('circle', { cx: 100, cy: 62, r: 5.5, fill: '#f6d2b5' }));
-  svg.appendChild(arm);
+  const svg = mk('svg', { viewBox: '0 0 100 120' });
+  svg.appendChild(mk('rect', { x: 42, y: 100, width: 16, height: 16, rx: 3, fill: '#7a4a24' }));
+  svg.appendChild(mk('path', { d: 'M50 6 L78 48 L64 48 L86 84 L14 84 L36 48 L22 48 Z', fill: '#1f7a45' }));
+  svg.appendChild(mk('path', { d: 'M50 6 L64 28 L36 28 Z', fill: '#2c9a5a' }));
+  svg.appendChild(mk('path', { d: 'M50 -2 L53.5 6 L62 6 L55 11 L57.5 19 L50 14 L42.5 19 L45 11 L38 6 L46.5 6 Z', fill: '#ffd54a', class: 'xt-star' }));
+  const bulbs = [[40,40],[60,44],[30,64],[50,62],[70,66],[24,80],[44,78],[62,82],[80,80],[52,96],[36,99]];
+  bulbs.forEach(([x, y], i) => svg.appendChild(mk('circle', { cx: x, cy: y, r: 3.2, fill: COLS[i % COLS.length], class: 'xt-bulb' })));
   box.appendChild(svg);
+  for (const c of svg.querySelectorAll('.xt-bulb')) c.style.animationDelay = (-Math.random() * 2.4).toFixed(2) + 's';
 })();

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.131
+- Kerstman verwijderd van het Overzicht.
+- Kerstaccenten: knipperende lichtslinger bovenaan en een versierde kerstboom bij de begroeting (uit bij "beweging verminderen").
+
+
 ## 0.2.130
 - Weericonen in kleur: zon geel, regen blauw, sneeuw wit-blauw, bliksem oranje, bewolking lichtgrijs-blauw. Geldt voor het Overzicht, de Weer-pagina en het tuin-weer.
 
