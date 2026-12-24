@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.128
+- Energiepagina: wordt niet meer over het Overzicht heen getoond.
+- Energietegels: vaste, ondoorzichtige kleuren voor betere leesbaarheid.
+- Sneeuweffect: decoratieve vallende sneeuw over het dashboard (uit bij "beweging verminderen").
+
+
 ## 0.2.127
 - Scherm op het LAN: nieuwe optie "scherm_code". Met die code en de link http://<ip-van-home-assistant>:8099/?code=<code> opent het dashboard zonder Home Assistant-frame en zonder login. De code is nodig; zonder ingevulde code staat de LAN-toegang uit.
 - Poort 8099 is op het LAN opengezet (alleen bruikbaar met scherm_code).

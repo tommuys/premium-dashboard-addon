@@ -4224,3 +4224,20 @@ function onAgendaYear(m) {
 }
 // Ververs elke minuut (dagwisselingen) zolang de pagina open is.
 setInterval(() => { if (currentPage === 'aftel' && !aftOverlay) renderAftelPage(); }, 60000);
+
+// Sneeuweffect (0.2.128): decoratieve vallende sneeuwvlokjes, enkel CSS-variabelen (CSP-proof).
+(function snowInit() {
+  const box = document.getElementById('snow');
+  if (!box || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  const N = 70;
+  for (let i = 0; i < N; i++) {
+    const f = document.createElement('i');
+    f.style.setProperty('--x', (Math.random() * 100).toFixed(2) + '%');
+    f.style.setProperty('--s', (3 + Math.random() * 6).toFixed(1) + 'px');
+    f.style.setProperty('--o', (0.45 + Math.random() * 0.5).toFixed(2));
+    f.style.setProperty('--d', (14 + Math.random() * 18).toFixed(1) + 's');
+    f.style.setProperty('--dl', (-Math.random() * 32).toFixed(1) + 's');
+    f.style.setProperty('--dx', ((Math.random() - 0.5) * 140).toFixed(0) + 'px');
+    box.appendChild(f);
+  }
+})();

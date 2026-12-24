@@ -815,10 +815,10 @@ body{font-family:'Segoe UI',Inter,Arial,sans-serif;color:#f4f7ff}
 /* UX-ronde 2, stap 3: grafisch energiestroomschema */
 .en-flow{display:block;flex:1;min-height:240px;margin-top:6px}
 .en-svg{width:100%;height:100%;display:block}
-.en-box{fill:rgba(20,32,70,.72);stroke:rgba(150,190,255,.22);stroke-width:1.5}
+.en-box{fill:#142046;fill-opacity:.72;stroke:rgba(150,190,255,.22);stroke-width:1.5}
 .en-node.grid .en-box{stroke:rgba(143,180,255,.55)}
 .en-node.car .en-box{stroke:rgba(255,200,110,.45)}
-.en-node.off .en-box{stroke-dasharray:6 6;fill:rgba(20,28,52,.45)}
+.en-node.off .en-box{stroke-dasharray:6 6;fill:#141c34;fill-opacity:.45}
 .en-node.off{opacity:.6}
 .en-t{fill:#b9c6e0;font-size:17px}
 .en-v{fill:#eef3ff;font-size:32px;font-weight:300}
@@ -1209,9 +1209,9 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .en-c3-peak{font-size:17px;color:#ffd98a}
 .en-flow3{width:100%}
 .en-flow3 .en-svg{width:100%;height:auto;display:block}
-.en-box{fill:rgba(20,32,70,.72);stroke:rgba(150,190,255,.22);stroke-width:1.5}
+.en-box{fill:#142046;fill-opacity:.72;stroke:rgba(150,190,255,.22);stroke-width:1.5}
 .en-node.grid .en-box{stroke:rgba(143,180,255,.55)}
-.en-node.off .en-box{stroke-dasharray:6 6;fill:rgba(20,28,52,.45)}
+.en-node.off .en-box{stroke-dasharray:6 6;fill:#141c34;fill-opacity:.45}
 .en-node.off{opacity:.6}
 .en-t{fill:#b9c6e0;font-size:19px}
 .en-v{fill:#eef3ff;font-size:30px;font-weight:300}
@@ -1401,9 +1401,9 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .energypage .en-row2.en-wide{display:block}
 .energypage .en-flow3{width:100%}
 .energypage .en-svg{width:100%;height:auto;display:block}
-.energypage .en-node .en-box{stroke:rgba(150,190,255,.22);fill:rgba(14,24,50,.72)}
-.energypage .en-node.home .en-box{fill:rgba(40,70,140,.55);stroke:rgba(150,190,255,.45)}
-.energypage .en-node.off .en-box{stroke-dasharray:7 7;fill:rgba(20,28,52,.45)}
+.energypage .en-node .en-box{stroke:rgba(150,190,255,.22);fill:#0e1832;fill-opacity:.72}
+.energypage .en-node.home .en-box{fill:#28468c;fill-opacity:.55;stroke:rgba(150,190,255,.45)}
+.energypage .en-node.off .en-box{stroke-dasharray:7 7;fill:#141c34;fill-opacity:.45}
 .energypage .en-node .en-t{font-size:24px;fill:#e6edfb}
 .energypage .en-node .en-v{font-size:44px;font-weight:400;fill:#fff}
 .energypage .en-node .en-v.sm{font-size:30px}
@@ -2274,3 +2274,12 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .k-cloud .wx-bubble{--bb:rgba(159,176,207,.10)}
 .wx-dayc.k-sun .wx-bubble{--bb:rgba(255,213,74,.12)}
 .wx-bubble::after{display:none}
+
+/* 0.2.128: energiepagina alleen tonen op de Energie-pagina (anders bleef hij zichtbaar over het Overzicht heen) */
+.main:not(.energy-on) > .energypage{display:none !important}
+
+/* 0.2.128: sneeuweffect (kerst). Alleen decoratief: geen klikken, en uit bij "beweging verminderen". */
+.snow{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:40}
+.snow i{position:absolute;top:-24px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.95) 0%,rgba(230,240,255,.8) 40%,rgba(255,255,255,0) 70%);opacity:var(--o);animation:snowFall var(--d) linear var(--dl) infinite;will-change:transform}
+@keyframes snowFall{from{transform:translate3d(0,0,0)}to{transform:translate3d(var(--dx),1130px,0)}}
+@media (prefers-reduced-motion: reduce){.snow{display:none}}
