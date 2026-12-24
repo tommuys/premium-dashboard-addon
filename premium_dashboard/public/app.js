@@ -548,7 +548,9 @@ function renderAgenda() {
     clearTimeout(list._hideT);
     list._hideT = setTimeout(() => list.classList.remove('scrolling'), 900);
   }, { passive: true });
-  if (!agenda.configured) {
+  if (agenda.configured && agenda.loaded === false) {
+    list.appendChild(el('div', 'empty', 'Agenda laden…'));
+  } else if (!agenda.configured) {
     list.appendChild(el('div', 'empty', 'Nog geen agenda gekoppeld. Zodra een gezinsagenda beschikbaar is, verschijnen hier de afspraken.'));
   } else {
     let lastKey = null, count = 0, group = null;
@@ -4241,31 +4243,43 @@ setInterval(() => { if (currentPage === 'aftel' && !aftOverlay) renderAftelPage(
   }
 })();
 
-// Kerstaccenten (0.2.130): knipperende lichtslinger bovenaan en een versierde kerstboom bij de begroeting. Puur decoratief.
-(function xmasInit() {
-  const COLS = ['#ff5a5a', '#5ee38a', '#ffd54a', '#6fb8ff', '#ff9fd0'];
-  const garland = document.getElementById('xmas-garland');
-  if (garland) {
-    const N = 42;
-    for (let i = 0; i < N; i++) {
-      const b = document.createElement('i');
-      b.style.setProperty('--x', (i * 100 / N + Math.random() * 1.2).toFixed(2) + '%');
-      b.style.setProperty('--c', COLS[i % COLS.length]);
-      b.style.setProperty('--dl', (-Math.random() * 3).toFixed(2) + 's');
-      garland.appendChild(b);
-    }
-  }
-  const box = document.getElementById('xmas-tree');
+// Wandelende kerstman (0.2.132): loopt langs de onderkant van het scherm en zwaait af en toe. Puur decoratief.
+(function santaWalkInit() {
+  const box = document.getElementById('xsanta');
   if (!box) return;
   const NS = 'http://www.w3.org/2000/svg';
   const mk = (tag, attrs, cls) => { const n = document.createElementNS(NS, tag); for (const k of Object.keys(attrs || {})) n.setAttribute(k, attrs[k]); if (cls) n.setAttribute('class', cls); return n; };
   const svg = mk('svg', { viewBox: '0 0 100 120' });
-  svg.appendChild(mk('rect', { x: 42, y: 100, width: 16, height: 16, rx: 3, fill: '#7a4a24' }));
-  svg.appendChild(mk('path', { d: 'M50 6 L78 48 L64 48 L86 84 L14 84 L36 48 L22 48 Z', fill: '#1f7a45' }));
-  svg.appendChild(mk('path', { d: 'M50 6 L64 28 L36 28 Z', fill: '#2c9a5a' }));
-  svg.appendChild(mk('path', { d: 'M50 -2 L53.5 6 L62 6 L55 11 L57.5 19 L50 14 L42.5 19 L45 11 L38 6 L46.5 6 Z', fill: '#ffd54a', class: 'xt-star' }));
-  const bulbs = [[40,40],[60,44],[30,64],[50,62],[70,66],[24,80],[44,78],[62,82],[80,80],[52,96],[36,99]];
-  bulbs.forEach(([x, y], i) => svg.appendChild(mk('circle', { cx: x, cy: y, r: 3.2, fill: COLS[i % COLS.length], class: 'xt-bulb' })));
+  const body = mk('g', {}, 'xs-body');
+  // Zak op de rug
+  body.appendChild(mk('ellipse', { cx: 22, cy: 66, rx: 14, ry: 18, fill: '#8c3b25' }));
+  body.appendChild(mk('path', { d: 'M12 52 Q22 44 30 52', stroke: '#e0b04a', 'stroke-width': 3, fill: 'none' }));
+  // Benen (achter, dan voor) met laarzen
+  const leg = (cls, x) => {
+    const g = mk('g', {}, cls);
+    g.appendChild(mk('rect', { x: x, y: 86, width: 11, height: 22, rx: 4, fill: '#c22329' }));
+    g.appendChild(mk('rect', { x: x - 2, y: 106, width: 15, height: 9, rx: 4, fill: '#222' }));
+    return g;
+  };
+  svg.appendChild(leg('xs-l2', 44));
+  // Romp
+  body.appendChild(mk('rect', { x: 36, y: 56, width: 34, height: 38, rx: 14, fill: '#d6262e' }));
+  body.appendChild(mk('rect', { x: 36, y: 80, width: 34, height: 6, fill: '#1b1b1b' }));
+  body.appendChild(mk('rect', { x: 52, y: 79, width: 7, height: 8, rx: 1.5, fill: '#e0b04a' }));
+  // Hoofd, muts, baard
+  body.appendChild(mk('circle', { cx: 56, cy: 42, r: 13, fill: '#f6d2b5' }));
+  body.appendChild(mk('path', { d: 'M43 40 Q46 18 66 22 Q74 24 72 34 Q62 30 56 34 Q48 36 43 40 Z', fill: '#d6262e' }));
+  body.appendChild(mk('circle', { cx: 72, cy: 24, r: 5, fill: '#ffffff' }));
+  body.appendChild(mk('rect', { x: 41, y: 38, width: 30, height: 6, rx: 3, fill: '#ffffff' }));
+  body.appendChild(mk('path', { d: 'M45 46 Q50 62 56 58 Q62 62 67 46 Q62 52 56 50 Q50 52 45 46 Z', fill: '#ffffff' }));
+  body.appendChild(mk('circle', { cx: 52, cy: 42, r: 1.8, fill: '#1b2440' }));
+  body.appendChild(mk('circle', { cx: 60, cy: 42, r: 1.8, fill: '#1b2440' }));
+  svg.appendChild(body);
+  svg.appendChild(leg('xs-l1', 58));
+  // Zwaaiarm (rechts, vanaf de schouder)
+  const arm = mk('g', {}, 'xs-arm');
+  arm.appendChild(mk('path', { d: 'M66 62 L80 78', stroke: '#c22329', 'stroke-width': 8, 'stroke-linecap': 'round', fill: 'none' }));
+  arm.appendChild(mk('circle', { cx: 81, cy: 80, r: 4.5, fill: '#f6d2b5' }));
+  svg.appendChild(arm);
   box.appendChild(svg);
-  for (const c of svg.querySelectorAll('.xt-bulb')) c.style.animationDelay = (-Math.random() * 2.4).toFixed(2) + 's';
 })();

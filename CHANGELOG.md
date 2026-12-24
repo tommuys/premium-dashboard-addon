@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.133
+- Gezinsagenda: de agenda's worden tegelijk opgehaald en het laatste resultaat wordt bewaard, zodat afspraken na een herstart sneller zichtbaar zijn.
+- Zolang de agenda laadt, staat er "Agenda laden…" in plaats van een lege kaart.
+- Logregel "Agenda opgehaald: … ms" in het logboek van de add-on.
+
+
 ## 0.2.131
 - Kerstman verwijderd van het Overzicht.
 - Kerstaccenten: knipperende lichtslinger bovenaan en een versierde kerstboom bij de begroeting (uit bij "beweging verminderen").

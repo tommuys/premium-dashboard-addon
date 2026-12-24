@@ -298,8 +298,15 @@ try {
     }
   }
 } catch { /* geen opties */ }
+// Agenda-cache (0.2.133): laatste resultaat bewaren, zodat het na een herstart direct zichtbaar is.
+const AGENDA_CACHE = '/data/agenda-cache.json';
 let agendaEvents = [];
-function agendaState() { return { configured: AGENDA_CALS.length > 0, events: agendaEvents }; }
+let agendaLoaded = false;
+try {
+  const c = JSON.parse(fs.readFileSync(AGENDA_CACHE, 'utf8'));
+  if (Array.isArray(c.events)) { agendaEvents = c.events.slice(0, 40); agendaLoaded = true; }
+} catch { /* nog geen cache */ }
+function agendaState() { return { configured: AGENDA_CALS.length > 0, events: agendaEvents, loaded: agendaLoaded }; }
 // Afspraken voor een datumbereik (dag/week/maand). Alleen de agenda's uit de opties; max. 62 dagen.
 // Bladeren door de mediabron van een speaker of Spotify (alleen-lezen; afspelen gaat via play_media).
 // Niet-muziekbronnen uit de bladerboom (camera's, afbeeldingen, AI-beelden) worden niet getoond.
@@ -337,22 +344,29 @@ async function handleAgendaRange(client, msg) {
 }
 async function fetchAgenda() {
   if (!haReady || AGENDA_CALS.length === 0) return;
+  const t0 = Date.now();
   const start = new Date();
   const end = new Date(start.getTime() + 8 * 24 * 3600 * 1000);
-  const out = [];
-  for (const ent of AGENDA_CALS) {
+  // Alle agenda's tegelijk opvragen (eerder één voor één).
+  const parts = await Promise.all(AGENDA_CALS.map(async (ent) => {
     const res = await request({ type: 'call_service', domain: 'calendar', service: 'get_events',
       service_data: { start_date_time: start.toISOString(), end_date_time: end.toISOString() },
-      target: { entity_id: ent }, return_response: true });
-    if (!res.success) continue;
+      target: { entity_id: ent }, return_response: true }).catch(() => ({ success: false }));
+    if (!res || !res.success) return [];
     const list = (res.result && res.result.response && res.result.response[ent] && res.result.response[ent].events) || [];
+    const got = [];
     for (const e of list.slice(0, 60)) {
       if (typeof e.start !== 'string' || typeof e.end !== 'string') continue;
-      out.push({ start: e.start.slice(0, 30), end: e.end.slice(0, 30), allDay: e.start.length === 10, title: String(e.summary || '').slice(0, 120) });
+      got.push({ start: e.start.slice(0, 30), end: e.end.slice(0, 30), allDay: e.start.length === 10, title: String(e.summary || '').slice(0, 120) });
     }
-  }
+    return got;
+  }));
+  const out = [].concat(...parts);
   out.sort((a, b) => a.start.localeCompare(b.start));
   agendaEvents = out.slice(0, 40);
+  agendaLoaded = true;
+  console.log('Agenda opgehaald: ' + agendaEvents.length + ' afspraken in ' + (Date.now() - t0) + ' ms');
+  fs.writeFile(AGENDA_CACHE, JSON.stringify({ events: agendaEvents }), () => {});
   broadcast({ type: 'agenda', ...agendaState() });
 }
 

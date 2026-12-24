@@ -2284,16 +2284,15 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 @keyframes snowFall{from{transform:translate3d(0,0,0)}to{transform:translate3d(var(--dx),1130px,0)}}
 @media (prefers-reduced-motion: reduce){.snow{display:none}}
 
-/* 0.2.130: kerstaccenten. Puur decoratief, geen klikken; uit bij "beweging verminderen". */
-.hello{position:relative}
-.xmas-tree{position:absolute;right:86px;top:-14px;width:96px;height:116px;pointer-events:none;z-index:3}
-.xmas-tree svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
-.xmas-tree .xt-bulb{animation:xtTwinkle 2.4s ease-in-out infinite}
-.xmas-tree .xt-star{transform-box:fill-box;transform-origin:50% 50%;animation:xtGlow 3s ease-in-out infinite}
-@keyframes xtTwinkle{0%,100%{opacity:1}50%{opacity:.25}}
-@keyframes xtGlow{0%,100%{filter:drop-shadow(0 0 3px rgba(255,213,74,.5))}50%{filter:drop-shadow(0 0 12px rgba(255,213,74,1))}}
-.xmas-garland{position:absolute;left:0;top:0;width:100%;height:30px;pointer-events:none;z-index:45;overflow:hidden}
-.xmas-garland::before{content:"";position:absolute;left:-20px;right:-20px;top:-6px;height:44px;border-bottom:3px solid rgba(40,110,70,.75);border-radius:0 0 50% 50%/0 0 60% 60%}
-.xmas-garland i{position:absolute;top:10px;left:var(--x);width:10px;height:14px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:var(--c);box-shadow:0 0 8px var(--c);opacity:.9;animation:xmasBulb 2.6s ease-in-out var(--dl) infinite}
-@keyframes xmasBulb{0%,100%{opacity:.95;filter:brightness(1)}50%{opacity:.35;filter:brightness(.6)}}
-@media (prefers-reduced-motion: reduce){.xmas-tree .xt-bulb,.xmas-tree .xt-star,.xmas-garland i{animation:none}}
+/* 0.2.132: wandelende kerstman langs de onderkant; zwaait af en toe. Puur decoratief; uit bij "beweging verminderen". */
+.xsanta{position:absolute;left:0;bottom:4px;width:96px;height:115px;pointer-events:none;z-index:44;animation:xsWalk 60s linear infinite;will-change:transform}
+.xsanta svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
+.xsanta .xs-body{animation:xsBob .3s ease-in-out infinite alternate}
+.xsanta .xs-l1,.xsanta .xs-l2{transform-box:fill-box;transform-origin:50% 0;animation:xsLeg .6s ease-in-out infinite alternate}
+.xsanta .xs-l2{animation-delay:-.3s}
+.xsanta .xs-arm{transform-box:fill-box;transform-origin:0% 0%;animation:xsWave 14s ease-in-out infinite}
+@keyframes xsWalk{from{transform:translateX(-120px)}to{transform:translateX(2040px)}}
+@keyframes xsBob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+@keyframes xsLeg{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}
+@keyframes xsWave{0%,70%,100%{transform:rotate(-10deg)}74%{transform:rotate(-55deg)}78%{transform:rotate(-20deg)}82%{transform:rotate(-55deg)}86%{transform:rotate(-20deg)}90%{transform:rotate(-55deg)}94%{transform:rotate(-10deg)}}
+@media (prefers-reduced-motion: reduce){.xsanta,.xsanta *{animation:none !important}.xsanta{display:none}}
