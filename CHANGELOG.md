@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.135
+- Muziek zoeken: per zoekopdracht een logregel met aantal resultaten en duur. Bij een fout staat de reden in het logboek, en het scherm toont een duidelijke melding.
+
+
 ## 0.2.134
 - Sneeuw: vlokjes in vaste witblauwe kleur met zachte gloed, zodat ze niet grijs of zwart lijken op sommige schermen.
 

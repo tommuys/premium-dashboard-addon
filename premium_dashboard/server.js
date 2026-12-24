@@ -763,16 +763,20 @@ async function handleMaSearch(client, msg) {
   // Music Assistant-zoekdienst is hoofdlettergevoelig: probeer met hoofdletters per woord, daarna de tekst zoals getypt.
   const cap = q.split(' ').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
   const kind = MA_KINDS[msg.kind] ? msg.kind : 'artist';
+  const t0 = Date.now();
   const tryQ = async (term) => {
     const r = await request({ type: 'call_service', domain: 'music_assistant', service: 'search', service_data: { config_entry_id: entry, name: term, media_type: [kind], limit: 10, library_only: false }, return_response: true });
-    if (!r.success) return null;
+    if (!r.success) { console.error('Music Assistant zoeken mislukt (' + term + '): ' + (r.error && r.error.message ? r.error.message : 'onbekende fout')); return null; }
     const key = MA_KINDS[kind];
     return r.result && r.result.response && Array.isArray(r.result.response[key]) ? r.result.response[key] : [];
   };
   let arts = await tryQ(cap);
-  if (arts === null) return reply({ error: 'Zoeken mislukt.' });
+  if (arts === null) return reply({ error: 'Zoeken mislukt. Zie het logboek van de add-on.' });
   if (!arts.length && cap !== q) { const alt = await tryQ(q); if (alt) arts = alt; }
-  reply({ query: q, kind, results: arts.slice(0, 10).map((a) => ({ name: String(a.name || '').slice(0, 80), uri: String(a.uri || ''), image: maImageOk(a.image) })).filter((a) => MA_URI_RE.test(a.uri)) });
+  const results = arts.slice(0, 10).map((a) => ({ name: String(a.name || '').slice(0, 80), uri: String(a.uri || ''), image: maImageOk(a.image) })).filter((a) => MA_URI_RE.test(a.uri));
+  console.log('Music Assistant zoeken "' + q + '" (' + kind + '): ' + arts.length + ' gevonden, ' + results.length + ' bruikbaar, ' + (Date.now() - t0) + ' ms');
+  if (arts.length && !results.length) return reply({ error: 'Resultaten gevonden, maar niet bruikbaar. Zie het logboek van de add-on.' });
+  reply({ query: q, kind, results });
 }
 function maImageOk(u) {
   try { const x = new URL(String(u || '')); return x.protocol === 'https:' && MA_IMG_HOSTS.includes(x.hostname) ? x.href : null; } catch { return null; }
