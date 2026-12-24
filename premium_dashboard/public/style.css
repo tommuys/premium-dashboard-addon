@@ -2280,7 +2280,7 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 
 /* 0.2.128: sneeuweffect (kerst). Alleen decoratief: geen klikken, en uit bij "beweging verminderen". */
 .snow{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:40}
-.snow i{position:absolute;top:-24px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.95) 0%,rgba(230,240,255,.8) 40%,rgba(255,255,255,0) 70%);opacity:var(--o);animation:snowFall var(--d) linear var(--dl) infinite;will-change:transform}
+.snow i{position:absolute;top:-24px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background-color:#f4f8ff;box-shadow:0 0 4px 1px rgba(220,235,255,.55);opacity:var(--o);display:block;animation:snowFall var(--d) linear var(--dl) infinite;will-change:transform}
 @keyframes snowFall{from{transform:translate3d(0,0,0)}to{transform:translate3d(var(--dx),1130px,0)}}
 @media (prefers-reduced-motion: reduce){.snow{display:none}}
 

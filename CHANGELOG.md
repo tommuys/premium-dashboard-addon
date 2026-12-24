@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.134
+- Sneeuw: vlokjes in vaste witblauwe kleur met zachte gloed, zodat ze niet grijs of zwart lijken op sommige schermen.
+
+
 ## 0.2.133
 - Gezinsagenda: de agenda's worden tegelijk opgehaald en het laatste resultaat wordt bewaard, zodat afspraken na een herstart sneller zichtbaar zijn.
 - Zolang de agenda laadt, staat er "Agenda laden…" in plaats van een lege kaart.
