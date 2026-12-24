@@ -293,6 +293,7 @@ function renderClimateTile(boxId, entityId, title) {
   c.appendChild(document.createTextNode(fmt1(cur)));
   c.appendChild(el('sup', null, '°'));
   val.appendChild(c);
+  if (tgt !== null) val.appendChild(el('div', 'tgt', 'ingesteld ' + fmt1(tgt) + '°'));
   ring.appendChild(val);
   box.appendChild(ring);
   const ctrl = el('div', 'ctrl');
@@ -1806,9 +1807,9 @@ function flowDiagramV3() {
   link(WR, 222, 1050, 222, 'laad', (v(laad) || 0) > 0.05);
   // Airco-pijl beweegt zolang de airco verwarmt of koelt (status van de airco zelf, niet de vermogensschatting).
   const acActief = (c) => { const cs = c ? st(c) : null; const act = cs && cs.attrs ? cs.attrs.hvac_action : null; return act === 'heating' || act === 'cooling'; };
-  const acW = (r, id) => r.k === 'ok' && r.v > 0.05 && !isStale(id);
-  link(WL, 254, 350, 368, 'air', acW(airA, EN.airco[0].w));
-  link(WR, 254, 1050, 368, 'air', acW(airB, EN.airco[1].w));
+  const acW = (r, id, c) => (r.k === 'ok' && r.v > 0.05 && !isStale(id)) || acActief(c);
+  link(WL, 254, 350, 368, 'air', acW(airA, EN.airco[0].w, EN.airco[0].c));
+  link(WR, 254, 1050, 368, 'air', acW(airB, EN.airco[1].w, EN.airco[1].c));
   // Knooppunt: titel, grote waarde, twee regels status
   const node = (x, y, cls, ico, title, value, sub1, sub2, extra, s1y) => {
     const g = mk('g', { class: 'en-node ' + cls });
@@ -1845,7 +1846,8 @@ function flowDiagramV3() {
     const cs = a.c ? st(a.c) : null;
     const act = cs && cs.attrs ? cs.attrs.hvac_action : null;
     const status = cs && cs.state === 'off' ? 'uit' : (ACTION_NL[act] || 'status onbekend');
-    const pwVal = r.k === 'nc' ? { text: 'Niet gekoppeld', small: true } : (r.k !== 'ok' || stP) ? { text: '–' } : { text: fmtKwNode(r.v) };
+    const actief = act === 'heating' || act === 'cooling';
+    const pwVal = r.k === 'nc' ? { text: 'Niet gekoppeld', small: true } : (r.k !== 'ok' || stP) ? (actief ? { text: ACTION_NL[act], small: true } : { text: '–' }) : { text: fmtKwNode(r.v) };
     svg.appendChild(node(x, y, r.k === 'nc' ? 'off' : (r.k !== 'ok' || stP) ? 'unk' : 'air', 'snowflake', 'Airco ' + a.naam.toLowerCase(), pwVal,
       staleE ? 'energie sinds ' + lastUpdText(staleE) : 'vandaag ' + (dag !== null ? fmtNum(dag, 1) + ' kWh' : '–'), status));
   };

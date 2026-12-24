@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.138
+- Weericonen opnieuw in kleur (zon geel, regen blauw, bewolking blauw), na het verlies bij 0.2.131.
+- Airco: ingestelde temperatuur zichtbaar onder de gemeten temperatuur; status "Verwarmt"/"Koelt" zichtbaar zonder vermogensmeting.
+- Energiestromen: de airco-pijl beweegt zolang de airco verwarmt of koelt.
+- Muziekzoeken: logregels en duidelijke foutmeldingen.
+- Sneeuw in vaste witte kleur.
+
+
 ## 0.2.135
 - Muziek zoeken: per zoekopdracht een logregel met aantal resultaten en duur. Bij een fout staat de reden in het logboek, en het scherm toont een duidelijke melding.
 

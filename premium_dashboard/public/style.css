@@ -2296,3 +2296,13 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 @keyframes xsLeg{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}
 @keyframes xsWave{0%,70%,100%{transform:rotate(-10deg)}74%{transform:rotate(-55deg)}78%{transform:rotate(-20deg)}82%{transform:rotate(-55deg)}86%{transform:rotate(-20deg)}90%{transform:rotate(-55deg)}94%{transform:rotate(-10deg)}}
 @media (prefers-reduced-motion: reduce){.xsanta,.xsanta *{animation:none !important}.xsanta{display:none}}
+
+/* 0.2.136: weericonen in kleur (hersteld na 0.2.131): zon geel, bliksem oranje, regen blauw, sneeuw wit-blauw, bewolking blauw. */
+.ico.wx-sun{color:#ffd54a;filter:drop-shadow(0 0 8px rgba(255,213,74,.35))}
+.ico.wx-bolt{color:#ffb347;filter:drop-shadow(0 0 8px rgba(255,179,71,.45))}
+.ico.wx-rain{color:#5fb3ff}
+.ico.wx-snow{color:#d6eeff;filter:drop-shadow(0 0 6px rgba(200,230,255,.35))}
+.ico.wx-cloud{color:#8fb8ff;filter:drop-shadow(0 0 6px rgba(143,184,255,.3))}
+
+/* 0.2.137: ingestelde temperatuur zichtbaar onder de gemeten temperatuur op de airco-tegels. */
+.cc-card .val .tgt,.climate .val .tgt{font-size:15px;color:#b9c6e0;margin-top:4px;text-align:center}
