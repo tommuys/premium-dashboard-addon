@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.139
+- Airco-tegels: de ingestelde temperatuur staat onder de gemeten temperatuur (zonder het woord "ingesteld").
+- Gebeurtenissen op de camerapagina: scrollbalk verborgen; scrollen blijft werken.
+
+
 ## 0.2.138
 - Weericonen opnieuw in kleur (zon geel, regen blauw, bewolking blauw), na het verlies bij 0.2.131.
 - Airco: ingestelde temperatuur zichtbaar onder de gemeten temperatuur; status "Verwarmt"/"Koelt" zichtbaar zonder vermogensmeting.

@@ -293,7 +293,7 @@ function renderClimateTile(boxId, entityId, title) {
   c.appendChild(document.createTextNode(fmt1(cur)));
   c.appendChild(el('sup', null, '°'));
   val.appendChild(c);
-  if (tgt !== null) val.appendChild(el('div', 'tgt', 'ingesteld ' + fmt1(tgt) + '°'));
+  if (tgt !== null) val.appendChild(el('div', 'tgt', fmt1(tgt) + '°'));
   ring.appendChild(val);
   box.appendChild(ring);
   const ctrl = el('div', 'ctrl');
