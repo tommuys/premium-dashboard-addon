@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.129
+- Camera's: het label "Controleren…" in de gebeurtenissen is verwijderd; de kop heet nu "Gebeurtenissen".
+- Overzicht: een speelse kerstman piept af en toe boven een sneeuwhoop uit (uit bij "beweging verminderen").
+
+
 ## 0.2.128
 - Energiepagina: wordt niet meer over het Overzicht heen getoond.
 - Energietegels: vaste, ondoorzichtige kleuren voor betere leesbaarheid.

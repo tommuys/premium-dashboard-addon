@@ -3350,8 +3350,7 @@ function renderCams() {
   for (const k of Object.keys(CAM_NAMES)) grid.appendChild(camTile(k));
   wrap.appendChild(grid);
   const side = el('section', 'card cm-events');
-  const rangeLab = (CAM_RANGES.find((r) => r[0] === camRange) || [0, ''])[1];
-  side.appendChild(el('div', 'lbl', 'Gebeurtenissen (' + rangeLab + ')'));
+  side.appendChild(el('div', 'lbl', 'Gebeurtenissen'));
   const all = camEvents();
   const ev = all.filter((e) => (camFilterCam === 'alle' || e.cam === camFilterCam) && (camFilterTyp === 'alle' || e.typ === camFilterTyp));
   requestCamAvail(ev.slice(0, 80));
@@ -3369,7 +3368,7 @@ function renderCams() {
       row.appendChild(icon('play'));
       row.addEventListener('click', () => openRecording(e.cam, e.t));
     } else {
-      row.appendChild(el('span', 'cm-evx', avail === false ? 'Geen opname' : avail === 'unknown' ? 'Onbekend' : 'Controleren…'));
+      if (avail === false || avail === 'unknown') row.appendChild(el('span', 'cm-evx', avail === false ? 'Geen opname' : 'Onbekend'));
     }
     list.appendChild(row);
   }
@@ -4240,4 +4239,41 @@ setInterval(() => { if (currentPage === 'aftel' && !aftOverlay) renderAftelPage(
     f.style.setProperty('--dx', ((Math.random() - 0.5) * 140).toFixed(0) + 'px');
     box.appendChild(f);
   }
+})();
+
+// Kerstman (0.2.129): decoratieve SVG, opgebouwd met createElementNS (geen innerHTML, CSP-proof).
+(function santaInit() {
+  const box = document.getElementById('santa');
+  if (!box) return;
+  const NS = 'http://www.w3.org/2000/svg';
+  const mk = (tag, attrs, cls) => { const n = document.createElementNS(NS, tag); for (const k of Object.keys(attrs || {})) n.setAttribute(k, attrs[k]); if (cls) n.setAttribute('class', cls); return n; };
+  const svg = mk('svg', { viewBox: '0 0 120 120' });
+  // Sneeuwhoop (blijft staan)
+  svg.appendChild(mk('ellipse', { cx: 60, cy: 110, rx: 58, ry: 14, fill: '#eaf2ff' }));
+  svg.appendChild(mk('ellipse', { cx: 60, cy: 106, rx: 44, ry: 9, fill: '#ffffff' }));
+  const body = mk('g', {}, 'sn-body');
+  // Hoofd met gezicht
+  body.appendChild(mk('circle', { cx: 56, cy: 66, r: 20, fill: '#f6d2b5' }));
+  // Muts: rood met witte rand en pompon
+  body.appendChild(mk('path', { d: 'M36 58 Q44 22 74 30 Q86 34 84 46 Q72 40 60 46 Q48 52 36 58 Z', fill: '#d6262e' }));
+  body.appendChild(mk('ellipse', { cx: 36, cy: 60, rx: 6, ry: 5, fill: '#ffffff' }));
+  body.appendChild(mk('circle', { cx: 84, cy: 42, r: 7, fill: '#ffffff' }));
+  body.appendChild(mk('rect', { x: 30, y: 54, width: 54, height: 9, rx: 4.5, fill: '#ffffff' }));
+  // Baard
+  body.appendChild(mk('path', { d: 'M38 70 Q44 96 58 92 Q72 96 78 70 Q72 84 58 82 Q44 84 38 70 Z', fill: '#ffffff' }));
+  // Ogen (knipperen), neus, wangen
+  const eyes = mk('g', {}, 'sn-eyes');
+  eyes.appendChild(mk('circle', { cx: 50, cy: 62, r: 2.4, fill: '#1b2440' }));
+  eyes.appendChild(mk('circle', { cx: 63, cy: 62, r: 2.4, fill: '#1b2440' }));
+  body.appendChild(eyes);
+  body.appendChild(mk('circle', { cx: 57, cy: 70, r: 3, fill: '#e0463f' }));
+  body.appendChild(mk('circle', { cx: 46, cy: 70, r: 3, fill: '#f29a8a', opacity: 0.7 }));
+  body.appendChild(mk('circle', { cx: 68, cy: 70, r: 3, fill: '#f29a8a', opacity: 0.7 }));
+  svg.appendChild(body);
+  // Zwaaiende arm (rechts)
+  const arm = mk('g', {}, 'sn-arm');
+  arm.appendChild(mk('path', { d: 'M80 84 Q96 80 100 66', stroke: '#d6262e', 'stroke-width': 9, 'stroke-linecap': 'round', fill: 'none' }));
+  arm.appendChild(mk('circle', { cx: 100, cy: 62, r: 5.5, fill: '#f6d2b5' }));
+  svg.appendChild(arm);
+  box.appendChild(svg);
 })();
