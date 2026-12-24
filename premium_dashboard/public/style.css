@@ -2295,3 +2295,10 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 @keyframes santaWave{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(22deg)}}
 @keyframes santaBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
 @media (prefers-reduced-motion: reduce){.santa .sn-body,.santa .sn-arm,.santa .sn-eyes{animation:none}}
+
+/* 0.2.129: weericonen in kleur, overal (tegel, weerpagina, tuin-weer): zon geel, regen blauw, sneeuw wit-blauw, bliksem oranje, bewolking lichtgrijs-blauw. */
+.ico.wx-sun{color:#ffd54a;filter:drop-shadow(0 0 8px rgba(255,213,74,.35))}
+.ico.wx-bolt{color:#ffb347;filter:drop-shadow(0 0 8px rgba(255,179,71,.45))}
+.ico.wx-rain{color:#5fb3ff}
+.ico.wx-snow{color:#d6eeff;filter:drop-shadow(0 0 6px rgba(200,230,255,.35))}
+.ico.wx-cloud{color:#c9d6ea}

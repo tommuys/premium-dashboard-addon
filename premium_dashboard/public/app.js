@@ -221,7 +221,7 @@ function render() {
 
 function wxIcon(name) {
   const i = icon(name);
-  i.classList.add(/sun/.test(name) ? 'wx-sun' : /rain|lightning|snow/.test(name) ? 'wx-rain' : 'wx-cloud');
+  i.classList.add(/lightning/.test(name) ? 'wx-bolt' : /snow/.test(name) ? 'wx-snow' : /sun/.test(name) ? 'wx-sun' : /rain|drizzle|shower/.test(name) ? 'wx-rain' : 'wx-cloud');
   // Subtiele animatie per weertype (één icoon-SVG per type, dus de hele icoon beweegt).
   const anim = /lightning/.test(name) ? 'wx-a-flicker' : /^sun$/.test(name) ? 'wx-a-sun' : /snow|rain|wind/.test(name) ? 'wx-a-sway' : /cloud-sun/.test(name) ? 'wx-a-float' : 'wx-a-float';
   i.classList.add(anim);
@@ -231,7 +231,7 @@ function renderWeather() {
   const box = document.getElementById('weather');
   box.replaceChildren();
   const head = el('div', 'lbl');
-  head.appendChild(icon('cloud-sun'));
+  { const hi = icon('cloud-sun'); hi.classList.add('wx-sun'); head.appendChild(hi); }
   head.appendChild(document.createTextNode('Weer'));
   box.appendChild(head);
   const days = el('div', 'days');

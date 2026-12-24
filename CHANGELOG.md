@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.130
+- Weericonen in kleur: zon geel, regen blauw, sneeuw wit-blauw, bliksem oranje, bewolking lichtgrijs-blauw. Geldt voor het Overzicht, de Weer-pagina en het tuin-weer.
+
+
 ## 0.2.129
 - Camera's: het label "Controleren…" in de gebeurtenissen is verwijderd; de kop heet nu "Gebeurtenissen".
 - Overzicht: een speelse kerstman piept af en toe boven een sneeuwhoop uit (uit bij "beweging verminderen").
