@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.141
+- Nieuw menu Lanzarote: aftelklok (vertrek 27 maart 2027), vluchtgegevens (heen en terug), het huisje Casa Corfe met foto's, het weer nu, 7 dagen en 14 dagen in Arrecife, en een dagelijks weetje over het eiland.
+- Sneeuw van het dashboard verwijderd. Diagnose-logregels met omgevingsvariabelen verwijderd.
+
+
 ## 0.2.139
 - Airco-tegels: de ingestelde temperatuur staat onder de gemeten temperatuur (zonder het woord "ingesteld").
 - Gebeurtenissen op de camerapagina: scrollbalk verborgen; scrollen blijft werken.

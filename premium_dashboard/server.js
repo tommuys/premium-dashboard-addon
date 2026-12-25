@@ -24,9 +24,6 @@ const CMD_TIMEOUT_MS = 30000;
 const FLUSH_MS = 250;              // batch-interval voor statusupdates (beperkt re-render)
 const RATE_PER_SEC = 5;            // max bedieningsopdrachten per browser per seconde
 
-// Diagnose: alleen aanwezigheid en NAMEN van omgevingsvariabelen loggen, nooit waarden.
-console.log('Diagnose: SUPERVISOR_TOKEN aanwezig: ' + (TOKEN ? 'ja' : 'nee'));
-console.log('Diagnose: omgevingsvariabelen (namen): ' + Object.keys(process.env).sort().join(', '));
 if (!TOKEN) {
   console.error('SUPERVISOR_TOKEN ontbreekt. Draai dit alleen als add-on.');
   process.exit(1);
@@ -1183,7 +1180,22 @@ async function serveRecording(id, req, res) {
   }
 }
 
-const ALLOWED_EXT = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' , '.png': 'image/png' };
+// Lanzarote-weer (0.2.141): Open-Meteo, 14 dagen, 30 minuten gecachet. Geen sleutel nodig.
+const LANZ = { lat: 28.9635, lon: -13.5477 };
+let lanzCache = null, lanzAt = 0;
+async function fetchLanzWeer() {
+  if (lanzCache && Date.now() - lanzAt < 30 * 60e3) return lanzCache;
+  const u = 'https://api.open-meteo.com/v1/forecast?latitude=' + LANZ.lat + '&longitude=' + LANZ.lon +
+    '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m' +
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Atlantic%2FCanary&forecast_days=14';
+  const r = await fetch(u, { signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error('Open-Meteo ' + r.status);
+  const j = await r.json();
+  lanzCache = { current: j.current || {}, daily: j.daily || {} };
+  lanzAt = Date.now();
+  return lanzCache;
+}
+const ALLOWED_EXT = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' , '.png': 'image/png', '.jpg': 'image/jpeg' };
 
 function isIngress(req) {
   const ip = (req.socket.remoteAddress || '').replace('::ffff:', '');
@@ -1246,6 +1258,11 @@ const server = http.createServer((req, res) => {
   let urlPath;
   try { urlPath = decodeURIComponent((req.url || '/').split('?')[0]); } catch { res.writeHead(400); return res.end(); }
   if (urlPath.includes('\0')) { res.writeHead(400); return res.end(); }
+  if (urlPath === '/lanzarote/weer.json') {
+    fetchLanzWeer().then((d) => { res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(d)); })
+      .catch(() => { res.writeHead(502); res.end(); });
+    return;
+  }
   if (urlPath === '/' || urlPath === '') urlPath = '/index.html';
   const full = path.resolve(publicDir, '.' + urlPath);
   if (!full.startsWith(publicDir + path.sep)) { res.writeHead(403); return res.end(); }

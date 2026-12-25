@@ -2278,12 +2278,6 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 /* 0.2.128: energiepagina alleen tonen op de Energie-pagina (anders bleef hij zichtbaar over het Overzicht heen) */
 .main:not(.energy-on) > .energypage{display:none !important}
 
-/* 0.2.128: sneeuweffect (kerst). Alleen decoratief: geen klikken, en uit bij "beweging verminderen". */
-.snow{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:40}
-.snow i{position:absolute;top:-24px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background-color:#f4f8ff;box-shadow:0 0 4px 1px rgba(220,235,255,.55);opacity:var(--o);display:block;animation:snowFall var(--d) linear var(--dl) infinite;will-change:transform}
-@keyframes snowFall{from{transform:translate3d(0,0,0)}to{transform:translate3d(var(--dx),1130px,0)}}
-@media (prefers-reduced-motion: reduce){.snow{display:none}}
-
 /* 0.2.132: wandelende kerstman langs de onderkant; zwaait af en toe. Puur decoratief; uit bij "beweging verminderen". */
 .xsanta{position:absolute;left:0;bottom:4px;width:96px;height:115px;pointer-events:none;z-index:44;animation:xsWalk 60s linear infinite;will-change:transform}
 .xsanta svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
@@ -2310,3 +2304,45 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 /* 0.2.139: scrollbalk van de gebeurtenissenlijst verborgen; scrollen blijft werken (veeg of wiel). */
 .cm-evlist{scrollbar-width:none}
 .cm-evlist::-webkit-scrollbar{display:none;width:0;height:0}
+
+/* 0.2.141: Lanzarote-pagina. Zichtbaar alleen op de Lanzarote-pagina. */
+.lanzapage{display:none}
+.main:not(.lanza-on) > .lanzapage{display:none !important}
+.main.lanza-on > :not(.lanzapage){display:none}
+.main.lanza-on .lanzapage{display:grid;position:absolute;left:36px;top:36px;right:36px;bottom:32px;gap:16px;grid-template-columns:1fr 1fr 1fr;grid-template-rows:190px minmax(0,1fr) 262px;min-height:0}
+.lz-card{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.lz-aft{justify-content:center;text-align:center}
+.lz-big{font-size:110px;font-weight:300;line-height:1;color:#ffd54a;margin-top:6px}
+.lz-sub{font-size:18px;color:#b9c6e0;margin-top:4px}
+.lz-feit{justify-content:center}
+.lz-feittekst{font-size:26px;line-height:1.35;color:#eef3ff}
+.lz-vlucht{justify-content:center}
+.lz-empty{display:flex;flex-direction:column;align-items:center;gap:12px;font-size:20px;color:#b9c6e0;text-align:center}
+.lz-empty .ico svg{width:56px;height:56px;color:#7fd8ff}
+.lz-huis{grid-column:1 / span 2;grid-row:2}
+.lz-foto{flex:1 1 0;min-height:0;border-radius:18px;overflow:hidden;margin-top:10px;cursor:pointer;background:#0b1224}
+.lz-foto img{width:100%;height:100%;object-fit:cover;display:block}
+.lz-dots{display:flex;gap:8px;justify-content:center;margin-top:10px}
+.lz-dots span{width:10px;height:10px;border-radius:50%;background:rgba(150,190,255,.3)}
+.lz-dots span.on{background:#ffd54a}
+.lz-nu{grid-column:3;grid-row:2}
+.lz-nubody{display:flex;align-items:center;gap:18px;margin-top:12px}
+.lz-nubody .ico svg{width:88px;height:88px;color:#8fb8ff}
+.lz-nut{font-size:76px;font-weight:300;line-height:1;color:#eef3ff}
+.lz-week{grid-column:1 / span 2;grid-row:3}
+.lz-twee{grid-column:3;grid-row:3}
+.lz-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin-top:10px;flex:1 1 0;min-height:0}
+.lz-day{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(150,190,255,.14);padding:8px 4px;text-align:center}
+.lz-day .ico svg{width:44px;height:44px;color:#8fb8ff}
+.lz-dn{font-size:16px;color:#dbe4f7;text-transform:capitalize}
+.lz-dt{font-size:20px;color:#eef3ff}
+.lz-days14{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px;overflow-y:auto;min-height:0}
+.lz-d14{display:flex;align-items:center;gap:6px;border-radius:12px;background:rgba(255,255,255,.035);padding:4px 8px;font-size:15px}
+.lz-d14 .ico svg{width:24px;height:24px;color:#8fb8ff}
+.lz-d14 .lz-dn{font-size:14px;flex:1 1 0}
+.lz-d14 .lz-dt{font-size:16px}
+@media (prefers-reduced-motion: reduce){.lz-foto img{transition:none}}
+.lz-vluchten{display:flex;flex-direction:column;gap:12px;margin-top:10px}
+.lz-vlucht-rij{border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(150,190,255,.14);padding:8px 12px}
+.lz-vlucht-kop{font-size:16px;color:#8fb4ff;font-weight:600}
+.lz-vlucht-reis{font-size:18px;color:#eef3ff;margin-top:4px}

@@ -3161,7 +3161,7 @@ function calNextDay(s) { const [y, m, d] = s.split('-').map(Number); const x = n
 const NAV = [
   ['layout-grid', 'Overzicht', true], ['cloud-sun', 'Weer'], ['lightbulb', 'Verlichting'], ['thermometer', "Airco's"], ['zap', 'Energie'],
   ['car', 'Voertuigen'], ['music', 'Muziek'], ['tree-pine', 'Tuin'], ['cctv', "Camera's"],
-  ['calendar-days', 'Gezinsagenda'], ['shopping-cart', 'Boodschappenlijst'], ['timer', 'Aftellen'], ['settings', 'Instellingen']
+  ['calendar-days', 'Gezinsagenda'], ['shopping-cart', 'Boodschappenlijst'], ['timer', 'Aftellen'], ['sun', 'Lanzarote'], ['settings', 'Instellingen']
 ];
 function buildNav() {
   const nav = document.getElementById('nav');
@@ -3176,6 +3176,7 @@ function buildNav() {
       else if (label === "Airco's") showPage('climate');
       else if (label === 'Weer') showPage('weer');
       else if (label === 'Aftellen') showPage('aftel');
+      else if (label === 'Lanzarote') showPage('lanza');
       else if (label === 'Energie') showPage('energy');
       else if (label === 'Voertuigen') showPage('vehicles');
       else if (label === 'Muziek') showPage('music');
@@ -3208,7 +3209,8 @@ function showPage(page) {
   main.classList.toggle('weer-on', page === 'weer');
   main.classList.toggle('aftel-on', page === 'aftel');
   main.classList.toggle('settings-on', page === 'settings');
-  const active = page === 'weer' ? 'Weer' : page === 'aftel' ? 'Aftellen' : page === 'shop' ? 'Boodschappenlijst' : page === 'cams' ? "Camera's" : page === 'lights' ? 'Verlichting' : page === 'climate' ? "Airco's" : page === 'energy' ? 'Energie' : page === 'vehicles' ? 'Voertuigen' : page === 'music' ? 'Muziek' : page === 'garden' ? 'Tuin' : page === 'calendar' ? 'Gezinsagenda' : page === 'settings' ? 'Instellingen' : 'Overzicht';
+  main.classList.toggle('lanza-on', page === 'lanza');
+  const active = page === 'weer' ? 'Weer' : page === 'aftel' ? 'Aftellen' : page === 'shop' ? 'Boodschappenlijst' : page === 'cams' ? "Camera's" : page === 'lights' ? 'Verlichting' : page === 'climate' ? "Airco's" : page === 'energy' ? 'Energie' : page === 'vehicles' ? 'Voertuigen' : page === 'music' ? 'Muziek' : page === 'garden' ? 'Tuin' : page === 'calendar' ? 'Gezinsagenda' : page === 'lanza' ? 'Lanzarote' : page === 'settings' ? 'Instellingen' : 'Overzicht';
   for (const item of document.getElementById('nav').children) item.classList.toggle('on', item.dataset.label === active);
   for (const k of [...camImgs.keys()]) if (k.startsWith('grid-') && page !== 'cams') camImgs.delete(k);
   if (page === 'cams') renderCams();
@@ -3223,6 +3225,7 @@ function showPage(page) {
   if (page === 'aftel') { send({ type: 'countdown_get' }); aftRequestAgenda(false); renderAftelPage(); }
   if (page === 'calendar') { calView = 'month'; calAnchor = new Date(); calNew = null; calDetail = null; calRequest(); renderCalendar(); }
   if (page === 'settings') renderSettings();
+  if (page === 'lanza') renderLanza();
 }
 // ---------- Camera's (detailpagina, fase 7) ----------
 const CAM_DET = {
@@ -4227,23 +4230,6 @@ function onAgendaYear(m) {
 }
 // Ververs elke minuut (dagwisselingen) zolang de pagina open is.
 setInterval(() => { if (currentPage === 'aftel' && !aftOverlay) renderAftelPage(); }, 60000);
-
-// Sneeuweffect (0.2.128): decoratieve vallende sneeuwvlokjes, enkel CSS-variabelen (CSP-proof).
-(function snowInit() {
-  const box = document.getElementById('snow');
-  if (!box || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
-  const N = 70;
-  for (let i = 0; i < N; i++) {
-    const f = document.createElement('i');
-    f.style.setProperty('--x', (Math.random() * 100).toFixed(2) + '%');
-    f.style.setProperty('--s', (3 + Math.random() * 6).toFixed(1) + 'px');
-    f.style.setProperty('--o', (0.45 + Math.random() * 0.5).toFixed(2));
-    f.style.setProperty('--d', (14 + Math.random() * 18).toFixed(1) + 's');
-    f.style.setProperty('--dl', (-Math.random() * 32).toFixed(1) + 's');
-    f.style.setProperty('--dx', ((Math.random() - 0.5) * 140).toFixed(0) + 'px');
-    box.appendChild(f);
-  }
-})();
 
 // Wandelende kerstman (0.2.132): loopt langs de onderkant van het scherm en zwaait af en toe. Puur decoratief.
 (function santaWalkInit() {
