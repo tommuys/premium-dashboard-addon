@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.143
+- Lanzarote-pagina v3: aftelklok met terugkeerdatum en verblijf (10 nachten); vluchtduur met tijdsverschil; Casa Corfe schermvullend bekijken; weer Playa Blanca met lokale tijd en verschil met thuis; verwachting 7/14 dagen; 100 weetjes uit lanzarotegids.nl (dagelijks wisselend, met knop); uitstap van de dag met categorie en knop.
+
+
 ## 0.2.142
 - Lanzarote-pagina vernieuwd: aftelklok met tropische achtergrond, vluchten met Transavia-logo (heen en terug apart), Casa Corfe met pijltjes, weer Playa Blanca (UV, zeetemperatuur, zon op/onder), verwachting 7 of 14 dagen, weetje van de dag met foto, en uitstap van de dag.
 
