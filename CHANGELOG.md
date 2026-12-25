@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.145
+- Lanzarote: UV-index en luchtvochtigheid verwijderd; link naar de website bij de uitstap verwijderd; weetje van de dag met foto (12 gecontroleerde weetjes); verwachting met expliciete max en min; weericonen in natuurlijke kleuren, met gele zon en grijze wolk bij gedeeltelijke bewolking; aftelklok met grotere tekst; temperatuurverschil op afgeronde waarden.
+
+
 ## 0.2.144
 - Lanzarote: UV-index en luchtvochtigheid verwijderd; link naar de website bij de uitstap van de dag verwijderd; foto's bij het weetje van de dag verwijderd.
 

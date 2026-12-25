@@ -50,7 +50,17 @@ function lzKm(a, b) {
 }
 function lzVal(v, suf) { return v === undefined || v === null ? '–' : Math.round(v) + (suf || ''); }
 function lzTijd(iso) { return iso ? iso.slice(11, 16) : '–'; }
-function lzIcoEl(code, cls) { const w = lzWx(code); const i = icon(w[0]); i.classList.add(w[2]); if (cls) i.classList.add(cls); return i; }
+function lzIcoEl(code, cls) {
+  const w = lzWx(code);
+  if (code === 1 || code === 2) {
+    const wrap = el('span', 'lz-combo' + (cls ? ' ' + cls : ''));
+    const zon = icon('sun'); zon.classList.add('wx-sun', 'lz-zon');
+    const wolk = icon('cloud'); wolk.classList.add('wx-cloud', 'lz-wolk');
+    wrap.appendChild(zon); wrap.appendChild(wolk);
+    return wrap;
+  }
+  const i = icon(w[0]); i.classList.add(w[2]); if (cls) i.classList.add(cls); return i;
+}
 
 function renderLanza() {
   const box = document.getElementById('lanzapage');
@@ -67,9 +77,10 @@ function renderLanza() {
   aft.appendChild(el('div', 'lz-big', d > 0 ? String(d) : d === 0 ? 'Vandaag!' : 'Welkom!'));
   aft.appendChild(el('div', 'lz-sub', d > 0 ? (d === 1 ? 'dag tot vertrek' : 'dagen tot vertrek') : ''));
   const rij = el('div', 'lz-aftrij');
-  rij.appendChild(el('div', 'lz-aftcel', 'Vertrek · za 27 maart 2027'));
-  rij.appendChild(el('div', 'lz-aftcel', 'Terug · di 6 april 2027'));
-  rij.appendChild(el('div', 'lz-aftcel', 'Verblijf · 10 nachten'));
+  const cel = (lab, val) => { const c = el('div', 'lz-aftcel'); c.appendChild(el('div', 'lz-aftlab', lab)); c.appendChild(el('div', 'lz-aftval', val)); return c; };
+  rij.appendChild(cel('Vertrek', 'za 27 mrt 2027'));
+  rij.appendChild(cel('Terugkeer', 'di 6 apr 2027'));
+  rij.appendChild(cel('Verblijf', '10 nachten'));
   aft.appendChild(rij);
 
   // Vluchten
@@ -178,6 +189,7 @@ function lzRenderWeetje(card) {
   const w = lijst[i];
   card.querySelectorAll('.lz-weetbody').forEach((n) => n.remove());
   const body = el('div', 'lz-weetbody');
+  if (w.foto) { const im = document.createElement('img'); im.className = 'lz-feitfoto'; im.alt = ''; im.src = aftDir() + LZ_IMG + 'uitstap/' + w.foto; body.appendChild(im); }
   body.appendChild(el('div', 'lz-feittekst', w.t));
   body.appendChild(el('div', 'lz-bron', 'Bron: lanzarotegids.nl · ' + (i + 1) + '/' + lijst.length));
   card.appendChild(body);
@@ -272,7 +284,7 @@ async function lzLaadWeer(nuBody) {
     const thuisT = thuisSt && thuisSt.attrs ? num(thuisSt.attrs.temperature) : null;
     const pT = c.temperature_2m;
     let verschil = '–';
-    if (thuisT !== null && pT !== undefined && pT !== null) { const dv = Math.round(pT - thuisT); verschil = (dv > 0 ? '+' : '') + dv + '°'; }
+    if (thuisT !== null && pT !== undefined && pT !== null) { const dv = Math.round(pT) - Math.round(thuisT); verschil = (dv > 0 ? '+' : '') + dv + '°'; }
     nuBody.appendChild(el('div', 'lz-nulokaal', 'Lokale tijd ' + lokaal + ' · thuis ' + (thuisT !== null ? Math.round(thuisT) + '°' : '–') + ' (verschil ' + verschil + ')'));
     const grid = el('div', 'lz-stats');
     const stat = (lab, val) => { const s = el('div', 'lz-stat'); s.appendChild(el('div', 'lz-sl', lab)); s.appendChild(el('div', 'lz-sv', val)); return s; };
@@ -304,9 +316,11 @@ function lzToonVerwachting() {
     const cel = el('div', 'lz-day' + (n === 14 ? ' sm' : ''));
     cel.appendChild(el('div', 'lz-dn', dt.toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'short' })));
     cel.appendChild(lzIcoEl(code, 'lz-dico'));
-    cel.appendChild(el('div', 'lz-dt', lzVal(mx, '°') + ' / ' + lzVal(mn, '°')));
-    cel.appendChild(el('div', 'lz-sub', wx[1]));
-    cel.appendChild(el('div', 'lz-sub', 'Neerslagkans ' + lzVal(pp, '%')));
+    const mm = el('div', 'lz-mm');
+    mm.appendChild(el('div', 'lz-max', 'Max ' + lzVal(mx, '°')));
+    mm.appendChild(el('div', 'lz-min', 'Min ' + lzVal(mn, '°')));
+    cel.appendChild(mm);
+    if (n === 7) { cel.appendChild(el('div', 'lz-sub', wx[1])); cel.appendChild(el('div', 'lz-sub', 'Neerslagkans ' + lzVal(pp, '%'))); }
     wkRow.appendChild(cel);
   });
 }

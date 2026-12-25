@@ -2507,3 +2507,50 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .lz-lbclose{position:absolute;top:22px;right:24px;width:56px;height:56px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(8,14,30,.6);color:#fff;font-size:36px;line-height:1;cursor:pointer;font-family:inherit;padding:0}
 .lz-lbteller{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);color:#dbe4f7;font-size:18px}
 .lz-aft .lz-big{font-size:96px}
+
+/* 0.2.144: Lanzarote-optimalisaties (kleuren, aftelklok, verwachting, weetje-foto) */
+.lanzapage .ico.wx-sun{color:#ffd54a}
+.lanzapage .ico.wx-rain{color:#8fd3ff}
+.lanzapage .ico.wx-cloud{color:#cfd6e4}
+.lanzapage .ico.wx-snow{color:#eef7ff}
+.lanzapage .ico.wx-bolt{color:#ffb347}
+.lz-combo{position:relative;display:inline-block;width:64px;height:64px;vertical-align:middle}
+.lz-combo .ico{position:absolute;margin:0}
+.lz-combo .lz-zon{left:0;top:0}
+.lz-combo .lz-zon svg{width:44px;height:44px}
+.lz-combo .lz-wolk{left:18px;top:18px}
+.lz-combo .lz-wolk svg{width:50px;height:50px}
+.lz-nutop .lz-combo{width:88px;height:88px}
+.lz-nutop .lz-combo .lz-zon svg{width:62px;height:62px}
+.lz-nutop .lz-combo .lz-wolk{left:26px;top:26px}
+.lz-nutop .lz-combo .lz-wolk svg{width:70px;height:70px}
+.lz-day .lz-combo{width:54px;height:54px}
+.lz-day .lz-combo .lz-zon svg{width:34px;height:34px}
+.lz-day .lz-combo .lz-wolk{left:12px;top:12px}
+.lz-day .lz-combo .lz-wolk svg{width:40px;height:40px}
+.lz-days.d14 .lz-day .lz-combo{width:30px;height:30px}
+.lz-days.d14 .lz-day .lz-combo .lz-zon svg{width:20px;height:20px}
+.lz-days.d14 .lz-day .lz-combo .lz-wolk{left:7px;top:7px}
+.lz-days.d14 .lz-day .lz-combo .lz-wolk svg{width:24px;height:24px}
+.lz-mm{display:flex;gap:6px;justify-content:center;align-items:baseline;margin-top:2px}
+.lz-max{font-size:20px;color:#ffd9a0;font-weight:600}
+.lz-min{font-size:18px;color:#a9d8ff;font-weight:500}
+.lanzapage .lz-days.d14 .lz-mm{flex-direction:column;gap:0;align-items:center}
+.lanzapage .lz-days.d14 .lz-max{font-size:14px}
+.lanzapage .lz-days.d14 .lz-min{font-size:13px}
+.lz-aftcel{padding:8px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.lz-aftlab{font-size:14px;color:#9fe8d6;text-transform:uppercase;letter-spacing:.5px}
+.lz-aftval{font-size:22px;font-weight:600;color:#ffffff;margin-top:2px}
+.lz-aftrij .lz-aftcel:last-child .lz-aftval{font-size:22px}
+.lz-feitfoto{height:300px !important;margin-top:4px !important}
+.lz-weetbody{justify-content:flex-start}
+.lz-feittekst{font-size:20px !important;margin-top:10px !important}
+/* 0.2.144 bijsturing: alles binnen de kaart */
+.lz-feitfoto{height:190px !important}
+.lz-feittekst{font-size:17px !important;line-height:1.3 !important;margin-top:6px !important}
+.lz-weetbody{overflow:hidden;min-height:0}
+.lz-aft{justify-content:flex-start !important;padding-top:14px !important}
+.lz-aft .lz-big{font-size:84px !important;margin-top:0 !important}
+.lz-aft .lz-sub{margin-top:0}
+.lz-aftrij{margin-top:8px !important}
+.lz-aftval{font-size:19px !important}
