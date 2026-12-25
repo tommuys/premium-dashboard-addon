@@ -4261,8 +4261,14 @@ setInterval(() => { if (currentPage === 'aftel' && !aftOverlay) renderAftelPage(
   body.appendChild(mk('circle', { cx: 72, cy: 24, r: 5, fill: '#ffffff' }));
   body.appendChild(mk('rect', { x: 41, y: 38, width: 30, height: 6, rx: 3, fill: '#ffffff' }));
   body.appendChild(mk('path', { d: 'M45 46 Q50 62 56 58 Q62 62 67 46 Q62 52 56 50 Q50 52 45 46 Z', fill: '#ffffff' }));
-  body.appendChild(mk('circle', { cx: 52, cy: 42, r: 1.8, fill: '#1b2440' }));
-  body.appendChild(mk('circle', { cx: 60, cy: 42, r: 1.8, fill: '#1b2440' }));
+  // Grote, lieve ogen met glans, en een glimlach
+  for (const ex of [51, 61]) {
+    body.appendChild(mk('ellipse', { cx: ex, cy: 42, rx: 2.8, ry: 3.4, fill: '#1b2440' }));
+    body.appendChild(mk('circle', { cx: ex + 0.9, cy: 40.6, r: 1, fill: '#ffffff' }));
+  }
+  body.appendChild(mk('path', { d: 'M52 49 Q56 52.5 60 49', stroke: '#1b2440', 'stroke-width': 1.4, 'stroke-linecap': 'round', fill: 'none' }));
+  body.appendChild(mk('circle', { cx: 47.5, cy: 47, r: 2.6, fill: '#ff8a8a', opacity: 0.55 }));
+  body.appendChild(mk('circle', { cx: 64.5, cy: 47, r: 2.6, fill: '#ff8a8a', opacity: 0.55 }));
   svg.appendChild(body);
   svg.appendChild(leg('xs-l1', 58));
   // Zwaaiarm (rechts, vanaf de schouder)

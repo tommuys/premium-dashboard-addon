@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.147
+- Kerstman groter en schattiger: grotere ogen met glans, glimlach en rode wangetjes.
+
+
 ## 0.2.146
 - Drukte-indicator: een tegel pulseert zacht met een gouden rand bij een nieuwe camera-gebeurtenis (Videodeurbel) of bij een deur of achterklep van de Volvo (Voertuigen en laden). Duurt 12 seconden.
 

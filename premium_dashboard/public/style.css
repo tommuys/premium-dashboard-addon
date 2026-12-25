@@ -2559,3 +2559,6 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .card.pulse{animation:tilePulse 1.8s ease-in-out infinite}
 @keyframes tilePulse{0%,100%{box-shadow:0 0 0 1px rgba(255,213,74,.25)}50%{box-shadow:0 0 0 3px rgba(255,213,74,.7),0 0 22px rgba(255,213,74,.35)}}
 @media (prefers-reduced-motion: reduce){.card.pulse{animation:none;box-shadow:0 0 0 2px rgba(255,213,74,.6)}}
+
+/* 0.2.147: kerstman groter en schattiger */
+.xsanta{width:150px !important;height:180px !important;bottom:2px !important}
