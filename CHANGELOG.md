@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.142
+- Lanzarote-pagina vernieuwd: aftelklok met tropische achtergrond, vluchten met Transavia-logo (heen en terug apart), Casa Corfe met pijltjes, weer Playa Blanca (UV, zeetemperatuur, zon op/onder), verwachting 7 of 14 dagen, weetje van de dag met foto, en uitstap van de dag.
+
+
 ## 0.2.141
 - Nieuw menu Lanzarote: aftelklok (vertrek 27 maart 2027), vluchtgegevens (heen en terug), het huisje Casa Corfe met foto's, het weer nu, 7 dagen en 14 dagen in Arrecife, en een dagelijks weetje over het eiland.
 - Sneeuw van het dashboard verwijderd. Diagnose-logregels met omgevingsvariabelen verwijderd.

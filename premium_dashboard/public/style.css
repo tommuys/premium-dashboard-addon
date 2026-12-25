@@ -2346,3 +2346,68 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .lz-vlucht-rij{border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(150,190,255,.14);padding:8px 12px}
 .lz-vlucht-kop{font-size:16px;color:#8fb4ff;font-weight:600}
 .lz-vlucht-reis{font-size:18px;color:#eef3ff;margin-top:4px}
+
+/* 0.2.142: Lanzarote herindeling (1920x1080). Vier kolommen; geen scrollen. */
+.main.lanza-on .lanzapage{display:grid;position:absolute;left:36px;top:36px;right:36px;bottom:32px;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:300px minmax(0,1fr) 262px;min-height:0;overflow:hidden}
+.lanzapage .lz-card{min-height:0;overflow:hidden;position:relative}
+.lz-aft{grid-column:1;grid-row:1;background:linear-gradient(160deg,rgba(20,120,140,.55),rgba(14,24,50,.92) 70%),#0e1832;border:1px solid rgba(94,220,200,.28);justify-content:center}
+.lz-palm{position:absolute;right:-10px;bottom:-14px;width:230px;height:190px;pointer-events:none}
+.lz-aft .lz-big{font-size:120px;font-weight:300;line-height:1;color:#ffd54a;text-shadow:0 0 24px rgba(255,213,74,.35);position:relative}
+.lz-datum{font-size:20px;color:#dff7f2;margin-top:6px;position:relative;font-weight:500}
+.lz-vlucht{grid-column:2 / span 2;grid-row:1;justify-content:flex-start}
+.lz-logo{height:30px;width:auto;margin-top:8px;align-self:flex-start;filter:brightness(1.1)}
+.lz-vrij{border-radius:16px;padding:10px 16px;margin-top:10px;border:1px solid;flex:1 1 0;min-height:0;display:flex;flex-direction:column;justify-content:center}
+.lz-vrij.heen{background:linear-gradient(120deg,rgba(94,220,200,.16),rgba(14,24,50,.5));border-color:rgba(94,220,200,.5)}
+.lz-vrij.terug{background:linear-gradient(120deg,rgba(255,170,90,.16),rgba(14,24,50,.5));border-color:rgba(255,170,90,.5)}
+.lz-vrichting{font-size:15px;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+.lz-vrij.heen .lz-vrichting{color:#7ff0dc}.lz-vrij.terug .lz-vrichting{color:#ffc27a}
+.lz-vdatum{font-size:16px;color:#c9d6ea}
+.lz-vroute{display:flex;align-items:center;justify-content:space-between;margin-top:6px;gap:8px}
+.lz-vpunt{display:flex;flex-direction:column;min-width:0}
+.lz-vpunt:last-child{text-align:right}
+.lz-vtijd{font-size:30px;font-weight:500;color:#eef3ff;line-height:1.1}
+.lz-vplaats{font-size:15px;color:#b9c6e0}
+.lz-vmid{flex:1 1 0;display:flex;justify-content:center}
+.lz-vmid .ico svg{width:30px;height:30px}
+.lz-vrij.heen .lz-vmid .ico svg{color:#7ff0dc}.lz-vrij.terug .lz-vmid .ico svg{color:#ffc27a}
+.lz-huis{grid-column:1 / span 2;grid-row:2}
+.lz-hkop{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.lz-huis .lz-foto{position:relative;flex:1 1 0;min-height:0;border-radius:18px;overflow:hidden;margin-top:8px;cursor:default;background:#0b1224}
+.lz-nav{position:absolute;top:50%;transform:translateY(-50%);width:56px;height:56px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(8,14,30,.55);color:#fff;font-size:34px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:inherit}
+.lz-prev{left:14px}.lz-next{right:14px}
+.lz-dots{margin-top:8px}
+.lz-nu{grid-column:4;grid-row:1}
+.lz-nu .lz-nubody{align-items:flex-start;flex-direction:column;gap:8px}
+.lz-nu .lz-nubody > .ico svg{width:64px;height:64px;color:#8fb8ff}
+.lz-nu .lz-nut{font-size:70px}
+.lz-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;width:100%;margin-top:6px}
+.lz-stat{display:flex;flex-direction:column;border-radius:12px;background:rgba(255,255,255,.04);padding:5px 9px}
+.lz-sl{font-size:13px;color:#9fb0cf}
+.lz-sv{font-size:19px;color:#eef3ff}
+.lz-uit{grid-column:3;grid-row:2}
+.lz-feit{grid-column:4;grid-row:2}
+.lz-uitfoto,.lz-feitfoto{width:100%;height:150px;object-fit:cover;border-radius:14px;margin-top:6px;display:block}
+.lz-uitnaam{font-size:26px;font-weight:600;color:#eef3ff;margin-top:8px}
+.lz-uittekst{font-size:16px;line-height:1.35;color:#c9d6ea;margin-top:4px}
+.lz-uitinfo{font-size:14px;color:#9fe8d6;margin-top:6px}
+.lz-uitlink{font-size:15px;color:#8fb8ff;margin-top:6px;text-decoration:underline}
+.lz-feittekst{font-size:20px;line-height:1.35;color:#eef3ff;margin-top:6px}
+.lz-week{grid-column:1 / span 4;grid-row:3;flex-direction:column}
+.lz-wkhead{display:flex;justify-content:space-between;align-items:center}
+.lz-tog{display:flex;gap:8px}
+.lz-tbtn{height:40px;padding:0 18px;border-radius:999px;border:1px solid rgba(150,190,255,.3);background:rgba(255,255,255,.04);color:#dbe4f7;font-size:16px;cursor:pointer;font-family:inherit}
+.lz-tbtn.on{background:rgba(94,220,200,.22);border-color:rgba(94,220,200,.6);color:#fff}
+.lanzapage .lz-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;flex:1 1 0;min-height:0;margin-top:8px}
+.lanzapage .lz-day{flex-direction:column}
+.lanzapage .lz-day.sm{padding:4px 2px}
+.lanzapage .lz-day.sm .ico svg{width:30px;height:30px}
+.lanzapage .lz-day.sm .lz-dn{font-size:13px}
+.lanzapage .lz-day.sm .lz-dt{font-size:15px}
+.lz-nu .lz-nubody{margin-top:4px}
+.lz-nu .lz-nubody > .ico{display:none}
+.lz-nu .lz-nut{font-size:58px}
+.lz-nu .lz-stats{gap:5px 8px}
+.lz-nu .lz-stat{padding:3px 8px}
+.lz-nu .lz-sl{font-size:12px}
+.lz-nu .lz-sv{font-size:16px}
+.lz-nu .lz-nuinfo .lz-sub{font-size:16px}

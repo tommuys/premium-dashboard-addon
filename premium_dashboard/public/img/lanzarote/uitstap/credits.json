@@ -1,0 +1,44 @@
+{
+ "la-geria": {
+  "file": "Lanzarote La Geria Weinanbau.jpg",
+  "license": "CC BY-SA 3.0",
+  "artist": "<a href=\"https://de.wikipedia.org/wiki/Benutzer:PeterGerstbach\" class=\"extiw\" title=\"de:Benutzer:PeterGerstbach\">Peter Gerstbach</a>",
+  "source": "https://commons.wikimedia.org/wiki/File:Lanzarote_La_Geria_Weinanbau.jpg",
+  "http": "200"
+ },
+ "famara": {
+  "file": "Famara Beach - Lanzarote Photography - panoramio.jpg",
+  "license": "CC BY 3.0",
+  "artist": "<a rel=\"nofollow\" class=\"external text\" href=\"https://web.archive.org/web/20161024191030/http://www.panoramio.com/user/7383557?with_photo_id=85382607\">pictures Jettcom</a>",
+  "source": "https://commons.wikimedia.org/wiki/File:Famara_Beach_-_Lanzarote_Photography_-_panoramio.jpg",
+  "http": "200"
+ },
+ "castillo-san-jose": {
+  "file": "Castillo de San José 2022 05.jpg",
+  "license": "CC BY-SA 4.0",
+  "artist": "Photograph by <a href=\"//commons.wikimedia.org/wiki/User:Mike_Peel\" title=\"User:Mike Peel\">Mike Peel</a> (<a rel=\"nofollow\" class=\"external text\" href=\"https://www.mikepeel.net/\">www.mikepeel.net</a>)",
+  "source": "https://commons.wikimedia.org/wiki/File:Castillo_de_San_José_2022_05.jpg",
+  "http": "200"
+ },
+ "jameos-del-agua": {
+  "file": "Jameos del Agua - Lanzarote -01.jpg",
+  "license": "CC BY-SA 3.0",
+  "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Llez\" title=\"User:Llez\">H. Zell</a>",
+  "source": "https://commons.wikimedia.org/wiki/File:Jameos_del_Agua_-_Lanzarote_-01.jpg",
+  "http": "200"
+ },
+ "mirador-del-rio": {
+  "file": "Mirador del Río - Lanzarote - 04.jpg",
+  "license": "CC BY-SA 3.0",
+  "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Llez\" title=\"User:Llez\">H. Zell</a>",
+  "source": "https://commons.wikimedia.org/wiki/File:Mirador_del_Río_-_Lanzarote_-_04.jpg",
+  "http": "200"
+ },
+ "jardin-de-cactus": {
+  "file": "At Jardin de Cactus 2022 074 - Euphorbia caput-medusae.jpg",
+  "license": "CC BY-SA 4.0",
+  "artist": "Photograph by <a href=\"//commons.wikimedia.org/wiki/User:Mike_Peel\" title=\"User:Mike Peel\">Mike Peel</a> (<a rel=\"nofollow\" class=\"external text\" href=\"https://www.mikepeel.net/\">www.mikepeel.net</a>)",
+  "source": "https://commons.wikimedia.org/wiki/File:At_Jardin_de_Cactus_2022_074_-_Euphorbia_caput-medusae.jpg",
+  "http": "200"
+ }
+}

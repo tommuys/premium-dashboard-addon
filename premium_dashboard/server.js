@@ -1180,22 +1180,29 @@ async function serveRecording(id, req, res) {
   }
 }
 
-// Lanzarote-weer (0.2.141): Open-Meteo, 14 dagen, 30 minuten gecachet. Geen sleutel nodig.
-const LANZ = { lat: 28.9635, lon: -13.5477 };
+// Lanzarote-weer (0.2.142): Open-Meteo voor Playa Blanca (nabij Casa Corfe): actueel, 14 dagen, UV, zon op/onder, zeetemperatuur. Geen sleutel nodig. 30 minuten gecachet.
+const LANZ = { lat: 28.8631, lon: -13.8509 };
 let lanzCache = null, lanzAt = 0;
 async function fetchLanzWeer() {
   if (lanzCache && Date.now() - lanzAt < 30 * 60e3) return lanzCache;
-  const u = 'https://api.open-meteo.com/v1/forecast?latitude=' + LANZ.lat + '&longitude=' + LANZ.lon +
-    '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m' +
-    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Atlantic%2FCanary&forecast_days=14';
-  const r = await fetch(u, { signal: AbortSignal.timeout(15000) });
-  if (!r.ok) throw new Error('Open-Meteo ' + r.status);
-  const j = await r.json();
-  lanzCache = { current: j.current || {}, daily: j.daily || {} };
+  const base = 'latitude=' + LANZ.lat + '&longitude=' + LANZ.lon + '&timezone=Atlantic%2FCanary';
+  const fu = 'https://api.open-meteo.com/v1/forecast?' + base +
+    '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,uv_index' +
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,sunrise,sunset&forecast_days=14';
+  const mu = 'https://marine-api.open-meteo.com/v1/marine?' + base + '&current=sea_surface_temperature';
+  const [fr, mr] = await Promise.all([
+    fetch(fu, { signal: AbortSignal.timeout(15000) }),
+    fetch(mu, { signal: AbortSignal.timeout(15000) }).catch(() => null),
+  ]);
+  if (!fr.ok) throw new Error('Open-Meteo ' + fr.status);
+  const j = await fr.json();
+  let sea = null;
+  if (mr && mr.ok) { const mj = await mr.json(); sea = (mj.current || {}).sea_surface_temperature ?? null; }
+  lanzCache = { current: Object.assign({}, j.current || {}, { sea_surface_temperature: sea }), daily: j.daily || {}, plaats: 'Playa Blanca' };
   lanzAt = Date.now();
   return lanzCache;
 }
-const ALLOWED_EXT = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' , '.png': 'image/png', '.jpg': 'image/jpeg' };
+const ALLOWED_EXT = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' , '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
 
 function isIngress(req) {
   const ip = (req.socket.remoteAddress || '').replace('::ffff:', '');
