@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.144
+- Lanzarote: UV-index en luchtvochtigheid verwijderd; link naar de website bij de uitstap van de dag verwijderd; foto's bij het weetje van de dag verwijderd.
+
+
 ## 0.2.143
 - Lanzarote-pagina v3: aftelklok met terugkeerdatum en verblijf (10 nachten); vluchtduur met tijdsverschil; Casa Corfe schermvullend bekijken; weer Playa Blanca met lokale tijd en verschil met thuis; verwachting 7/14 dagen; 100 weetjes uit lanzarotegids.nl (dagelijks wisselend, met knop); uitstap van de dag met categorie en knop.
 

@@ -178,14 +178,6 @@ function lzRenderWeetje(card) {
   const w = lijst[i];
   card.querySelectorAll('.lz-weetbody').forEach((n) => n.remove());
   const body = el('div', 'lz-weetbody');
-  if (w.foto) {
-    const im = document.createElement('img'); im.className = 'lz-feitfoto'; im.alt = ''; im.src = aftDir() + LZ_IMG + 'uitstap/' + w.foto;
-    body.appendChild(im);
-  } else {
-    const ph = el('div', 'lz-feitplaceholder');
-    ph.appendChild(icon('sparkles'));
-    body.appendChild(ph);
-  }
   body.appendChild(el('div', 'lz-feittekst', w.t));
   body.appendChild(el('div', 'lz-bron', 'Bron: lanzarotegids.nl · ' + (i + 1) + '/' + lijst.length));
   card.appendChild(body);
@@ -203,8 +195,6 @@ function lzRenderUitstap(card) {
   body.appendChild(el('div', 'lz-uittekst', u.tekst));
   const km = lzKm(LZ_CASA, u);
   body.appendChild(el('div', 'lz-uitinfo', 'Vanaf Casa Corfe: ca. ' + km.toFixed(0) + ' km · geschatte reistijd ca. ' + Math.round(km * 1.3) + ' min (indicatief)'));
-  const link = el('a', 'lz-uitlink', 'Meer informatie op de website'); link.href = u.site; link.target = '_blank'; link.rel = 'noopener';
-  body.appendChild(link);
   card.appendChild(body);
 }
 
@@ -288,9 +278,7 @@ async function lzLaadWeer(nuBody) {
     const stat = (lab, val) => { const s = el('div', 'lz-stat'); s.appendChild(el('div', 'lz-sl', lab)); s.appendChild(el('div', 'lz-sv', val)); return s; };
     const dg = j.daily || {};
     grid.appendChild(stat('Gevoelstemperatuur', lzVal(c.apparent_temperature, '°')));
-    grid.appendChild(stat('UV-index', lzVal(c.uv_index)));
     grid.appendChild(stat('Zeetemperatuur', lzVal(c.sea_surface_temperature, '°')));
-    grid.appendChild(stat('Luchtvochtigheid', lzVal(c.relative_humidity_2m, '%')));
     grid.appendChild(stat('Windsnelheid', lzVal(c.wind_speed_10m, ' km/u')));
     grid.appendChild(stat('Zon op / onder', lzTijd((dg.sunrise || [])[0]) + ' / ' + lzTijd((dg.sunset || [])[0])));
     nuBody.appendChild(grid);
