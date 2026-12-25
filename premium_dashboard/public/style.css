@@ -2554,3 +2554,8 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .lz-aft .lz-sub{margin-top:0}
 .lz-aftrij{margin-top:8px !important}
 .lz-aftval{font-size:19px !important}
+
+/* 0.2.146: drukte-indicator. Zachte pulserende gouden rand bij een wijziging; uit bij "beweging verminderen". */
+.card.pulse{animation:tilePulse 1.8s ease-in-out infinite}
+@keyframes tilePulse{0%,100%{box-shadow:0 0 0 1px rgba(255,213,74,.25)}50%{box-shadow:0 0 0 3px rgba(255,213,74,.7),0 0 22px rgba(255,213,74,.35)}}
+@media (prefers-reduced-motion: reduce){.card.pulse{animation:none;box-shadow:0 0 0 2px rgba(255,213,74,.6)}}

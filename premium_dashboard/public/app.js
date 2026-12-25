@@ -181,6 +181,7 @@ function sublineFor(d, cond) {
 // ---------- Renderen ----------
 function render() {
   dirty = false;
+  pulseCheck();
   if (currentPage === 'lights' && !lightsDragging) renderLights();
   if (currentPage === 'climate') renderClimate();
   if (currentPage === 'energy') renderEnergyPage();
@@ -4271,3 +4272,33 @@ setInterval(() => { if (currentPage === 'aftel' && !aftOverlay) renderAftelPage(
   svg.appendChild(arm);
   box.appendChild(svg);
 })();
+
+// Drukte-indicator (0.2.146): zachte pulserende rand op een tegel als een gekoppelde sensor verandert
+// (camera-gebeurtenis, deurbel, of een deur/achterklep van de auto). Eerste ontvangst telt niet mee.
+const PULSE_MS = 12000;
+const pulseUntil = {};
+const pulseLast = new Map();
+function pulseWatchList() {
+  const list = [];
+  for (const k of Object.keys(CAM_DET)) for (const [, ent] of CAM_DET[k]) list.push([ent, 'door']);
+  if (E.bel) list.push([E.bel, 'door']);
+  for (const id of states.keys()) if (/^binary_sensor\./.test(id) && /volvo/.test(id) && /deur|achterklep|kofferbak|portier/.test(id)) list.push([id, 'cars']);
+  return list;
+}
+function pulseCheck() {
+  const now = Date.now();
+  for (const [ent, tile] of pulseWatchList()) {
+    const s = st(ent);
+    if (!s) continue;
+    const cur = String(s.state);
+    if (pulseLast.has(ent) && pulseLast.get(ent) !== cur) {
+      pulseUntil[tile] = now + PULSE_MS;
+      setTimeout(schedule, PULSE_MS + 60);
+    }
+    pulseLast.set(ent, cur);
+  }
+  for (const tile of ['door', 'cars']) {
+    const node = document.getElementById(tile);
+    if (node) node.classList.toggle('pulse', (pulseUntil[tile] || 0) > now);
+  }
+}
