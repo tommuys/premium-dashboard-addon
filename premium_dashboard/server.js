@@ -549,7 +549,12 @@ function tandenState() { tandenCheckDag(); return { type: 'tanden', names: TANDE
 function handleTanden(client, msg) {
   if (msg.type === 'tanden_set') {
     tandenCheckDag();
-    if (TANDEN_NAMES.includes(msg.name)) { tandenDone[msg.name] = msg.done === true; saveTanden(); }
+    if (TANDEN_NAMES.includes(msg.name)) {
+      const huidig = Math.max(0, Math.floor(Number(tandenDone[msg.name]) || 0));
+      const delta = msg.delta === -1 ? -1 : 1;
+      tandenDone[msg.name] = Math.min(20, Math.max(0, huidig + delta));
+      saveTanden();
+    }
     broadcast(tandenState());
     return;
   }

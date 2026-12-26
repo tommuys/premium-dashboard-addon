@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.150
+- Tanden gepoetst: teller per gezinslid (+/−), een eigen tegel naast Voertuigen en laden; reset om middernacht. De tegel Voertuigen is smaller.
+
+
 ## 0.2.149
 - Tandenkaart: ja/nee per gezinslid op het Overzicht, reset om middernacht (namen via de optie tandenpoetsers).
 - Kerstman duikt willekeurig op achter de onderrand van een tegel op het Overzicht.

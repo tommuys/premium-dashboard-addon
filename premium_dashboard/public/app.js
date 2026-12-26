@@ -4324,21 +4324,28 @@ function pulseCheck() {
 // Tanden gepoetst (0.2.148): ja/nee per naam, chips bovenaan het Overzicht.
 let tandenState = { names: [], done: {}, day: '' };
 function renderTanden() {
-  const box = document.getElementById('tanden');
+  const box = document.getElementById('tandencard');
   if (!box) return;
   box.replaceChildren();
   if (!tandenState.names || !tandenState.names.length) { box.hidden = true; return; }
   box.hidden = false;
-  box.appendChild(el('span', 'tn-lbl', 'Tanden gepoetst'));
+  box.appendChild(el('div', 'lbl', 'Tanden gepoetst'));
+  box.appendChild(el('div', 'tc-sub', 'Vandaag · reset om middernacht'));
+  const lijst = el('div', 'tc-list');
   for (const n of tandenState.names) {
-    const ok = !!(tandenState.done && tandenState.done[n]);
-    const b = el('button', 'tn-chip' + (ok ? ' on' : ''));
-    b.type = 'button';
-    b.setAttribute('aria-pressed', ok ? 'true' : 'false');
-    b.appendChild(el('span', 'tn-ico', ok ? '✓' : '✗'));
-    b.appendChild(el('span', 'tn-name', n));
-    b.appendChild(el('span', 'tn-yn', ok ? 'Ja' : 'Nee'));
-    b.addEventListener('click', () => send({ type: 'tanden_set', name: n, done: !ok }));
-    box.appendChild(b);
+    const aantal = Math.max(0, Math.floor(Number(tandenState.done && tandenState.done[n]) || 0));
+    const rij = el('div', 'tc-row' + (aantal > 0 ? ' on' : ''));
+    rij.appendChild(el('div', 'tc-name', n));
+    const teller = el('div', 'tc-teller');
+    const min = el('button', 'tc-btn', '−'); min.type = 'button'; min.setAttribute('aria-label', n + ' min 1');
+    min.addEventListener('click', () => send({ type: 'tanden_set', name: n, delta: -1 }));
+    teller.appendChild(min);
+    teller.appendChild(el('span', 'tc-count', String(aantal) + '×'));
+    const plus = el('button', 'tc-btn tc-plus', '+'); plus.type = 'button'; plus.setAttribute('aria-label', n + ' plus 1');
+    plus.addEventListener('click', () => send({ type: 'tanden_set', name: n, delta: 1 }));
+    teller.appendChild(plus);
+    rij.appendChild(teller);
+    lijst.appendChild(rij);
   }
+  box.appendChild(lijst);
 }
