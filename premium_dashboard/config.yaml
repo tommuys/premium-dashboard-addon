@@ -1,5 +1,5 @@
 name: Premium Dashboard
-version: "0.2.147"
+version: "0.2.149"
 slug: premium_dashboard
 description: Eigen touchscreen-dashboard voor 1920x1080, bereikbaar via Ingress na Home Assistant-login, of op het LAN met scherm_code.
 arch:
@@ -23,6 +23,7 @@ ports_description:
   8099/tcp: "Dashboard op het LAN (scherm). Alleen bruikbaar als optie scherm_code is ingevuld."
 map: []
 options:
+  tandenpoetsers: ""
   scherm_code: ""
   bmw_battery: ""
   bmw_range: ""
@@ -44,6 +45,7 @@ options:
   tuin_entiteiten: ""
   camera_melding_bij_aanbellen: "ja"
 schema:
+  tandenpoetsers: "str?"
   scherm_code: "password?"
   bmw_battery: "str?"
   bmw_range: "str?"

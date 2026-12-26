@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.149
+- Tandenkaart: ja/nee per gezinslid op het Overzicht, reset om middernacht (namen via de optie tandenpoetsers).
+- Kerstman duikt willekeurig op achter de onderrand van een tegel op het Overzicht.
+
+
 ## 0.2.147
 - Kerstman groter en schattiger: grotere ogen met glans, glimlach en rode wangetjes.
 

@@ -3414,7 +3414,7 @@ function wsUrl() {
 }
 function connect() {
   ws = new WebSocket(wsUrl());
-  ws.onopen = () => { retry = 0; };
+  ws.onopen = () => { retry = 0; send({ type: 'tanden_get' }); };
   ws.onmessage = (e) => {
     let m;
     try { m = JSON.parse(e.data); } catch { return; }
@@ -3448,6 +3448,8 @@ function connect() {
     } else if (m.type === 'waste') {
       waste = { configured: !!m.configured, events: Array.isArray(m.events) ? m.events : [] };
       schedule();
+    } else if (m.type === 'tanden') {
+      tandenState = m; renderTanden();
     } else if (m.type === 'agenda') {
       agenda = { configured: !!m.configured, events: Array.isArray(m.events) ? m.events : [] };
       schedule();
@@ -4232,36 +4234,22 @@ function onAgendaYear(m) {
 // Ververs elke minuut (dagwisselingen) zolang de pagina open is.
 setInterval(() => { if (currentPage === 'aftel' && !aftOverlay) renderAftelPage(); }, 60000);
 
-// Wandelende kerstman (0.2.132): loopt langs de onderkant van het scherm en zwaait af en toe. Puur decoratief.
-(function santaWalkInit() {
-  const box = document.getElementById('xsanta');
-  if (!box) return;
+// Kerstman (0.2.149): duikt willekeurig op achter de onderrand van een tegel op het Overzicht, zwaait en verdwijnt weer.
+function santaSvg() {
   const NS = 'http://www.w3.org/2000/svg';
   const mk = (tag, attrs, cls) => { const n = document.createElementNS(NS, tag); for (const k of Object.keys(attrs || {})) n.setAttribute(k, attrs[k]); if (cls) n.setAttribute('class', cls); return n; };
   const svg = mk('svg', { viewBox: '0 0 100 120' });
   const body = mk('g', {}, 'xs-body');
-  // Zak op de rug
   body.appendChild(mk('ellipse', { cx: 22, cy: 66, rx: 14, ry: 18, fill: '#8c3b25' }));
   body.appendChild(mk('path', { d: 'M12 52 Q22 44 30 52', stroke: '#e0b04a', 'stroke-width': 3, fill: 'none' }));
-  // Benen (achter, dan voor) met laarzen
-  const leg = (cls, x) => {
-    const g = mk('g', {}, cls);
-    g.appendChild(mk('rect', { x: x, y: 86, width: 11, height: 22, rx: 4, fill: '#c22329' }));
-    g.appendChild(mk('rect', { x: x - 2, y: 106, width: 15, height: 9, rx: 4, fill: '#222' }));
-    return g;
-  };
-  svg.appendChild(leg('xs-l2', 44));
-  // Romp
   body.appendChild(mk('rect', { x: 36, y: 56, width: 34, height: 38, rx: 14, fill: '#d6262e' }));
   body.appendChild(mk('rect', { x: 36, y: 80, width: 34, height: 6, fill: '#1b1b1b' }));
   body.appendChild(mk('rect', { x: 52, y: 79, width: 7, height: 8, rx: 1.5, fill: '#e0b04a' }));
-  // Hoofd, muts, baard
   body.appendChild(mk('circle', { cx: 56, cy: 42, r: 13, fill: '#f6d2b5' }));
   body.appendChild(mk('path', { d: 'M43 40 Q46 18 66 22 Q74 24 72 34 Q62 30 56 34 Q48 36 43 40 Z', fill: '#d6262e' }));
   body.appendChild(mk('circle', { cx: 72, cy: 24, r: 5, fill: '#ffffff' }));
   body.appendChild(mk('rect', { x: 41, y: 38, width: 30, height: 6, rx: 3, fill: '#ffffff' }));
   body.appendChild(mk('path', { d: 'M45 46 Q50 62 56 58 Q62 62 67 46 Q62 52 56 50 Q50 52 45 46 Z', fill: '#ffffff' }));
-  // Grote, lieve ogen met glans, en een glimlach
   for (const ex of [51, 61]) {
     body.appendChild(mk('ellipse', { cx: ex, cy: 42, rx: 2.8, ry: 3.4, fill: '#1b2440' }));
     body.appendChild(mk('circle', { cx: ex + 0.9, cy: 40.6, r: 1, fill: '#ffffff' }));
@@ -4270,13 +4258,37 @@ setInterval(() => { if (currentPage === 'aftel' && !aftOverlay) renderAftelPage(
   body.appendChild(mk('circle', { cx: 47.5, cy: 47, r: 2.6, fill: '#ff8a8a', opacity: 0.55 }));
   body.appendChild(mk('circle', { cx: 64.5, cy: 47, r: 2.6, fill: '#ff8a8a', opacity: 0.55 }));
   svg.appendChild(body);
-  svg.appendChild(leg('xs-l1', 58));
-  // Zwaaiarm (rechts, vanaf de schouder)
   const arm = mk('g', {}, 'xs-arm');
   arm.appendChild(mk('path', { d: 'M66 62 L80 78', stroke: '#c22329', 'stroke-width': 8, 'stroke-linecap': 'round', fill: 'none' }));
   arm.appendChild(mk('circle', { cx: 81, cy: 80, r: 4.5, fill: '#f6d2b5' }));
   svg.appendChild(arm);
-  box.appendChild(svg);
+  return svg;
+}
+let santaPeekTimer = null;
+function santaPeek() {
+  if (currentPage !== 'home' || document.hidden) return santaPlan(20000);
+  const tiles = [...document.querySelectorAll('.central .card, .rightcol .card')].filter((t) => t.offsetParent !== null && t.offsetHeight > 120);
+  if (!tiles.length) return santaPlan(20000);
+  const tile = tiles[Math.floor(Math.random() * tiles.length)];
+  const old = tile.querySelector(':scope > .xs-peek'); if (old) old.remove();
+  const wrap = document.createElement('div');
+  wrap.className = 'xs-peek';
+  wrap.setAttribute('aria-hidden', 'true');
+  const left = 12 + Math.random() * 60;
+  wrap.style.left = left.toFixed(0) + '%';
+  wrap.appendChild(santaSvg());
+  const prevOverflow = tile.style.overflow;
+  tile.style.overflow = 'hidden';
+  if (getComputedStyle(tile).position === 'static') tile.style.position = 'relative';
+  tile.appendChild(wrap);
+  const klaar = () => { wrap.remove(); tile.style.overflow = prevOverflow; santaPlan(90000 + Math.random() * 150000); };
+  wrap.addEventListener('animationend', (e) => { if (e.animationName === 'xsPeek') klaar(); });
+  setTimeout(() => { if (wrap.isConnected) klaar(); }, 9000);
+}
+function santaPlan(ms) { clearTimeout(santaPeekTimer); santaPeekTimer = setTimeout(santaPeek, ms); }
+(function santaInit() {
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  santaPlan(20000 + Math.random() * 40000);
 })();
 
 // Drukte-indicator (0.2.146): zachte pulserende rand op een tegel als een gekoppelde sensor verandert
@@ -4306,5 +4318,27 @@ function pulseCheck() {
   for (const tile of ['door', 'cars']) {
     const node = document.getElementById(tile);
     if (node) node.classList.toggle('pulse', (pulseUntil[tile] || 0) > now);
+  }
+}
+
+// Tanden gepoetst (0.2.148): ja/nee per naam, chips bovenaan het Overzicht.
+let tandenState = { names: [], done: {}, day: '' };
+function renderTanden() {
+  const box = document.getElementById('tanden');
+  if (!box) return;
+  box.replaceChildren();
+  if (!tandenState.names || !tandenState.names.length) { box.hidden = true; return; }
+  box.hidden = false;
+  box.appendChild(el('span', 'tn-lbl', 'Tanden gepoetst'));
+  for (const n of tandenState.names) {
+    const ok = !!(tandenState.done && tandenState.done[n]);
+    const b = el('button', 'tn-chip' + (ok ? ' on' : ''));
+    b.type = 'button';
+    b.setAttribute('aria-pressed', ok ? 'true' : 'false');
+    b.appendChild(el('span', 'tn-ico', ok ? '✓' : '✗'));
+    b.appendChild(el('span', 'tn-name', n));
+    b.appendChild(el('span', 'tn-yn', ok ? 'Ja' : 'Nee'));
+    b.addEventListener('click', () => send({ type: 'tanden_set', name: n, done: !ok }));
+    box.appendChild(b);
   }
 }
