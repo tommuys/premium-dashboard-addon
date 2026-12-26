@@ -532,6 +532,8 @@ const TANDEN_NAMES = (() => {
     return String(raw || '').split(',').map((x) => x.trim()).filter((x) => x && x.length <= 30).slice(0, 8);
   } catch { return []; }
 })();
+const TANDEN_TOKEN = (() => { try { return String(JSON.parse(fs.readFileSync('/data/options.json', 'utf8')).tanden_token || '').trim(); } catch { return ''; } })();
+const TANDEN_MAX = 2;
 const TANDEN_FILE = '/data/tanden.json';
 let tandenDone = {}, tandenDay = '';
 function tandenVandaag() {
@@ -545,17 +547,29 @@ function tandenCheckDag() {
   return false;
 }
 function saveTanden() { fs.writeFile(TANDEN_FILE, JSON.stringify({ day: tandenDay, done: tandenDone }), () => {}); }
-function tandenState() { tandenCheckDag(); return { type: 'tanden', names: TANDEN_NAMES, done: tandenDone, day: tandenDay }; }
+function tandenState() { tandenCheckDag(); return { type: 'tanden', names: TANDEN_NAMES, done: tandenDone, day: tandenDay, configured: TANDEN_TOKEN.length >= 16, max: TANDEN_MAX }; }
+// Registreren van een poetsbeurt (alleen via de geheime token, bv. vanuit een Home Assistant-automatisering).
+function tandenRegistreer(name) {
+  tandenCheckDag();
+  if (!TANDEN_NAMES.includes(name)) return false;
+  tandenDone[name] = Math.min(TANDEN_MAX, Math.max(0, Math.floor(Number(tandenDone[name]) || 0)) + 1);
+  saveTanden();
+  broadcast(tandenState());
+  return true;
+}
+function tandenTokenOk(req) {
+  if (TANDEN_TOKEN.length < 16) return false;
+  const h = String(req.headers.authorization || '');
+  const m = /^Bearer\s+(.+)$/.exec(h);
+  if (!m) return false;
+  const a = Buffer.from(m[1]), b = Buffer.from(TANDEN_TOKEN);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
 function handleTanden(client, msg) {
   if (msg.type === 'tanden_set') {
     tandenCheckDag();
-    if (TANDEN_NAMES.includes(msg.name)) {
-      const huidig = Math.max(0, Math.floor(Number(tandenDone[msg.name]) || 0));
-      const delta = msg.delta === -1 ? -1 : 1;
-      tandenDone[msg.name] = Math.min(20, Math.max(0, huidig + delta));
-      saveTanden();
-    }
-    broadcast(tandenState());
+    // Handmatig wijzigen is uitgeschakeld: tellers lopen enkel op via een geregistreerde poetsbeurt.
+    client.send(JSON.stringify(tandenState()));
     return;
   }
   if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(tandenState()));
@@ -1286,6 +1300,14 @@ const server = http.createServer((req, res) => {
     let code = null;
     try { code = new URL(req.url, 'http://localhost').searchParams.get('code'); } catch { code = null; }
     if (code !== null) return schermLogin(code, res);
+  }
+  if (req.method === 'POST' && (req.url || '').split('?')[0] === '/tanden/registreer') {
+    let url; try { url = new URL(req.url, 'http://localhost'); } catch { url = null; }
+    if (!tandenTokenOk(req)) { res.writeHead(403); return res.end('Geen toegang.'); }
+    const naam = url ? url.searchParams.get('name') || '' : '';
+    const ok = tandenRegistreer(naam);
+    res.writeHead(ok ? 200 : 400, { 'Content-Type': 'application/json; charset=utf-8' });
+    return res.end(JSON.stringify({ ok }));
   }
   if (!access(req)) { res.writeHead(403); return res.end(SCHERM_CODE ? 'Toegang geweigerd. Open de link met de schermcode.' : 'Alleen via Home Assistant (Ingress).'); }
   if ((req.url || '').split('?')[0] === '/media/art') { serveMediaArt(req, res); return; }

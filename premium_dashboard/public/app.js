@@ -4330,22 +4330,16 @@ function renderTanden() {
   if (!tandenState.names || !tandenState.names.length) { box.hidden = true; return; }
   box.hidden = false;
   box.appendChild(el('div', 'lbl', 'Tanden gepoetst'));
-  box.appendChild(el('div', 'tc-sub', 'Vandaag · reset om middernacht'));
-  const lijst = el('div', 'tc-list');
+  const grid = el('div', 'tc-grid');
   for (const n of tandenState.names) {
-    const aantal = Math.max(0, Math.floor(Number(tandenState.done && tandenState.done[n]) || 0));
-    const rij = el('div', 'tc-row' + (aantal > 0 ? ' on' : ''));
-    rij.appendChild(el('div', 'tc-name', n));
-    const teller = el('div', 'tc-teller');
-    const min = el('button', 'tc-btn', '−'); min.type = 'button'; min.setAttribute('aria-label', n + ' min 1');
-    min.addEventListener('click', () => send({ type: 'tanden_set', name: n, delta: -1 }));
-    teller.appendChild(min);
-    teller.appendChild(el('span', 'tc-count', String(aantal) + '×'));
-    const plus = el('button', 'tc-btn tc-plus', '+'); plus.type = 'button'; plus.setAttribute('aria-label', n + ' plus 1');
-    plus.addEventListener('click', () => send({ type: 'tanden_set', name: n, delta: 1 }));
-    teller.appendChild(plus);
-    rij.appendChild(teller);
-    lijst.appendChild(rij);
+    const ruw = Math.floor(Number(tandenState.done && tandenState.done[n]) || 0);
+    const beschikbaar = !!tandenState.configured;
+    const aantal = Math.max(0, Math.min(2, ruw));
+    const klasse = !beschikbaar ? 'tc-none' : aantal >= 2 ? 'tc-2' : aantal === 1 ? 'tc-1' : 'tc-0';
+    const cel = el('div', 'tc-cel ' + klasse);
+    cel.appendChild(el('div', 'tc-name', n));
+    cel.appendChild(el('div', 'tc-count', beschikbaar ? String(aantal) : '–'));
+    grid.appendChild(cel);
   }
-  box.appendChild(lijst);
+  box.appendChild(grid);
 }

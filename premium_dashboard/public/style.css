@@ -2550,16 +2550,25 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 
 /* 0.2.147: kerstman groter en schattiger */
 
-/* 0.2.149: tanden gepoetst als eigen tegel naast Voertuigen (Voertuigen wordt smaller). */
-.cars{grid-column:6 / span 4 !important;grid-row:3;min-height:0}
-.tanden-card{grid-column:10 / span 3;grid-row:3;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+/* 0.2.151: tanden gepoetst: 2x2 raster, teller 0/1/2 (grijs/oranje/groen), geen knoppen. Voertuigen breder. */
+.cars{grid-column:5 / span 5 !important;grid-row:3;min-height:0}
+.tanden-card{grid-column:10 / span 3 !important;grid-row:3;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .tanden-card[hidden]{display:none}
-.tc-sub{font-size:14px;color:#9fb0cf;margin-top:2px}
-.tc-list{display:flex;flex-direction:column;gap:12px;margin-top:12px;flex:1 1 0;min-height:0;justify-content:space-around}
-.tc-row{display:flex;flex-direction:column;gap:6px;border-radius:16px;border:1px solid rgba(150,190,255,.22);background:rgba(255,255,255,.04);padding:8px 12px}
-.tc-row.on{border-color:rgba(94,220,160,.55);background:rgba(94,220,160,.08)}
-.tc-name{font-size:20px;font-weight:600;color:#eef3ff}
-.tc-teller{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.tc-count{font-size:34px;font-weight:600;color:#7fe8b0;min-width:70px;text-align:center}
-.tc-btn{width:56px;height:48px;border-radius:14px;border:1px solid rgba(150,190,255,.35);background:rgba(255,255,255,.06);color:#eef3ff;font-size:28px;line-height:1;cursor:pointer;font-family:inherit;padding:0}
-.tc-plus{background:rgba(94,220,160,.18)}
+.tc-grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:12px;margin-top:12px;flex:1 1 0;min-height:0}
+.tc-cel{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:16px;border:1px solid rgba(150,190,255,.22);background:rgba(255,255,255,.04);padding:8px}
+.tc-name{font-size:19px;font-weight:600;color:#eef3ff}
+.tc-count{font-size:64px;font-weight:600;line-height:1.05;margin-top:4px}
+.tc-none .tc-count{color:#8a96b2}
+.tc-0 .tc-count{color:#9aa3b5}
+.tc-1 .tc-count{color:#ffa640}
+.tc-2 .tc-count{color:#5fe39a}
+.tc-1{border-color:rgba(255,166,64,.45)}
+.tc-2{border-color:rgba(95,227,154,.45)}
+/* Overzicht-indeling: videodeurbel smaller, voertuigen breder */
+.door{grid-column:1 / span 4 !important;grid-row:3;min-height:0}
+.cars .veh .pic{width:150px !important;flex:0 0 150px}
+.cars .veh .pic img{width:100%;height:auto;max-height:120px;object-fit:contain}
+.cars .veh .nm{font-size:20px !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cars .veh .pct{font-size:40px !important}
+.cars .veh .rng{font-size:18px !important}
+.cars .veh .row2{font-size:15px !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

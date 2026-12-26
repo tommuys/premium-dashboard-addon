@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.151
+- Tanden gepoetst: 2×2-raster per gezinslid, teller 0/1/2 (grijs/oranje/groen), geen plus- en minknoppen. Teller loopt op via een geregistreerde poetsbeurt (geheim token in de opties, tanden_token); reset om middernacht.
+- Overzicht: videodeurbel smaller, Voertuigen en laden breder met volledige modelnamen.
+
+
 ## 0.2.150
 - Tanden gepoetst: teller per gezinslid (+/−), een eigen tegel naast Voertuigen en laden; reset om middernacht. De tegel Voertuigen is smaller.
 
