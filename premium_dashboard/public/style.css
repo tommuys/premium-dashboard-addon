@@ -2550,25 +2550,12 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 
 /* 0.2.147: kerstman groter en schattiger */
 
-/* 0.2.151: tanden gepoetst: 2x2 raster, teller 0/1/2 (grijs/oranje/groen), geen knoppen. Voertuigen breder. */
-.cars{grid-column:5 / span 5 !important;grid-row:3;min-height:0}
-.tanden-card{grid-column:10 / span 3 !important;grid-row:3;min-height:0;display:flex;flex-direction:column;overflow:hidden}
-.tanden-card[hidden]{display:none}
-.tc-grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:12px;margin-top:12px;flex:1 1 0;min-height:0}
-.tc-cel{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:16px;border:1px solid rgba(150,190,255,.22);background:rgba(255,255,255,.04);padding:8px}
-.tc-name{font-size:19px;font-weight:600;color:#eef3ff}
-.tc-count{font-size:64px;font-weight:600;line-height:1.05;margin-top:4px}
-.tc-none .tc-count{color:#8a96b2}
-.tc-0 .tc-count{color:#9aa3b5}
-.tc-1 .tc-count{color:#ffa640}
-.tc-2 .tc-count{color:#5fe39a}
-.tc-1{border-color:rgba(255,166,64,.45)}
-.tc-2{border-color:rgba(95,227,154,.45)}
-/* Overzicht-indeling: videodeurbel smaller, voertuigen breder */
-.door{grid-column:1 / span 4 !important;grid-row:3;min-height:0}
-.cars .veh .pic{width:150px !important;flex:0 0 150px}
-.cars .veh .pic img{width:100%;height:auto;max-height:120px;object-fit:contain}
-.cars .veh .nm{font-size:20px !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cars .veh .pct{font-size:40px !important}
-.cars .veh .rng{font-size:18px !important}
-.cars .veh .row2{font-size:15px !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 0.2.149: kerstman duikt op achter de onderrand van een tegel (wordt weggeclipt door de tegel). */
+.xs-peek{position:absolute;bottom:0;width:96px;height:112px;pointer-events:none;z-index:6;margin-left:-48px;animation:xsPeek 9s ease-in-out forwards}
+.xs-peek svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
+.xs-peek .xs-body{animation:xsBob .3s ease-in-out infinite alternate}
+.xs-peek .xs-arm{transform-box:fill-box;transform-origin:0% 0%;animation:xsWave 1.2s ease-in-out 3.5s 4 both}
+@keyframes xsPeek{0%{transform:translateY(100%)}12%{transform:translateY(-6%)}14%{transform:translateY(-10%)}16%{transform:translateY(-4%)}18%{transform:translateY(-8%)}20%{transform:translateY(-6%)}78%{transform:translateY(-6%)}86%{transform:translateY(100%)}100%{transform:translateY(100%)}}
+@keyframes xsBob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+@keyframes xsWave{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(-55deg)}}
+@media (prefers-reduced-motion: reduce){.xs-peek{display:none}}

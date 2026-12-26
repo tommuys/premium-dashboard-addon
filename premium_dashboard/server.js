@@ -525,56 +525,6 @@ function aftList() {
   }
   return { items, errors, dup };
 }
-// Tanden gepoetst (0.2.148): per naam ja/nee, elke middernacht (Brussel) gereset. Opslag in /data, geen cloud.
-const TANDEN_NAMES = (() => {
-  try {
-    const raw = JSON.parse(fs.readFileSync('/data/options.json', 'utf8')).tandenpoetsers;
-    return String(raw || '').split(',').map((x) => x.trim()).filter((x) => x && x.length <= 30).slice(0, 8);
-  } catch { return []; }
-})();
-const TANDEN_TOKEN = (() => { try { return String(JSON.parse(fs.readFileSync('/data/options.json', 'utf8')).tanden_token || '').trim(); } catch { return ''; } })();
-const TANDEN_MAX = 2;
-const TANDEN_FILE = '/data/tanden.json';
-let tandenDone = {}, tandenDay = '';
-function tandenVandaag() {
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Brussels', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-  return parts; // YYYY-MM-DD
-}
-try { const j = JSON.parse(fs.readFileSync(TANDEN_FILE, 'utf8')); tandenDay = j.day || ''; tandenDone = j.done && typeof j.done === 'object' ? j.done : {}; } catch { /* nog niets */ }
-function tandenCheckDag() {
-  const d = tandenVandaag();
-  if (tandenDay !== d) { tandenDay = d; tandenDone = {}; saveTanden(); return true; }
-  return false;
-}
-function saveTanden() { fs.writeFile(TANDEN_FILE, JSON.stringify({ day: tandenDay, done: tandenDone }), () => {}); }
-function tandenState() { tandenCheckDag(); return { type: 'tanden', names: TANDEN_NAMES, done: tandenDone, day: tandenDay, configured: TANDEN_TOKEN.length >= 16, max: TANDEN_MAX }; }
-// Registreren van een poetsbeurt (alleen via de geheime token, bv. vanuit een Home Assistant-automatisering).
-function tandenRegistreer(name) {
-  tandenCheckDag();
-  if (!TANDEN_NAMES.includes(name)) return false;
-  tandenDone[name] = Math.min(TANDEN_MAX, Math.max(0, Math.floor(Number(tandenDone[name]) || 0)) + 1);
-  saveTanden();
-  broadcast(tandenState());
-  return true;
-}
-function tandenTokenOk(req) {
-  if (TANDEN_TOKEN.length < 16) return false;
-  const h = String(req.headers.authorization || '');
-  const m = /^Bearer\s+(.+)$/.exec(h);
-  if (!m) return false;
-  const a = Buffer.from(m[1]), b = Buffer.from(TANDEN_TOKEN);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
-}
-function handleTanden(client, msg) {
-  if (msg.type === 'tanden_set') {
-    tandenCheckDag();
-    // Handmatig wijzigen is uitgeschakeld: tellers lopen enkel op via een geregistreerde poetsbeurt.
-    client.send(JSON.stringify(tandenState()));
-    return;
-  }
-  if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(tandenState()));
-}
-setInterval(() => { if (tandenCheckDag()) broadcast(tandenState()); }, 60 * 1000);
 function aftPublic() {
   const l = aftList();
   const agendaCount = AFT_CUSTOM.items.filter((c) => c.source === 'agenda').length;
@@ -1301,14 +1251,6 @@ const server = http.createServer((req, res) => {
     try { code = new URL(req.url, 'http://localhost').searchParams.get('code'); } catch { code = null; }
     if (code !== null) return schermLogin(code, res);
   }
-  if (req.method === 'POST' && (req.url || '').split('?')[0] === '/tanden/registreer') {
-    let url; try { url = new URL(req.url, 'http://localhost'); } catch { url = null; }
-    if (!tandenTokenOk(req)) { res.writeHead(403); return res.end('Geen toegang.'); }
-    const naam = url ? url.searchParams.get('name') || '' : '';
-    const ok = tandenRegistreer(naam);
-    res.writeHead(ok ? 200 : 400, { 'Content-Type': 'application/json; charset=utf-8' });
-    return res.end(JSON.stringify({ ok }));
-  }
   if (!access(req)) { res.writeHead(403); return res.end(SCHERM_CODE ? 'Toegang geweigerd. Open de link met de schermcode.' : 'Alleen via Home Assistant (Ingress).'); }
   if ((req.url || '').split('?')[0] === '/media/art') { serveMediaArt(req, res); return; }
   if ((req.url || '').split('?')[0] === '/ma/img') { serveMaImage(req, res); return; }
@@ -1387,7 +1329,6 @@ wss.on('connection', (client) => {
     if (msg.type === 'ma_search') { handleMaSearch(client, msg); return; }
     if (msg.type === 'ma_play') { handleMaPlay(client, msg); return; }
   if (msg.type === 'countdown_get') { client.send(JSON.stringify(aftPublic())); return; }
-  if (msg.type === 'tanden_get' || msg.type === 'tanden_set') { handleTanden(client, msg); return; }
   if (msg.type && msg.type.startsWith('countdown_')) { handleCountdownMsg(client, msg).catch((e) => console.error('Aftelling mislukt: ' + (e && e.message ? e.message : e))); return; }
   if (msg.type === 'agenda_year') { sendAgendaYear(client).catch((e) => console.error('Agenda-jaar mislukt: ' + (e && e.message ? e.message : e))); return; }
   if (msg.type === 'weather_req') { sendWeatherDetail(client).catch((e) => console.error('Weerdetail mislukt: ' + (e && e.message ? e.message : e))); return; }

@@ -3414,7 +3414,7 @@ function wsUrl() {
 }
 function connect() {
   ws = new WebSocket(wsUrl());
-  ws.onopen = () => { retry = 0; send({ type: 'tanden_get' }); };
+  ws.onopen = () => { retry = 0; };
   ws.onmessage = (e) => {
     let m;
     try { m = JSON.parse(e.data); } catch { return; }
@@ -3448,8 +3448,6 @@ function connect() {
     } else if (m.type === 'waste') {
       waste = { configured: !!m.configured, events: Array.isArray(m.events) ? m.events : [] };
       schedule();
-    } else if (m.type === 'tanden') {
-      tandenState = m; renderTanden();
     } else if (m.type === 'agenda') {
       agenda = { configured: !!m.configured, events: Array.isArray(m.events) ? m.events : [] };
       schedule();
@@ -4321,25 +4319,3 @@ function pulseCheck() {
   }
 }
 
-// Tanden gepoetst (0.2.148): ja/nee per naam, chips bovenaan het Overzicht.
-let tandenState = { names: [], done: {}, day: '' };
-function renderTanden() {
-  const box = document.getElementById('tandencard');
-  if (!box) return;
-  box.replaceChildren();
-  if (!tandenState.names || !tandenState.names.length) { box.hidden = true; return; }
-  box.hidden = false;
-  box.appendChild(el('div', 'lbl', 'Tanden gepoetst'));
-  const grid = el('div', 'tc-grid');
-  for (const n of tandenState.names) {
-    const ruw = Math.floor(Number(tandenState.done && tandenState.done[n]) || 0);
-    const beschikbaar = !!tandenState.configured;
-    const aantal = Math.max(0, Math.min(2, ruw));
-    const klasse = !beschikbaar ? 'tc-none' : aantal >= 2 ? 'tc-2' : aantal === 1 ? 'tc-1' : 'tc-0';
-    const cel = el('div', 'tc-cel ' + klasse);
-    cel.appendChild(el('div', 'tc-name', n));
-    cel.appendChild(el('div', 'tc-count', beschikbaar ? String(aantal) : '–'));
-    grid.appendChild(cel);
-  }
-  box.appendChild(grid);
-}
