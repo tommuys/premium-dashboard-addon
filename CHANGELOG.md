@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.154
+- Energiekosten: tabel op de Energie-pagina (elektriciteit, gas, water over vandaag, gisteren, maand en jaar), uit de HA-statistieken en de tarieven in de opties.
+- Overzicht: de twee airco-tegels vervangen door één tegel met energiekosten vandaag tegenover gisteren.
+
+
 ## 0.2.153
 - Muziekzoeken sneller: eerst in de eigen bibliotheek van Music Assistant, daarna pas het hele aanbod.
 

@@ -201,8 +201,7 @@ function render() {
   document.getElementById('greet').textContent = birthdayNames(now).length ? 'Hoera!' : greetingFor(now) + '!';
   document.getElementById('subline').textContent = boodschapFor(now, w && w.state);
   renderWeather();
-  renderClimateTile('clim-beneden', E.climBeneden, 'Beneden');
-  renderClimateTile('clim-boven', E.climBoven, 'Boven');
+  renderKostenHome();
   renderDoor();
   if (currentPage === 'garden') renderGarden();
   
@@ -1898,6 +1897,7 @@ function renderEnergyPage() {
   kpis.appendChild(kpiTile('Gasverbruik', dGas !== null ? fmtKwh(dGas) : '–', 'm³', per + ' · ' + meterSub(numState(EN.gas), 'm³'), 'kpi-gas', 'flame'));
   kpis.appendChild(kpiTile('Waterverbruik', dWater !== null ? Math.round(dWater * 1000).toLocaleString('nl-BE') : '–', 'liter', per + ' · ' + meterSub(numState(EN.water), 'm³'), 'kpi-water', 'droplets'));
   box.appendChild(kpis);
+  box.appendChild(kostenCard());
   // 1) Energiestromen over de volle breedte
   const mid = el('div', 'en-row2 en-wide');
   const sc = energyCardV3('Energiestromen en onderdelen', 'en-schema', 'zap');
@@ -3217,7 +3217,7 @@ function showPage(page) {
   if (page === 'cams') renderCams();
   if (page === 'lights') renderLights();
   if (page === 'climate') { renderClimate(); requestClimateHistory(); }
-  if (page === 'energy') { requestEnergyHistory(); renderEnergyPage(); }
+  if (page === 'energy') { requestEnergyHistory(); send({ type: 'kosten_req' }); renderEnergyPage(); }
   if (page === 'vehicles') { requestVehicleHistory(); renderVehicles(); }
   if (page === 'music') renderMusic();
   if (page === 'garden') { requestGardenHistory(); renderGarden(); }
@@ -3414,7 +3414,7 @@ function wsUrl() {
 }
 function connect() {
   ws = new WebSocket(wsUrl());
-  ws.onopen = () => { retry = 0; };
+  ws.onopen = () => { retry = 0; send({ type: 'kosten_req' }); };
   ws.onmessage = (e) => {
     let m;
     try { m = JSON.parse(e.data); } catch { return; }
@@ -3448,6 +3448,8 @@ function connect() {
     } else if (m.type === 'waste') {
       waste = { configured: !!m.configured, events: Array.isArray(m.events) ? m.events : [] };
       schedule();
+    } else if (m.type === 'kosten') {
+      kostenState = m; if (currentPage === 'energy') renderEnergyPage(); renderKostenHome();
     } else if (m.type === 'agenda') {
       agenda = { configured: !!m.configured, events: Array.isArray(m.events) ? m.events : [] };
       schedule();
@@ -4319,3 +4321,57 @@ function pulseCheck() {
   }
 }
 
+
+// Energiekosten (0.2.154): tabel onder de tegels, uit de server (HA-statistieken x tarieven).
+let kostenState = null;
+function kostenCard() {
+  const c = el('section', 'card en-kosten');
+  c.appendChild(el('div', 'lbl', 'Kosten (€)'));
+  const tbl = el('div', 'ek-tbl');
+  const kop = el('div', 'ek-row ek-kop');
+  for (const t of ['', 'Vandaag', 'Gisteren', 'Maand', 'Jaar']) kop.appendChild(el('span', null, t));
+  tbl.appendChild(kop);
+  const rijen = kostenState && kostenState.rijen ? kostenState.rijen : null;
+  for (const [key, lab] of [['elec', 'Elektriciteit'], ['gas', 'Gas'], ['water', 'Water']]) {
+    const r = el('div', 'ek-row');
+    r.appendChild(el('span', 'ek-lab', lab));
+    for (const p of ['vandaag', 'gisteren', 'maand', 'jaar']) {
+      const v = rijen && rijen[key] ? rijen[key][p] : null;
+      r.appendChild(el('span', 'ek-val', v === null || v === undefined ? '–' : '€ ' + v.toLocaleString('nl-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })));
+    }
+    tbl.appendChild(r);
+  }
+  c.appendChild(tbl);
+  return c;
+}
+
+// Energiekosten op het Overzicht (0.2.154): vandaag tegenover gisteren, elektriciteit, gas en water.
+function renderKostenHome() {
+  const box = document.getElementById('kosten-home');
+  if (!box) return;
+  box.replaceChildren();
+  box.appendChild(el('div', 'lbl', 'Energiekosten: vandaag tegenover gisteren'));
+  const rijen = kostenState && kostenState.rijen ? kostenState.rijen : null;
+  const tbl = el('div', 'kh-tbl');
+  const kop = el('div', 'kh-row kh-kop');
+  for (const t of ['', 'Vandaag', 'Gisteren', 'Verschil']) kop.appendChild(el('span', null, t));
+  tbl.appendChild(kop);
+  const fmt = (v) => v === null || v === undefined ? '–' : '€ ' + v.toLocaleString('nl-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  for (const [key, lab] of [['elec', 'Elektriciteit'], ['gas', 'Gas'], ['water', 'Water']]) {
+    const v = rijen && rijen[key] ? rijen[key].vandaag : null;
+    const g = rijen && rijen[key] ? rijen[key].gisteren : null;
+    const r = el('div', 'kh-row');
+    r.appendChild(el('span', 'kh-lab', lab));
+    r.appendChild(el('span', 'kh-val', fmt(v)));
+    r.appendChild(el('span', 'kh-val', fmt(g)));
+    let verschil = '–';
+    if (v !== null && v !== undefined && g !== null && g !== undefined) {
+      const d = Math.round((v - g) * 100) / 100;
+      verschil = (d > 0 ? '▲ +' : d < 0 ? '▼ ' : '= ') + fmt(Math.abs(d)).replace('€ ', '€');
+    }
+    r.appendChild(el('span', 'kh-val kh-diff', verschil));
+    tbl.appendChild(r);
+  }
+  box.appendChild(tbl);
+}
+setInterval(() => { send({ type: 'kosten_req' }); }, 15 * 60e3);

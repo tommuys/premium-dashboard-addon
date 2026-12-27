@@ -2559,3 +2559,23 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 @keyframes xsBob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
 @keyframes xsWave{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(-55deg)}}
 @media (prefers-reduced-motion: reduce){.xs-peek{display:none}}
+
+/* 0.2.154: energiekosten-tabel op de Energie-pagina */
+.en-kosten{padding:12px 18px}
+.ek-tbl{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.ek-row{display:grid;grid-template-columns:200px repeat(4,minmax(0,1fr));gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid rgba(150,190,255,.12)}
+.ek-kop{font-size:13px;color:#9fb0cf;text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid rgba(150,190,255,.25)}
+.ek-lab{font-size:17px;color:#dbe4f7}
+.ek-val{font-size:20px;color:#eef3ff;text-align:right}
+.energypage .en-kosten{flex:0 0 auto !important;min-height:190px !important;height:auto !important;overflow:visible !important}
+.energypage .en-kosten .ek-tbl{margin-top:8px}
+
+/* 0.2.154: energiekosten-tegel op het Overzicht, vervangt de twee airco-tegels (nu één tegel over twee kolommen) */
+#kosten-home{grid-column:5 / span 8;grid-row:2}
+.top3 #kosten-home{grid-column:2 / span 2 !important;grid-row:auto !important;min-height:0;display:flex;flex-direction:column;padding:14px 18px}
+.kh-tbl{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.kh-row{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(150,190,255,.12)}
+.kh-kop{font-size:13px;color:#9fb0cf;text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid rgba(150,190,255,.25)}
+.kh-lab{font-size:19px;color:#dbe4f7}
+.kh-val{font-size:24px;color:#eef3ff;text-align:right}
+.kh-diff{font-size:18px;color:#c9d6ea}

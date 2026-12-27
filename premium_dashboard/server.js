@@ -525,6 +525,57 @@ function aftList() {
   }
   return { items, errors, dup };
 }
+// Energiekosten (0.2.154): verbruik uit de HA-statistieken per dag (licht) x tarieven uit de opties.
+const KOSTEN_IDS = {
+  dal: 'sensor.electricity_meter_energieverbruik_tarief_1', piek: 'sensor.electricity_meter_energieverbruik_tarief_2',
+  injDal: 'sensor.electricity_meter_energieproductie_tarief_1', injPiek: 'sensor.electricity_meter_energieproductie_tarief_2',
+  gas: 'sensor.gas_meter_gasverbruik', water: 'sensor.water_meter_waterverbruik',
+};
+const KOSTEN_BRUSSEL = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Brussels', year: 'numeric', month: '2-digit', day: '2-digit' });
+function dagSleutel(ms) { return KOSTEN_BRUSSEL.format(new Date(ms)); }
+let kostenCache = null, kostenAt = 0;
+async function kostenBereken() {
+  if (kostenCache && Date.now() - kostenAt < 15 * 60e3) return kostenCache;
+  const nu = Date.now();
+  const jaarStart = Date.UTC(Number(dagSleutel(nu).slice(0, 4)) - 1, 11, 31);
+  const r = await request({ type: 'recorder/statistics_during_period', start_time: new Date(jaarStart).toISOString(), end_time: new Date(nu).toISOString(), statistic_ids: Object.values(KOSTEN_IDS), period: 'day', types: ['change'] });
+  if (!r.success || !r.result) return null;
+  const perDag = (id) => {
+    const m = {};
+    for (const pt of (r.result[id] || [])) {
+      const ms = typeof pt.start === 'number' ? pt.start : Date.parse(pt.start);
+      if (!Number.isFinite(ms)) continue;
+      const k = dagSleutel(ms); m[k] = (m[k] || 0) + (Number(pt.change) || 0);
+    }
+    return m;
+  };
+  const M = {}; for (const k of Object.keys(KOSTEN_IDS)) M[k] = perDag(KOSTEN_IDS[k]);
+  const vandaag = dagSleutel(nu), gisteren = dagSleutel(nu - 864e5);
+  const periodes = {
+    vandaag: (d) => d === vandaag, gisteren: (d) => d === gisteren,
+    maand: (d) => d.slice(0, 7) === vandaag.slice(0, 7) && d <= vandaag,
+    jaar: (d) => d.slice(0, 4) === vandaag.slice(0, 4) && d <= vandaag,
+  };
+  const som = (m, f) => Object.keys(m).reduce((a, d) => (f(d) ? a + m[d] : a), 0);
+  const T = TARIFFS, rijen = { elec: {}, gas: {}, water: {} };
+  for (const p of Object.keys(periodes)) {
+    const f = periodes[p];
+    const dal = som(M.dal, f), piek = som(M.piek, f), injDal = som(M.injDal, f), injPiek = som(M.injPiek, f);
+    const inj = injDal + injPiek;
+    const elec = (T.stroom_dal != null && T.stroom_piek != null) ? dal * T.stroom_dal + piek * T.stroom_piek - (T.injectie != null ? inj * T.injectie : 0) : null;
+    rijen.elec[p] = elec === null ? null : Math.round(elec * 100) / 100;
+    const gas = som(M.gas, f), water = som(M.water, f);
+    rijen.gas[p] = T.gas != null ? Math.round(gas * T.gas * 100) / 100 : null;
+    rijen.water[p] = T.water != null ? Math.round(water * T.water * 100) / 100 : null;
+  }
+  kostenCache = { type: 'kosten', rijen, tarieven: Object.keys(T).length > 0 };
+  kostenAt = Date.now();
+  return kostenCache;
+}
+async function handleKosten(client) {
+  const k = await kostenBereken().catch(() => null);
+  if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(k || { type: 'kosten', rijen: null }));
+}
 function aftPublic() {
   const l = aftList();
   const agendaCount = AFT_CUSTOM.items.filter((c) => c.source === 'agenda').length;
@@ -1331,6 +1382,7 @@ wss.on('connection', (client) => {
     if (msg.type === 'ma_search') { handleMaSearch(client, msg); return; }
     if (msg.type === 'ma_play') { handleMaPlay(client, msg); return; }
   if (msg.type === 'countdown_get') { client.send(JSON.stringify(aftPublic())); return; }
+  if (msg.type === 'kosten_req') { handleKosten(client); return; }
   if (msg.type && msg.type.startsWith('countdown_')) { handleCountdownMsg(client, msg).catch((e) => console.error('Aftelling mislukt: ' + (e && e.message ? e.message : e))); return; }
   if (msg.type === 'agenda_year') { sendAgendaYear(client).catch((e) => console.error('Agenda-jaar mislukt: ' + (e && e.message ? e.message : e))); return; }
   if (msg.type === 'weather_req') { sendWeatherDetail(client).catch((e) => console.error('Weerdetail mislukt: ' + (e && e.message ? e.message : e))); return; }
