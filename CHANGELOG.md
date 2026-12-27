@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.156
+- Diagnose energiekosten: logregels wanneer een scherm verbindt en wanneer een kostenaanvraag binnenkomt.
+- Versienummer in de server gelijk getrokken met de add-on-versie.
+
+
 ## 0.2.155
 - Energiekosten: logregels in het logboek van de add-on om te zien of de statistieken van Home Assistant beschikbaar zijn.
 

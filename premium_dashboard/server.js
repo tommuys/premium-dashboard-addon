@@ -575,6 +575,7 @@ async function kostenBereken() {
   return kostenCache;
 }
 async function handleKosten(client) {
+  console.log('Kosten: aanvraag van scherm ontvangen' + (kostenCache && Date.now() - kostenAt < 15 * 60e3 ? ' (uit cache)' : ''));
   const k = await kostenBereken().catch(() => null);
   if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(k || { type: 'kosten', rijen: null }));
 }
@@ -1371,6 +1372,7 @@ setInterval(() => {
 
 wss.on('connection', (client) => {
   browsers.add(client);
+  console.log('Scherm verbonden (' + browsers.size + ' actief)');
   let tokens = RATE_PER_SEC;
   const refill = setInterval(() => { tokens = RATE_PER_SEC; }, 1000);
   client.send(JSON.stringify({ type: 'snapshot', connected: haReady, states: [...states.values()].map(clean), forecast: forecastCache, agenda: agendaState(), waste: wasteState(), countdowns: aftList().items, rooms: ROOM_INFO, tariffs: TARIFFS, agendaCals: AGENDA_CALS, vehicles: VEH_EXTRA, cameraMelding: CAMERA_MELDING, speakers: SPEAKERS, garden: GARDEN_EXTRA, roles: ROLES, version: APP_VERSION }));
