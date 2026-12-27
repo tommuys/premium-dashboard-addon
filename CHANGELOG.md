@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.161
+- Overzicht: energiekosten met totaalrij, verschil in euro en procent (groen bij lager, rood bij hoger); de hele tegel opent de energiepagina.
+- Gezinsagenda: blok 'Lopend' voor meerdaagse afspraken die al begonnen zijn; leesbaardere tijden en titels.
+- Afvalkalender: de seizoensanimatie (kerstman) verschijnt niet meer op tegels met tekst.
+- Voertuigen: grotere actieradius en een laadpaalstatus met icoon en kleur.
+- Binnentemperatuur boven en beneden als compacte chip; klikken opent de airco-pagina.
+- Energiepagina: historiek per uur voor Vandaag en Gisteren; vergelijking alleen met gelijke periodes; onvolledige periodes zijn herkenbaar; kwartierpieken uit het vermogensverloop (geschat).
+- Energietarieven instelbaar in het dashboard (Configuratiecentrum), opgeslagen in de add-on-datamap.
+- Netafname op één berekening; energiestromen passen op het scherm en zijn klikbaar.
+- Bevat ook de wijzigingen van de niet-gepubliceerde versies 0.2.159 en 0.2.160.
+
+
 ## 0.2.158
 - Energiekosten: datumberekening onafhankelijk van de taalinstelling van de server (oorzaak van de fout 'Invalid time value').
 

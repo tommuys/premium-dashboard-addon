@@ -197,6 +197,7 @@ function renderSettings() {
   box.appendChild(head);
 
   if (settingsCat) { const bk = el('button', 'lp-chip', '← Configuratiecentrum'); bk.type = 'button'; bk.addEventListener('click', () => { settingsCat = null; renderSettings(); }); box.appendChild(bk); }
+  if (settingsCat === 'energie') box.appendChild(tariefCard());
   // Rij 1: tegels en menuvolgorde
   const row1 = el('div', 'set-row');
   const c1 = setCard('Tegels op het overzicht', 'Uitgeschakelde tegels verdwijnen; de overige blijven op hun plek.');
@@ -427,9 +428,6 @@ function renderSettings() {
   cMu.appendChild(segmented(speakerList().map((sp) => [sp.id, sp.room]), s.standaardSpeler || musicSel, (v) => { s.standaardSpeler = v; saveSettings(); musicSel = v; renderSettings(); }, 'Standaardspeler'));
   cMu.appendChild(el('div', 'set-hint', 'Bronnen per speaker: TV, Radio en Spotify, zoals de speaker ze aanbiedt.'));
   box.appendChild(cMu);
-  const cEn = setCard('Energietarieven', 'Voorlopig niet grafisch beheerbaar.');
-  cEn.appendChild(el('div', 'set-hint', 'Tarieven en vaste kosten staan in de serveropties (energie_tarieven). Ze gelden centraal voor alle schermen.'));
-  box.appendChild(cEn);
   const cAg = setCard('Agenda', 'Centraal: gelden voor alle schermen.');
   cAg.appendChild(el('div', 'set-hint', 'Zichtbare kalenders: ' + (agendaCals.length ? agendaCals.map((c) => calName(c)).join(', ') : 'nog geen (serveropties: agenda_calendars).')));
   cAg.appendChild(el('div', 'set-hint', 'Verjaardagen komen van het tabblad Aftellen.'));
@@ -626,6 +624,7 @@ const SET_CATS = [
   ['systeem', 'Systeem', 'settings', 'Versie, verbinding, diagnostiek en beveiliging', 'centraal'],
 ];
 const CAT_OF_TITLE = {
+  'Energietarieven': 'energie',
   'Tegels op het overzicht': 'dashboard', 'Volgorde van het menu': 'dashboard', 'Volgorde rechterkolom': 'dashboard',
   'Schermprofiel': 'scherm', 'Kioskmodus': 'scherm',
   'Iconen kamers': 'verlicht', 'Ruimte-indeling': 'verlicht', 'Volgorde ruimtes': 'verlicht', 'Sfeermodi (scènes)': 'verlicht',
@@ -669,3 +668,72 @@ function applyCategoryView(box) {
 
 // Klimaathistoriek elke 5 minuten verversen terwijl de klimaatpagina open staat (anders blijven metingen uren oud).
 setInterval(() => { if (currentPage === 'climate') { climateRequested = ''; requestClimateHistory(); } }, 5 * 60 * 1000);
+
+
+// ---------- Energietarieven instelbaar in het dashboard (0.2.159) ----------
+// Waarden komen van de server (/data/tarieven.json); opslaan gebeurt via de server met validatie.
+let tariefState = null;     // { waarden, grenzen, bron }
+let tariefStatus = '';      // statusregel onder de knop
+let tariefFouten = [];
+const TARIEF_VELDEN = [
+  ['stroom_piek', 'Elektriciteit dag / piek', 'tarief 1 · OBIS 1.8.1'],
+  ['stroom_dal', 'Elektriciteit nacht / dal', 'tarief 2 · OBIS 1.8.2'],
+  ['injectie', 'Injectievergoeding', 'OBIS 2.8.1 / 2.8.2'],
+  ['gas', 'Gas', 'per m³'],
+  ['water', 'Water', 'per m³'],
+];
+function tariefEenheid(sleutel) { return sleutel === 'gas' || sleutel === 'water' ? '€ per m³' : '€ per kWh'; }
+function handleTarievenMsg(m) {
+  if (m.type === 'tarieven') {
+    tariefState = { waarden: m.waarden || {}, grenzen: m.grenzen || {}, bron: m.bron || '' };
+    tariefFouten = []; tariefStatus = 'Opgeslagen en actief. Kosten worden direct opnieuw berekend.';
+    if (typeof currentPage !== 'undefined' && currentPage === 'settings' && settingsCat === 'energie') renderSettings();
+  } else if (m.type === 'tarieven_fout') {
+    tariefFouten = m.fouten || ['Onbekende fout.']; tariefStatus = 'Niet opgeslagen. Corrigeer de velden hieronder.';
+    if (typeof currentPage !== 'undefined' && currentPage === 'settings' && settingsCat === 'energie') renderSettings();
+  }
+}
+function tariefCard() {
+  const c = setCard('Energietarieven', 'Gebruikt voor de kostenberekening. Wijzigingen gelden meteen en blijven bewaard, ook na herstart.');
+  if (!tariefState) { send({ type: 'tarieven_get' }); c.appendChild(el('div', 'set-sub', 'Tarieven laden…')); return c; }
+  const grid = el('div', 'tar-grid');
+  const inputs = {};
+  for (const [sleutel, label, hint] of TARIEF_VELDEN) {
+    const rij = el('div', 'tar-rij');
+    const lab = el('div', 'tar-lab'); lab.appendChild(el('div', 'tar-naam', label)); lab.appendChild(el('div', 'tar-hint', hint)); rij.appendChild(lab);
+    const veld = el('div', 'tar-veld');
+    const inp = document.createElement('input');
+    inp.type = 'text'; inp.inputMode = 'decimal'; inp.className = 'tar-input'; inp.autocomplete = 'off';
+    const huidig = tariefState.waarden[sleutel];
+    inp.value = huidig === undefined || huidig === null ? '' : Number(huidig).toLocaleString('nl-BE', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+    inp.setAttribute('aria-label', label + ' (' + tariefEenheid(sleutel) + ')');
+    veld.appendChild(inp);
+    veld.appendChild(el('span', 'tar-eenh', tariefEenheid(sleutel)));
+    rij.appendChild(veld);
+    grid.appendChild(rij);
+    inputs[sleutel] = inp;
+  }
+  c.appendChild(grid);
+  const knoppen = el('div', 'tar-knoppen');
+  const save = el('button', 'lp-chip tar-save', 'Opslaan'); save.type = 'button';
+  save.addEventListener('click', () => {
+    const waarden = {}; const fouten = [];
+    for (const [sleutel, label] of TARIEF_VELDEN) {
+      const ruw = inputs[sleutel].value.trim().replace(',', '.');
+      if (ruw === '') { fouten.push(label + ': vul een bedrag in'); continue; }
+      const getal = Number(ruw);
+      const g = (tariefState.grenzen || {})[sleutel] || [0, 10];
+      if (!Number.isFinite(getal) || getal < g[0] || getal > g[1]) { fouten.push(label + ': geef een getal tussen ' + g[0] + ' en ' + g[1]); continue; }
+      waarden[sleutel] = getal;
+    }
+    if (fouten.length) { tariefFouten = fouten; tariefStatus = 'Niet opgeslagen. Corrigeer de velden hieronder.'; renderSettings(); return; }
+    tariefStatus = 'Opslaan…';
+    send({ type: 'tarieven_set', waarden });
+  });
+  knoppen.appendChild(save);
+  knoppen.appendChild(el('span', 'tar-status', tariefStatus));
+  c.appendChild(knoppen);
+  if (tariefFouten.length) { const ul = el('ul', 'tar-fouten'); for (const f of tariefFouten) ul.appendChild(el('li', null, f)); c.appendChild(ul); }
+  c.appendChild(el('div', 'tar-voet', 'Bron: ' + (tariefState.bron === 'dashboard' ? 'instelling in dit dashboard' : 'add-on-configuratie (eerste keer opslaan neemt het over)') + '. Bedragen zijn indicatief; controleer ze met je factuur.'));
+  return c;
+}

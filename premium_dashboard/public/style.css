@@ -2579,3 +2579,84 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .kh-lab{font-size:19px;color:#dbe4f7}
 .kh-val{font-size:24px;color:#eef3ff;text-align:right}
 .kh-diff{font-size:18px;color:#c9d6ea}
+
+/* Energiepagina 0.2.159: kostentabel met week, injectie en totaal; vijf KPI-tegels */
+.energypage .en-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+.energypage .kpi-kosten .en-kpi-val{color:#9fd4ff}
+.ek-row{grid-template-columns:200px repeat(5,minmax(0,1fr))}
+.ek-kop .ek-val{font-size:13px;text-align:right}
+.ek-inj .ek-lab,.ek-inj .ek-val{color:#f0b07a}
+.ek-totaal{border-top:1px solid rgba(150,190,255,.35);border-bottom:none;margin-top:4px;padding:8px 10px;border-radius:10px;background:linear-gradient(90deg,rgba(60,110,230,.22),rgba(60,110,230,.08))}
+.ek-totaal .ek-lab,.ek-totaal .ek-val{font-weight:600;color:#ffffff;font-size:20px}
+.ek-voet{font-size:14px;color:#8fa3c9;margin-top:6px}
+
+/* Energietarieven-instelling (0.2.159) */
+.tar-grid{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.tar-rij{display:grid;grid-template-columns:1fr 320px;gap:14px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(150,190,255,.12)}
+.tar-naam{font-size:18px;color:#e6eefc}
+.tar-hint{font-size:13px;color:#8fa3c9;margin-top:2px}
+.tar-veld{display:flex;align-items:center;gap:10px}
+.tar-input{width:150px;height:52px;font-size:24px;text-align:right;padding:0 14px;border-radius:12px;border:1px solid rgba(150,190,255,.35);background:rgba(10,20,45,.7);color:#f2f6ff}
+.tar-input:focus{outline:2px solid #6aa8ff;outline-offset:1px}
+.tar-eenh{font-size:15px;color:#b9c6e0;white-space:nowrap}
+.tar-knoppen{display:flex;align-items:center;gap:16px;margin-top:14px}
+.tar-save{font-size:18px;padding:10px 26px}
+.tar-status{font-size:15px;color:#9fd4ff}
+.tar-fouten{margin:10px 0 0;padding-left:20px;color:#ffb3a7;font-size:15px}
+.tar-voet{font-size:13px;color:#8fa3c9;margin-top:12px}
+.tar-save{background:linear-gradient(180deg,#4f8dff,#2d62d6);border:1px solid rgba(160,200,255,.5);color:#fff;border-radius:14px;box-shadow:0 6px 18px rgba(40,90,200,.35);font-weight:600}
+.tar-save:active{transform:translateY(1px)}
+
+/* Energie: historiek, detail en aanvullende statistieken (0.2.160) */
+.hk-top{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.hk-top .cl-title{flex:1;min-width:280px}
+.hk-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.hk-open{white-space:nowrap}
+.hk-svg{width:100%;height:auto;display:block;max-height:300px}
+.hk-x{font-size:15px;fill:#9fb0cf;text-anchor:start}
+.hk-base{stroke:rgba(150,190,255,.3);stroke-width:1}
+.hk-leg{font-size:14px;color:#8fa3c9;margin:2px 0 6px}
+.hk-note{font-size:14px;color:#8fa3c9;margin-top:8px;line-height:1.35}
+.hk-grafiek,.hk-tot,.hk-kw,.hk-extra,.hk-detail{padding:12px 16px}
+.hk-xgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:8px}
+.hk-xtile{background:rgba(20,36,72,.55);border:1px solid rgba(150,190,255,.14);border-radius:14px;padding:10px 12px;min-height:76px}
+.hk-xt{font-size:14px;color:#b9c6e0}
+.hk-xv{font-size:26px;color:#eef3ff;font-weight:300;margin-top:2px}
+.hk-xs{font-size:13px;color:#8fa3c9;margin-top:2px}
+.hk-xtile:has(.hk-xv:empty){opacity:.6}
+.energypage .en-flow3 .en-svg{cursor:default}
+.energypage .en-node{cursor:pointer}
+.energypage .en-node:hover .en-box{stroke:rgba(160,200,255,.55)}
+.hk-btn{background:linear-gradient(180deg,rgba(60,100,190,.55),rgba(30,55,120,.55));border:1px solid rgba(150,190,255,.38);color:#eaf2ff;border-radius:14px;padding:10px 18px;font-size:17px;cursor:pointer;white-space:nowrap}
+.hk-btn:active{transform:translateY(1px)}
+.hk-open{font-size:17px;padding:10px 18px;white-space:nowrap}
+.hk-xv.hk-nc{font-size:20px;color:#8fa3c9;font-weight:400;margin-top:8px}
+.energypage .en-flow3 .en-svg{max-width:1150px;margin:0 auto}
+.hk-badge{display:inline-block;margin-top:6px;font-size:14px;padding:4px 12px;border-radius:999px;border:1px solid}
+.hk-badge.ok{color:#9fe8b8;border-color:rgba(95,227,154,.45);background:rgba(95,227,154,.10)}
+.hk-badge.warn{color:#ffd29a;border-color:rgba(245,165,36,.5);background:rgba(245,165,36,.12)}
+.hk-kwv{font-size:40px;color:#eef3ff;margin-top:6px}
+
+/* Overzicht 0.2.161 */
+.kh-good{color:#5fe39a !important}
+.kh-bad{color:#ff7b6b !important}
+.kh-same{color:#b9c6e0 !important}
+.kh-h{font-size:13px;text-transform:uppercase;letter-spacing:.4px;color:#9fb0cf}
+.kh-totaal{border-top:1px solid rgba(150,190,255,.35);font-weight:600;border-radius:10px;padding:6px 8px;background:linear-gradient(90deg,rgba(60,110,230,.24),rgba(60,110,230,.08))}
+.kh-totaal .kh-lab,.kh-totaal .kh-val{color:#fff;font-size:19px}
+#kosten-home:hover{border-color:rgba(160,200,255,.45)}
+.lp-rij{display:flex;align-items:center;gap:8px;font-size:17px;margin-top:6px}
+.lp-rij .ico{width:22px;height:22px;flex:none}
+.lp-laadt{color:#ffb35c}.lp-vrij{color:#5fe39a}.lp-uit,.lp-onb{color:#8fa3c9}
+.qb.temp .qb-sub,.qb.temp{min-width:0}
+.alist .atime{font-size:20px;font-weight:600;color:#a9cfff;min-width:96px;white-space:nowrap}
+.alist .atitle{font-size:21px;color:#eef3ff;line-height:1.25}
+.alist .aday.lopend .dhead{color:#ffd98a}
+.veh .rng{font-size:30px;font-weight:300;color:#eef3ff}
+.hello{margin-bottom:16px}
+.climchip{min-width:0;flex:0 0 auto}
+.climchip .climnum{font-size:26px;white-space:nowrap}
+.climchip .climnum small{font-size:13px;color:#9fb0cf;margin-right:2px}
+.cars .veh{padding-top:4px;padding-bottom:0}
+.cars .lp-rij{margin-top:2px;font-size:15px}
+.cars .lp-rij .ico{width:18px;height:18px}
