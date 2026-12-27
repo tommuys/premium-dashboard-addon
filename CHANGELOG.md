@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.157
+- Diagnose energiekosten: elke kostenberekening en elke fout wordt nu in het logboek van de add-on gezet.
+
+
 ## 0.2.156
 - Diagnose energiekosten: logregels wanneer een scherm verbindt en wanneer een kostenaanvraag binnenkomt.
 - Versienummer in de server gelijk getrokken met de add-on-versie.

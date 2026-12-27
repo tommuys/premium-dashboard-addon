@@ -537,6 +537,7 @@ let kostenCache = null, kostenAt = 0;
 async function kostenBereken() {
   if (kostenCache && Date.now() - kostenAt < 15 * 60e3) return kostenCache;
   const nu = Date.now();
+  console.log('Kosten: berekening gestart, vraag naar Home Assistant');
   const jaarStart = Date.UTC(Number(dagSleutel(nu).slice(0, 4)) - 1, 11, 31);
   const r = await request({ type: 'recorder/statistics_during_period', start_time: new Date(jaarStart).toISOString(), end_time: new Date(nu).toISOString(), statistic_ids: Object.values(KOSTEN_IDS), period: 'day', types: ['change'] });
   if (!r.success || !r.result) { console.error('Kosten: statistieken ophalen mislukt: ' + (r.error && r.error.message ? r.error.message : 'onbekende fout')); return null; }
@@ -576,7 +577,7 @@ async function kostenBereken() {
 }
 async function handleKosten(client) {
   console.log('Kosten: aanvraag van scherm ontvangen' + (kostenCache && Date.now() - kostenAt < 15 * 60e3 ? ' (uit cache)' : ''));
-  const k = await kostenBereken().catch(() => null);
+  const k = await kostenBereken().catch((e) => { console.log('Kosten: fout bij berekenen: ' + (e && e.message ? e.message : e)); return null; });
   if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(k || { type: 'kosten', rijen: null }));
 }
 function aftPublic() {
