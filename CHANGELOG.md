@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.155
+- Energiekosten: logregels in het logboek van de add-on om te zien of de statistieken van Home Assistant beschikbaar zijn.
+
+
 ## 0.2.154
 - Energiekosten: tabel op de Energie-pagina (elektriciteit, gas, water over vandaag, gisteren, maand en jaar), uit de HA-statistieken en de tarieven in de opties.
 - Overzicht: de twee airco-tegels vervangen door één tegel met energiekosten vandaag tegenover gisteren.

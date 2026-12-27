@@ -539,7 +539,9 @@ async function kostenBereken() {
   const nu = Date.now();
   const jaarStart = Date.UTC(Number(dagSleutel(nu).slice(0, 4)) - 1, 11, 31);
   const r = await request({ type: 'recorder/statistics_during_period', start_time: new Date(jaarStart).toISOString(), end_time: new Date(nu).toISOString(), statistic_ids: Object.values(KOSTEN_IDS), period: 'day', types: ['change'] });
-  if (!r.success || !r.result) return null;
+  if (!r.success || !r.result) { console.error('Kosten: statistieken ophalen mislukt: ' + (r.error && r.error.message ? r.error.message : 'onbekende fout')); return null; }
+  const aantal = Object.fromEntries(Object.keys(KOSTEN_IDS).map((k) => [k, (r.result[KOSTEN_IDS[k]] || []).length]));
+  console.log('Kosten: statistieken ontvangen per meter (aantal dagen): ' + JSON.stringify(aantal));
   const perDag = (id) => {
     const m = {};
     for (const pt of (r.result[id] || [])) {
