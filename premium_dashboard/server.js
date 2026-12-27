@@ -531,8 +531,9 @@ const KOSTEN_IDS = {
   injDal: 'sensor.electricity_meter_energieproductie_tarief_1', injPiek: 'sensor.electricity_meter_energieproductie_tarief_2',
   gas: 'sensor.gas_meter_gasverbruik', water: 'sensor.water_meter_waterverbruik',
 };
-const KOSTEN_BRUSSEL = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Brussels', year: 'numeric', month: '2-digit', day: '2-digit' });
-function dagSleutel(ms) { return KOSTEN_BRUSSEL.format(new Date(ms)); }
+const KOSTEN_BRUSSEL = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Brussels', year: 'numeric', month: '2-digit', day: '2-digit' });
+// Los van de taalinstelling van de server: onderdelen ophalen en zelf samenstellen als JJJJ-MM-DD.
+function dagSleutel(ms) { const d = {}; for (const x of KOSTEN_BRUSSEL.formatToParts(new Date(ms))) d[x.type] = x.value; return d.year + '-' + d.month + '-' + d.day; }
 let kostenCache = null, kostenAt = 0;
 async function kostenBereken() {
   if (kostenCache && Date.now() - kostenAt < 15 * 60e3) return kostenCache;

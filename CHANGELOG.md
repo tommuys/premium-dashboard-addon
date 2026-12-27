@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.158
+- Energiekosten: datumberekening onafhankelijk van de taalinstelling van de server (oorzaak van de fout 'Invalid time value').
+
+
 ## 0.2.157
 - Diagnose energiekosten: elke kostenberekening en elke fout wordt nu in het logboek van de add-on gezet.
 
