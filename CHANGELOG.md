@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.153
+- Muziekzoeken sneller: eerst in de eigen bibliotheek van Music Assistant, daarna pas het hele aanbod.
+
+
 ## 0.2.152
 - Tandenborstel-functies verwijderd (teller, tegel en instellingen). Overzicht terug naar de indeling van voor de tandenborstels. De kerstman duikt weer op achter de tegels.
 

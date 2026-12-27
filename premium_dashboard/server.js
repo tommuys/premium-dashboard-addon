@@ -761,15 +761,17 @@ async function handleMaSearch(client, msg) {
   const cap = q.split(' ').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
   const kind = MA_KINDS[msg.kind] ? msg.kind : 'artist';
   const t0 = Date.now();
-  const tryQ = async (term) => {
-    const r = await request({ type: 'call_service', domain: 'music_assistant', service: 'search', service_data: { config_entry_id: entry, name: term, media_type: [kind], limit: 10, library_only: false }, return_response: true });
+  // Eerst de eigen bibliotheek (snel); pas daarna het hele aanbod (traag, externe diensten).
+  const tryQ = async (term, bibliotheek) => {
+    const r = await request({ type: 'call_service', domain: 'music_assistant', service: 'search', service_data: { config_entry_id: entry, name: term, media_type: [kind], limit: 10, library_only: bibliotheek === true }, return_response: true }, 15000);
     if (!r.success) { console.error('Music Assistant zoeken mislukt (' + term + '): ' + (r.error && r.error.message ? r.error.message : 'onbekende fout')); return null; }
     const key = MA_KINDS[kind];
     return r.result && r.result.response && Array.isArray(r.result.response[key]) ? r.result.response[key] : [];
   };
-  let arts = await tryQ(cap);
-  if (arts === null) return reply({ error: 'Zoeken mislukt. Zie het logboek van de add-on.' });
-  if (!arts.length && cap !== q) { const alt = await tryQ(q); if (alt) arts = alt; }
+  let arts = await tryQ(cap, true);
+  if (arts === null) arts = [];
+  if (!arts.length) { const breed = await tryQ(cap, false); if (breed === null) return reply({ error: 'Zoeken mislukt. Zie het logboek van de add-on.' }); arts = breed; }
+  if (!arts.length && cap !== q) { const alt = await tryQ(q, false); if (alt) arts = alt; }
   const results = arts.slice(0, 10).map((a) => ({ name: String(a.name || '').slice(0, 80), uri: String(a.uri || ''), image: maImageOk(a.image) })).filter((a) => MA_URI_RE.test(a.uri));
   console.log('Music Assistant zoeken "' + q + '" (' + kind + '): ' + arts.length + ' gevonden, ' + results.length + ' bruikbaar, ' + (Date.now() - t0) + ' ms');
   if (arts.length && !results.length) return reply({ error: 'Resultaten gevonden, maar niet bruikbaar. Zie het logboek van de add-on.' });
