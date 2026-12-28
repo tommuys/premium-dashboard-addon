@@ -1,0 +1,304 @@
+/* Energie + Historiek & kosten (0.2.163). Wordt na style.css geladen.
+   Alle regels hangen onder #energypage: de id wint van de oude .energypage-regels (overflow, padding, en-*).
+   Stage = 1920x1080; de inhoud van de pagina is 1548 x 1012 px (zijbalk 300 px, marges 36/36/36/32).
+   Kleuren: goud = elektriciteit/afname/netto, oranje = gas, lichtblauw = water, groen = injectie/lagere kosten,
+   rood = hogere kosten, blauw = geschatte pieken. Minimale tekstgrootte 14 px (secundaire info), hoofdinfo >= 17 px. */
+
+#energypage.ep-page{
+  --ep-goud:#ffc86b;--ep-goud2:#ffd98a;--ep-gas:#ff9a3c;--ep-water:#7fd8ff;--ep-groen:#7fe0a0;--ep-rood:#ff7a6b;--ep-blauw:#8fb4ff;
+  --ep-lijn:rgba(150,190,255,.14);
+  display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:0;min-height:0;
+  overflow-x:hidden;overflow-y:auto;scrollbar-width:none;font-family:'Segoe UI',Inter,Arial,sans-serif;color:#f4f7ff}
+#energypage.ep-page::-webkit-scrollbar{display:none}
+#energypage.ep-overzicht{grid-template-rows:66px 134px 304px 262px minmax(0,1fr)}
+#energypage.ep-historiek{grid-template-rows:66px minmax(0,1fr) 436px}
+#energypage .ep-card{padding:14px 20px 12px;border-radius:24px;min-width:0;min-height:0;gap:0}
+#energypage button{font-family:inherit}
+
+/* ---------- Kop: titel, periode-knoppen, knop Historiek & kosten ---------- */
+#energypage .ep-head{display:flex;align-items:center;gap:18px;min-width:0;min-height:0}
+#energypage .ep-title{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px}
+#energypage .ep-trow{display:flex;align-items:center;gap:14px;min-width:0}
+#energypage .ep-title h2{font-size:38px;font-weight:300;letter-spacing:-.5px;line-height:1.08;white-space:nowrap}
+#energypage .ep-sub{font-size:18px;line-height:1.2;color:#c9d5ea;white-space:nowrap}
+#energypage .ep-warn{font-size:15px;line-height:1;padding:6px 12px;border-radius:999px;white-space:nowrap;color:#ffd98a;
+  background:rgba(255,200,110,.10);border:1px solid rgba(255,200,110,.34)}
+#energypage .ep-head-r{display:flex;align-items:center;gap:16px;flex:none}
+#energypage .ep-tabs{display:flex;gap:6px;flex:none}
+#energypage .ep-tab{height:54px;min-height:54px;padding:0 20px;border-radius:999px;font-size:20px;font-weight:500;color:#c9d5ea;cursor:pointer;white-space:nowrap;
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;background:rgba(255,255,255,.05);border:1px solid rgba(150,190,255,.22);touch-action:manipulation}
+#energypage .ep-tab.on{background:rgba(255,200,110,.18);border-color:rgba(255,200,110,.62);color:#fff3d6;font-weight:600}
+#energypage .ep-histbtn{height:60px;min-height:60px;padding:0 24px 0 20px;border-radius:999px;display:inline-flex;align-items:center;gap:12px;cursor:pointer;white-space:nowrap;
+  font-size:22px;font-weight:700;color:#241804;border:0;touch-action:manipulation;
+  background:linear-gradient(180deg,#ffdc8f 0%,#ffbf55 100%);box-shadow:0 10px 30px rgba(255,184,74,.32),inset 0 1px 0 rgba(255,255,255,.55)}
+#energypage .ep-histbtn .ico{width:28px;height:28px}
+#energypage .ep-histbtn-p{font-size:34px;line-height:1.1;margin-top:-4px;margin-left:2px}
+#energypage .hp-terug{height:54px;min-height:54px;padding:0 22px 0 14px;border-radius:999px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap;flex:none;
+  font-size:20px;font-weight:600;color:#e6edfb;background:rgba(255,255,255,.07);border:1px solid rgba(150,190,255,.3);touch-action:manipulation}
+#energypage .hp-terug-p{font-size:36px;line-height:1.1;margin-top:-5px;color:#ffd98a}
+
+/* ---------- Kaartkop ---------- */
+#energypage .ep-ch{display:flex;align-items:center;gap:10px;flex:none;height:30px;margin-bottom:4px;min-width:0}
+#energypage .ep-ch .ico{width:24px;height:24px;color:var(--ep-blauw)}
+#energypage .ep-ct{font-size:22px;font-weight:600;color:#f2f6ff;white-space:nowrap}
+#energypage .ep-cs{margin-left:auto;font-size:16px;color:#b9c6e0;white-space:nowrap}
+#energypage .ep-voet{font-size:15px;line-height:1.25;color:#aebbd6;margin-top:auto;padding-top:5px}
+#energypage .ep-leeg{font-size:19px;color:#aebbd6;padding:12px 0}
+#energypage .ep-leeg.klein{font-size:16px}
+#energypage .ep-leeg.mid{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:0 24px}
+#energypage .ep-leeg.mid b{font-size:26px;font-weight:300;color:#d5dfef}
+#energypage .ep-leeg.mid span{font-size:17px;color:#9fb0cf}
+#energypage .ep-ctbl.leeg{flex:1 1 auto}
+#energypage .ep-fout{grid-row:1 / -1;font-size:22px;color:#ff9d92;padding:24px}
+
+/* ---------- KPI-tegels (Netto kosten uiterst rechts, goud) ---------- */
+#energypage .ep-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;min-height:0}
+#energypage .ep-kpi{--k:#8fb4ff;padding:10px 16px 10px 24px;justify-content:space-between}
+#energypage .ep-kpi::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:4px;border-radius:0 4px 4px 0;background:var(--k);box-shadow:0 0 14px var(--k)}
+#energypage .ep-kpi.kpi-imp{--k:#ffc86b}
+#energypage .ep-kpi.kpi-exp{--k:#7fe0a0}
+#energypage .ep-kpi.kpi-gas{--k:#ff9a3c}
+#energypage .ep-kpi.kpi-water{--k:#7fd8ff}
+#energypage .ep-kpi.kpi-kosten{--k:#ffc86b;border-color:rgba(255,200,110,.6);
+  background:linear-gradient(158deg,rgba(255,200,110,.24) 0%,rgba(52,40,20,.70) 52%,rgba(16,14,24,.88) 100%);
+  box-shadow:inset 0 1px 0 rgba(255,236,190,.22),0 0 0 1px rgba(255,200,110,.14),0 24px 60px rgba(0,0,0,.5)}
+/* Vaste regelhoogtes (26 + 46 + 21 + 18 = 111 px binnen de 112 px van de tegel): alle tegels in de rij hebben dezelfde regels op dezelfde hoogte */
+#energypage .ep-kpi-top{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:600;color:#e6edfb;white-space:nowrap;line-height:1;height:26px;flex:none}
+#energypage .ep-kpi-top .ico{width:26px;height:26px;color:var(--k)}
+#energypage .ep-kpi-val{display:flex;align-items:baseline;gap:8px;white-space:nowrap;line-height:1;height:46px;flex:none;min-width:0}
+#energypage .ep-kpi-n{font-size:44px;font-weight:300;letter-spacing:-1px;font-variant-numeric:tabular-nums;color:#f4f7ff}
+#energypage .ep-kpis.lang .ep-kpi-n{font-size:37px}
+#energypage .ep-kpi-u{font-size:24px;color:#c9d5ea;font-weight:400}
+#energypage .ep-kpi-u.pre{font-size:34px;color:#ffd98a;font-weight:300}
+#energypage .ep-kpi-val.sm{align-items:center}
+#energypage .ep-kpi-val.sm .ep-kpi-n{font-size:27px;font-weight:400;letter-spacing:0;color:#c9d5ea}
+#energypage .ep-kpi.kpi-kosten .ep-kpi-n{color:#ffd98a;font-weight:400}
+#energypage .ep-kpi-s1{font-size:18px;line-height:21px;height:21px;flex:none;color:#d5dfef;white-space:nowrap}
+#energypage .ep-kpi-s1.groen{color:#7fe0a0;font-weight:600}
+#energypage .ep-kpi-s1.kl{font-size:16px;color:#aebbd6}
+#energypage .ep-kpi-s2{font-size:16px;line-height:18px;height:18px;flex:none;color:#aebbd6;white-space:nowrap}
+
+/* ---------- Kostentabel + berekening ---------- */
+#energypage .ep-mid{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:14px;min-height:0}
+#energypage .ep-ktbl{display:flex;flex-direction:column;flex:0 0 auto;min-height:0}
+#energypage .ep-kr{display:grid;grid-template-columns:236px repeat(5,minmax(0,1fr));align-items:stretch;height:34px;min-height:0;border-top:1px solid var(--ep-lijn);position:relative}
+#energypage .ep-knc{position:absolute;left:242px;right:6px;top:4px;bottom:4px;display:flex;align-items:center;justify-content:center;gap:10px;border:1px dashed rgba(159,176,208,.5);border-radius:9px;background:rgba(15,24,50,.92);font-size:17px;color:#aebbd6;white-space:nowrap;pointer-events:none}
+#energypage .ep-knc.geen,#energypage .ep-cc.ep-cnc.geen{border-style:dotted}
+#energypage .ep-knc b,#energypage .ep-cc.ep-cnc b{font-weight:600;color:#d5dfef}
+#energypage .ep-kr.ep-kkop{height:52px;border-top:0}
+#energypage .ep-kl{display:flex;align-items:center;font-size:19px;color:#dbe4f7;white-space:nowrap}
+#energypage .ep-kc{display:flex;align-items:center;justify-content:flex-end;padding:0 12px;font-size:20px;font-variant-numeric:tabular-nums;color:#f4f7ff;white-space:nowrap}
+#energypage .ep-kc.ep-kh{flex-direction:column;align-items:flex-end;justify-content:center;gap:0;min-height:0;height:100%;padding:0 12px;font-size:19px;font-weight:600;color:#c9d5ea;cursor:pointer;
+  background:none;border:0;touch-action:manipulation}
+#energypage .ep-kh small{font-size:14px;line-height:1.1;height:15px;font-weight:400;color:#aebbd6}
+#energypage .ep-kc.sel{background:rgba(255,200,110,.10);color:#ffe2a8;font-weight:600}
+#energypage .ep-kc.ep-kh.sel{background:rgba(255,200,110,.22);color:#fff3d6;border-radius:12px 12px 0 0;box-shadow:inset 0 2px 0 #ffc86b}
+#energypage .ep-kh.sel small{color:#ffd98a}
+#energypage .ep-kr.inj .ep-kl,#energypage .ep-kr.inj .ep-kc{color:#7fe0a0}
+#energypage .ep-kr.inj .ep-kc.sel{color:#9bf0b8}
+#energypage .ep-kr.tot{border-top:1px solid rgba(255,200,110,.38)}
+#energypage .ep-kr.tot .ep-kl{color:#ffd98a;font-weight:700}
+#energypage .ep-kr.tot .ep-kc{color:#ffd98a;font-weight:700;font-size:21px}
+#energypage .ep-kr.tot .ep-kc.sel{color:#fff0c8;border-radius:0 0 12px 12px;box-shadow:inset 0 -2px 0 rgba(255,200,110,.75)}
+#energypage .ep-ctbl{display:flex;flex-direction:column;flex:0 0 auto;min-height:0}
+#energypage .ep-cr{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);align-items:center;height:32px;border-top:1px solid var(--ep-lijn);font-size:18px}
+#energypage .ep-cr.ep-ckop{height:32px;border-top:0;font-size:15px;font-weight:600;color:#aebbd6}
+#energypage .ep-cc{padding:0 8px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;color:#e6edfb}
+#energypage .ep-cc:first-child{text-align:left;padding-left:0;color:#dbe4f7}
+#energypage .ep-cc.span3{grid-column:span 3;text-align:left}
+#energypage .ep-cc.span2{grid-column:span 2;text-align:left}
+#energypage .ep-cc.dim{color:#8f9bbb}
+#energypage .ep-cc.ep-cnc{display:flex;align-items:center;justify-content:center;gap:10px;height:24px;padding:0 10px;border:1px dashed rgba(159,176,208,.5);border-radius:8px;background:rgba(15,24,50,.92);font-size:16px;color:#aebbd6;text-align:left}
+#energypage .ep-cc.bedrag{font-weight:600;color:#f4f7ff}
+#energypage .ep-cr.inj .ep-cc{color:#7fe0a0}
+#energypage .ep-cr.tot{border-top:1px solid rgba(255,200,110,.38)}
+#energypage .ep-cr.tot .ep-cc:first-child,#energypage .ep-cr.tot .ep-cc.bedrag{color:#ffd98a;font-weight:700}
+#energypage .ep-cr.tot .ep-cc.bedrag{font-size:20px}
+
+/* ---------- Energiestroomschema (breed en laag) ---------- */
+#energypage .ep-flowcard{padding:10px 24px 10px}
+#energypage .ep-flow{flex:1 1 0;min-height:0;display:flex}
+#energypage .ep-svg{width:100%;height:100%;display:block}
+#energypage .ep-box{fill:rgba(255,255,255,.035);stroke:rgba(150,190,255,.26);stroke-width:1.5}
+#energypage .ep-node.sun .ep-box{fill:rgba(255,224,138,.07);stroke:rgba(255,224,138,.5)}
+#energypage .ep-node.grid .ep-box{fill:rgba(255,200,107,.07);stroke:rgba(255,200,107,.5)}
+#energypage .ep-node.batt .ep-box{fill:rgba(143,180,255,.08);stroke:rgba(143,180,255,.5)}
+#energypage .ep-node.car .ep-box{fill:rgba(255,179,92,.07);stroke:rgba(255,179,92,.5)}
+#energypage .ep-node.air .ep-box{fill:rgba(127,216,255,.07);stroke:rgba(127,216,255,.5)}
+#energypage .ep-node.home .ep-box{fill:rgba(143,180,255,.09);stroke:rgba(143,180,255,.55);stroke-width:2}
+#energypage .ep-node.unk .ep-box{stroke-dasharray:2 5}
+#energypage .ep-node.off .ep-box{fill:rgba(255,255,255,.02);stroke:rgba(150,170,210,.38);stroke-dasharray:7 6}
+#energypage .ep-node.off{opacity:.78}
+#energypage .ep-nico{fill:none;stroke:#dbe6fb;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#energypage .ep-node.sun .ep-nico{stroke:#ffe08a}
+#energypage .ep-node.grid .ep-nico{stroke:#ffc86b}
+#energypage .ep-node.batt .ep-nico{stroke:#8fb4ff}
+#energypage .ep-node.car .ep-nico{stroke:#ffb35c}
+#energypage .ep-node.air .ep-nico{stroke:#7fd8ff}
+#energypage .ep-t{font-size:22px;font-weight:600;fill:#eef3ff}
+#energypage .ep-t.big{font-size:30px}
+#energypage .ep-v{font-size:30px;font-weight:300;fill:#f4f7ff;font-variant-numeric:tabular-nums}
+#energypage .ep-v.sm{font-size:21px;font-weight:400;fill:#aebbd6}
+#energypage .ep-v.big{font-size:46px}
+#energypage .ep-v.neg{fill:#7fe0a0}
+#energypage .ep-s{font-size:17px;fill:#c3cfe6}
+#energypage .ep-s.r{fill:#d5dfef}
+#energypage .ep-s.c{font-size:18px;fill:#c9d5ea}
+#energypage .ep-fl{fill:none;stroke-width:3.5;stroke-linecap:round}
+#energypage .ep-fl.idle{stroke-width:2.5;stroke-dasharray:2 8;opacity:.7}
+
+/* ---------- Live vermogen (24 uur) ---------- */
+#energypage .ep-bottom{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;min-height:0}
+#energypage .ep-live{padding:10px 18px 8px}
+#energypage .ep-live .ep-ch{height:28px;margin-bottom:2px}
+#energypage .ep-piek{margin-left:12px;font-size:16px;font-weight:600;padding:3px 12px;border-radius:999px;color:#ffe2a8;background:rgba(255,200,110,.12);white-space:nowrap}
+#energypage .ep-live-exp .ep-piek{color:#9bf0b8;background:rgba(127,224,160,.12)}
+#energypage .ep-live .cl-svg{width:100%;height:auto;flex:none;display:block}
+#energypage .ep-live .cl-ax{font-size:16px;fill:#d5dfef}
+#energypage .ep-live .cl-axt{font-size:15px;fill:#aebbd6}
+#energypage .ep-live .cl-endv{font-size:19px;font-weight:700}
+#energypage .ep-live .cl-endt{font-size:15px;fill:#c3cfe6}
+#energypage .ep-live .cl-endv.green{fill:#8ef0b4}
+#energypage .ep-live .cl-endv.gold{fill:#ffd27a}
+#energypage .ep-live .cl-msg{font-size:22px;fill:#aebbd6}
+#energypage .ep-live-leeg{flex:1 1 auto;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:0 24px}
+#energypage .ep-live-leeg b{font-size:22px;font-weight:400;color:#d5dfef}
+#energypage .ep-live-leeg span{font-size:16px;color:#9fb0cf}
+
+/* ============================ Historiek & kosten ============================ */
+#energypage .hp-chartcard{padding:10px 18px 8px;gap:6px}
+#energypage .hp-toolbar{display:flex;align-items:center;gap:16px;height:58px;flex:none;min-width:0}
+#energypage .hp-meters{gap:6px}
+#energypage .hp-mtab .ico{width:24px;height:24px}
+#energypage .hp-mtab.elec .ico{color:#ffc86b}
+#energypage .hp-mtab.gas .ico{color:#ff9a3c}
+#energypage .hp-mtab.water .ico{color:#7fd8ff}
+#energypage .hp-mtab.elec.on{background:rgba(255,200,110,.18);border-color:rgba(255,200,110,.65);color:#fff3d6}
+#energypage .hp-mtab.gas.on{background:rgba(255,154,60,.20);border-color:rgba(255,154,60,.70);color:#ffe3c6}
+#energypage .hp-mtab.water.on{background:rgba(127,216,255,.16);border-color:rgba(127,216,255,.65);color:#e1f6ff}
+#energypage .hp-readout{flex:1 1 0;min-width:0;height:58px;display:flex;flex-direction:column;justify-content:center;gap:2px;padding-left:18px;border-left:1px solid var(--ep-lijn);overflow:hidden}
+#energypage .hp-ro-t{font-size:17px;line-height:1.2;color:#b9c6e0;white-space:nowrap}
+#energypage .hp-ro-w{color:#ffd98a}
+#energypage .hp-ro-v{display:flex;align-items:baseline;gap:22px;font-size:21px;font-weight:600;line-height:1.2;white-space:nowrap}
+#energypage .hp-ro-v .goud{color:#ffc86b}
+#energypage .hp-ro-v .gas{color:#ff9a3c}
+#energypage .hp-ro-v .water{color:#7fd8ff}
+#energypage .hp-ro-v .groen{color:#7fe0a0}
+#energypage .hp-ro-v .prev{font-size:17px;font-weight:400;color:#b9c6e0}
+#energypage .hp-ro-v .dim{color:#8f9bbb;font-weight:400}
+#energypage .hp-host{flex:1 1 0;min-height:0;position:relative;overflow:hidden}
+#energypage .hp-svg{display:block;position:absolute;left:0;top:0;touch-action:manipulation;user-select:none}
+#energypage .hp-leeg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:0 40px}
+#energypage .hp-leeg-t{font-size:28px;font-weight:300;color:#d5dfef}
+#energypage .hp-leeg-s{font-size:18px;color:#9fb0cf}
+#energypage .hp-leeg-b{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:0 40px}
+#energypage .hp-leegkaart{align-items:center;justify-content:center;grid-row:2 / -1}
+#energypage .hp-grid{stroke:rgba(150,190,255,.15);stroke-width:1}
+#energypage .hp-grid.nul{stroke:rgba(210,225,255,.45);stroke-width:1.5}
+#energypage .hp-as{stroke:rgba(210,225,255,.45);stroke-width:1.5}
+#energypage .hp-ax{font-size:17px;fill:#d5dfef;font-variant-numeric:tabular-nums}
+#energypage .hp-unit{font-size:18px;font-weight:700;fill:#f2f6ff}
+#energypage .hp-xa{font-size:18px;font-weight:600;fill:#eef3ff}
+#energypage .hp-xb{font-size:17px;fill:#d5dfef}
+#energypage .hp-xc{font-size:16px;fill:#9fb0cf}
+#energypage .hp-val{font-size:16px;font-weight:700;fill:#f4f7ff;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:#0e1630;stroke-width:3px;stroke-linejoin:round}
+#energypage .hp-val.in{fill:#10162b;stroke:none}
+#energypage .hp-sel{fill:rgba(255,255,255,.08)}
+#energypage .hp-gat{stroke:#ff7a6b;stroke-width:3;stroke-dasharray:4 3;stroke-linecap:round}
+#energypage .hp-hit{cursor:pointer}
+#energypage .hp-lgrow{display:flex;align-items:center;gap:22px;height:28px;flex:none;font-size:16px;color:#d5dfef;min-width:0}
+#energypage .hp-lg{display:flex;align-items:center;gap:22px;flex:none}
+#energypage .hp-li{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+#energypage .hp-li i{display:inline-block;width:18px;height:14px;border-radius:4px}
+#energypage .hp-li i.prev{background:rgba(255,255,255,.28);border:1.5px solid rgba(255,255,255,.7)}
+#energypage .hp-li i.gat{height:0;width:20px;border:0;border-top:3px dashed #ff7a6b;border-radius:0;background:none}
+#energypage .hp-li i.deels{background:repeating-linear-gradient(45deg,rgba(255,255,255,.75) 0 3px,rgba(255,255,255,.2) 3px 6px);border:1px solid rgba(255,255,255,.6)}
+#energypage .hp-note{margin-left:auto;font-size:16px;color:#ffd98a;white-space:nowrap}
+
+#energypage .hp-bottom{display:grid;grid-template-columns:700px 420px minmax(0,1fr);gap:14px;min-height:0}
+
+/* Vergelijkingstabel */
+#energypage .hp-vper{display:flex;gap:26px;font-size:16px;color:#d5dfef;white-space:nowrap;margin-bottom:4px}
+#energypage .hp-vper .dim{color:#8f9bbb}
+#energypage .hp-vtbl{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+#energypage .hp-vr{display:grid;grid-template-columns:204px minmax(0,1fr) minmax(0,1fr) 124px 96px;column-gap:6px;align-items:center;flex:1 1 50px;min-height:50px;max-height:76px;border-top:1px solid var(--ep-lijn)}
+#energypage .hp-vr.hp-vkop{flex:none;min-height:32px;max-height:none;border-top:0;font-size:15px;font-weight:600;color:#aebbd6}
+#energypage .hp-vc{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;text-align:right;font-size:18px;line-height:1.15;font-variant-numeric:tabular-nums;color:#e6edfb;white-space:nowrap;min-width:0}
+#energypage .hp-vc b{font-size:19px;font-weight:600;color:#f4f7ff}
+#energypage .hp-vc small{font-size:14px;color:#aebbd6;font-weight:400}
+#energypage .hp-vc.hp-vl{align-items:flex-start;text-align:left;font-size:18px;color:#dbe4f7}
+#energypage .hp-vkop .hp-vc{font-size:15px;color:#aebbd6;font-weight:600}
+#energypage .hp-vkop .hp-vc:first-child{align-items:flex-start;text-align:left}
+#energypage .hp-vc.span4{grid-column:span 4;align-items:flex-start;text-align:left}
+#energypage .hp-vc.dim{color:#8f9bbb}
+#energypage .hp-vc.hp-vnc{flex-direction:row;align-items:center;justify-content:center;gap:10px;align-self:center;height:30px;padding:0 10px;border:1px dashed rgba(159,176,208,.5);border-radius:8px;background:rgba(15,24,50,.92);font-size:17px;color:#aebbd6;text-align:left}
+#energypage .hp-vc.hp-vnc.geen{border-style:dotted}
+#energypage .hp-vc.hp-vnc b{font-size:17px;font-weight:600;color:#d5dfef}
+#energypage .hp-vc.d{font-size:19px;font-weight:700}
+#energypage .hp-vc.d.goed{color:#7fe0a0}
+#energypage .hp-vc.d.slecht{color:#ff7a6b}
+#energypage .hp-vc.d.gelijk{color:#c9d5ea}
+#energypage .hp-vr.inj .hp-vl,#energypage .hp-vr.inj .hp-vc b{color:#7fe0a0}
+#energypage .hp-vr.tot{border-top:1px solid rgba(255,200,110,.38)}
+#energypage .hp-vr.tot .hp-vl{color:#ffd98a;font-weight:700}
+#energypage .hp-vr.tot .hp-vc b{color:#ffd98a}
+#energypage .hp-geenvgl{font-size:16px;line-height:1.3;color:#d5dfef;margin-top:auto;padding-top:6px}
+#energypage .hp-geenvgl b{color:#ffd98a}
+
+/* Kwartierpieken */
+#energypage .hp-pieken{padding:14px 18px 10px}
+#energypage .hp-ptop{flex:none;margin-bottom:4px}
+#energypage .hp-pl{display:flex;align-items:center;gap:14px;min-width:0}
+#energypage .hp-pkw{font-size:48px;font-weight:300;letter-spacing:-1px;line-height:1.1;color:#f4f7ff;white-space:nowrap;font-variant-numeric:tabular-nums}
+#energypage .hp-pr{display:flex;flex-direction:column;gap:3px;min-width:0}
+#energypage .hp-badge{align-self:flex-start;font-size:14px;font-weight:700;line-height:1;padding:4px 10px;border-radius:999px;white-space:nowrap}
+#energypage .hp-badge.off{color:#241804;background:#ffc86b}
+#energypage .hp-badge.est{color:#dbe8ff;background:rgba(143,180,255,.2);border:1px solid rgba(143,180,255,.6)}
+#energypage .hp-ptijd{display:flex;flex-direction:column;font-size:15px;line-height:1.22;color:#c9d5ea}
+#energypage .hp-ptijd span{white-space:nowrap}
+#energypage .hp-pt-l{color:#9fb0cf}
+#energypage .hp-pt-d{color:#e6edfb}
+#energypage .hp-pt-t{color:#f4f7ff;font-weight:600}
+#energypage .hp-pgeen{font-size:19px;color:#aebbd6;padding:8px 0}
+#energypage .hp-pregels{display:flex;flex-direction:column;gap:3px;flex:none;margin-bottom:4px}
+#energypage .hp-pregel{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 10px;align-items:baseline;font-size:15px;line-height:1.22}
+#energypage .hp-pregel.stack{grid-template-columns:minmax(0,1fr)}
+#energypage .hp-pregel.stack .hp-pv{text-align:left}
+#energypage .hp-pk{color:#b9c6e0;white-space:nowrap}
+#energypage .hp-pv{color:#f4f7ff;text-align:right}
+#energypage .hp-pregel.est .hp-pv{color:#bcd0ff}
+#energypage .hp-pregel.nc .hp-pv{color:#ffd98a;font-weight:600}
+#energypage .hp-pregel.dim .hp-pv{color:#8f9bbb}
+#energypage .hp-ph{grid-column:1 / -1;font-size:14px;line-height:1.2;color:#9fb0cf}
+#energypage .hp-ev{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;border-top:1px solid var(--ep-lijn);padding-top:5px}
+#energypage .hp-ev-t{display:flex;align-items:center;justify-content:space-between;font-size:16px;font-weight:600;color:#dbe4f7;flex:none}
+#energypage .hp-ev-lg{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:400;color:#b9c6e0}
+#energypage .hp-ev-lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-left:6px}
+#energypage .hp-ev-lg i.off{background:#ffc86b}
+#energypage .hp-ev-lg i.est{background:#8fb4ff}
+#energypage .hp-evhost{flex:1 1 0;min-height:100px;position:relative}
+#energypage .hp-mchart{position:absolute;left:0;top:0;display:block}
+#energypage .hp-mv{font-size:14px;font-weight:700;fill:#eef3ff}
+#energypage .hp-mx{font-size:14px;fill:#c3cfe6}
+#energypage .hp-my{font-size:14px;fill:#9fb0cf}
+#energypage .hp-mt{font-size:14px;fill:#a9b9d6}
+#energypage .hp-min{stroke:rgba(255,122,107,.65);stroke-width:1;stroke-dasharray:4 4}
+#energypage .hp-cap{flex:none;border-top:1px solid var(--ep-lijn);padding-top:5px;margin-top:auto}
+#energypage .hp-cap-v{font-size:18px;font-weight:600;color:#ffd98a;line-height:1.2}
+#energypage .hp-cap-s{font-size:14px;line-height:1.22;color:#aebbd6}
+
+/* Aanvullende statistieken */
+#energypage .hp-extra{padding:14px 18px 10px}
+#energypage .hp-xl{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+#energypage .hp-xr{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:baseline;align-content:center;flex:1 1 auto;max-height:76px;padding:5px 0;border-top:1px solid var(--ep-lijn)}
+#energypage .hp-xl > .hp-xr:first-child{border-top:0}
+#energypage .hp-xk{font-size:17px;color:#c9d5ea;white-space:nowrap}
+#energypage .hp-xv{font-size:19px;font-weight:600;color:#f4f7ff;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+#energypage .hp-xs{grid-column:1 / -1;font-size:14px;line-height:1.2;color:#aebbd6}
+#energypage .hp-xr.dim .hp-xv{color:#8f9bbb;font-weight:400}
+#energypage .hp-split{display:flex;height:10px;border-radius:5px;overflow:hidden;background:#4f69b8;margin:1px 0 6px}
+#energypage .hp-split i{display:block;height:100%}
+#energypage .hp-split i.dag{background:#ffc86b}
+#energypage .hp-split i.nacht{flex:1;background:#5b78d0}
+#energypage .hp-nc{font-size:15px;line-height:1.25;color:#b9c6e0;border-top:1px solid var(--ep-lijn);padding-top:6px;margin-top:auto}
+#energypage .hp-nc b{color:#ffd98a}

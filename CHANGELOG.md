@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.163
+- Energie: alle cijfers komen nu uit één bron en één berekening (uurstatistieken van Home Assistant), met één tijdstip ("gegevens t/m hh:00"). Verbruik (kWh, m³) en kosten (€) kunnen daardoor niet meer uit elkaar lopen: tegels, kostentabel, berekening, stroomschema en Historiek tonen dezelfde periode en dezelfde waarden. Bedragen zijn afgerond zoals op een factuur.
+- Energie: breder en lager energiestroomschema met alle onderdelen volledig zichtbaar; grotere, leesbaardere kaarten; 'Netto kosten' staat uiterst rechts met een gouden accent; de injectievergoeding is groen; de gekozen periode is gemarkeerd in de kostentabel; de knop 'Historiek & kosten' is groter en valt meer op.
+- Historiek & kosten: grafiek over de volledige breedte met verticale as, rasterlijnen, duidelijke datumlabels en exacte waarden; wissel tussen verbruik en kosten (uurweergave voor vandaag en gisteren); goud voor elektriciteit, oranje voor gas, lichtblauw voor water.
+- Historiek & kosten: uitgelijnde vergelijkingstabel met nettototaal en verschillen in euro en procent (groen = lager, rood = hoger); vergelijking enkel met een gelijkwaardige periode en genoeg historische gegevens, anders staat er waarom niet.
+- Historiek & kosten: hoogste kwartierpiek met datum en tijdstip, evolutie van de maandpieken en een geraamd capaciteitstarief; officiële pieken van de digitale meter zijn onderscheiden van geschatte pieken. Het capaciteitstarief (€ per kW per jaar) kan optioneel ingevuld worden bij Instellingen → Energietarieven.
+- Aanvullende statistieken (dag/nacht, gemiddelde per dag, laden, airco's) sluiten aan op de gekozen periode. 'Niet gekoppeld' (geen sensor) is nu duidelijk onderscheiden van 'Geen gegevens' (sensor zonder statistieken).
+- Het Overzicht is ongewijzigd; enkel de bedragen van de energiekosten kunnen door het afronden als op een factuur ten hoogste één cent verschillen.
+
+
 ## 0.2.162
 - Overzicht: de binnentemperatuur (boven en beneden) staat nu in een eigen tegel 'Binnen' naast de voertuigen, met grote cijfers en een huisicoon per verdieping; klikken opent de airco-pagina. De tegel kan in de Instellingen aan of uit gezet worden.
 - Overzicht: de voertuigentegel is smaller; beeld, batterijpercentage, actieradius, kilometerstand en laadstatus blijven behouden. Een lange voertuigstatus loopt door op een volgende regel in plaats van afgesneden te worden.

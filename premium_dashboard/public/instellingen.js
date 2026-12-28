@@ -681,8 +681,10 @@ const TARIEF_VELDEN = [
   ['injectie', 'Injectievergoeding', 'OBIS 2.8.1 / 2.8.2'],
   ['gas', 'Gas', 'per m³'],
   ['water', 'Water', 'per m³'],
+  ['capaciteit', 'Capaciteitstarief (optioneel)', 'enkel voor de raming in Historiek · 2026: ± 52–61 € per kW per jaar incl. btw, naargelang netgebied'],
 ];
-function tariefEenheid(sleutel) { return sleutel === 'gas' || sleutel === 'water' ? '€ per m³' : '€ per kWh'; }
+const TARIEF_OPTIONEEL = { capaciteit: true };   // leeg laten mag: dan toont Historiek geen raming in euro
+function tariefEenheid(sleutel) { return sleutel === 'gas' || sleutel === 'water' ? '€ per m³' : sleutel === 'capaciteit' ? '€ per kW per jaar' : '€ per kWh'; }
 function handleTarievenMsg(m) {
   if (m.type === 'tarieven') {
     tariefState = { waarden: m.waarden || {}, grenzen: m.grenzen || {}, bron: m.bron || '' };
@@ -720,7 +722,7 @@ function tariefCard() {
     const waarden = {}; const fouten = [];
     for (const [sleutel, label] of TARIEF_VELDEN) {
       const ruw = inputs[sleutel].value.trim().replace(',', '.');
-      if (ruw === '') { fouten.push(label + ': vul een bedrag in'); continue; }
+      if (ruw === '') { if (!TARIEF_OPTIONEEL[sleutel]) fouten.push(label + ': vul een bedrag in'); continue; }
       const getal = Number(ruw);
       const g = (tariefState.grenzen || {})[sleutel] || [0, 10];
       if (!Number.isFinite(getal) || getal < g[0] || getal > g[1]) { fouten.push(label + ': geef een getal tussen ' + g[0] + ' en ' + g[1]); continue; }

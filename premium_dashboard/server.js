@@ -221,7 +221,7 @@ function cleanName(obj, room) {
 }
 // Energietarieven (EUR per kWh / m³). Bron: /data/tarieven.json (instelbaar in het dashboard), anders de add-on-optie energie_tarieven.
 const TARIEF_BESTAND = '/data/tarieven.json';
-const TARIEF_GRENZEN = { stroom_piek: [0, 2], stroom_dal: [0, 2], injectie: [0, 2], gas: [0, 10], water: [0, 50] };
+const TARIEF_GRENZEN = { stroom_piek: [0, 2], stroom_dal: [0, 2], injectie: [0, 2], gas: [0, 10], water: [0, 50], capaciteit: [0, 500] };   // capaciteit = EUR per kW per jaar (optioneel, voor de raming van het capaciteitstarief)
 function valideerTarieven(obj) {
   const waarden = {}; const fouten = [];
   for (const [sleutel, [min, max]] of Object.entries(TARIEF_GRENZEN)) {
@@ -243,7 +243,7 @@ function laadTarieven() {
   try {
     const raw = JSON.parse(fs.readFileSync('/data/options.json', 'utf8')).energie_tarieven;
     if (typeof raw === 'string') for (const part of raw.split(';')) {
-      const m = /^\s*(stroom_dal|stroom_piek|injectie|gas|water)\s*=\s*([0-9]{1,2}(?:[.,][0-9]{1,4})?)\s*$/.exec(part);
+      const m = /^\s*(stroom_dal|stroom_piek|injectie|gas|water|capaciteit)\s*=\s*([0-9]{1,3}(?:[.,][0-9]{1,4})?)\s*$/.exec(part);
       if (m) out[m[1]] = parseFloat(m[2].replace(',', '.'));
     }
   } catch { /* geen opties */ }
@@ -267,10 +267,10 @@ function handleTarievenSet(client, msg) {
     return;
   }
   TARIFFS = waarden;
-  kostenCache = null;
+  energie.tariefGewijzigd();
   console.log('Tarieven bijgewerkt via dashboard: ' + JSON.stringify(waarden));
   broadcast({ type: 'tarieven', waarden: TARIFFS, grenzen: TARIEF_GRENZEN, bron: 'dashboard' });
-  handleKosten(client);
+  energie.handleKosten(client);
 }
 const ROOM_INFO = {};
 for (const id of Object.keys(ALLOW.entities)) {
@@ -565,129 +565,12 @@ function aftList() {
   }
   return { items, errors, dup };
 }
-// Energiekosten (0.2.154): verbruik uit de HA-statistieken per dag (licht) x tarieven uit de opties.
+// Energieberekeningen (0.2.163): zie energie-server.js. Eén bron (HA-uurstatistieken), één berekening, één tijdstip.
 // OBIS-koppeling (Belgische digitale meter): 1.8.1 = dag/piek, 1.8.2 = nacht/dal, 2.8.1/2.8.2 = injectie dag/nacht.
-const KOSTEN_IDS = {
-  dag: 'sensor.electricity_meter_energieverbruik_tarief_1',        // 1.8.1 dag/piek
-  nacht: 'sensor.electricity_meter_energieverbruik_tarief_2',      // 1.8.2 nacht/dal
-  injDag: 'sensor.electricity_meter_energieproductie_tarief_1',    // 2.8.1 injectie dag
-  injNacht: 'sensor.electricity_meter_energieproductie_tarief_2',  // 2.8.2 injectie nacht
-  gas: 'sensor.gas_meter_gasverbruik', water: 'sensor.water_meter_waterverbruik',
-};
-const KOSTEN_BRUSSEL = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Brussels', year: 'numeric', month: '2-digit', day: '2-digit' });
-// Los van de taalinstelling van de server: onderdelen ophalen en zelf samenstellen als JJJJ-MM-DD.
-function dagSleutel(ms) { const d = {}; for (const x of KOSTEN_BRUSSEL.formatToParts(new Date(ms))) d[x.type] = x.value; return d.year + '-' + d.month + '-' + d.day; }
-const KOSTEN_BRUSSEL_UUR = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Brussels', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
-let kostenCache = null, kostenAt = 0;
-async function kostenBereken() {
-  if (kostenCache && Date.now() - kostenAt < 15 * 60e3) return kostenCache;
-  const nu = Date.now();
-  console.log('Kosten: berekening gestart, vraag naar Home Assistant');
-  const jaarStart = Date.UTC(Number(dagSleutel(nu).slice(0, 4)) - 1, 11, 31);
-  const r = await request({ type: 'recorder/statistics_during_period', start_time: new Date(jaarStart).toISOString(), end_time: new Date(nu).toISOString(), statistic_ids: Object.values(KOSTEN_IDS), period: 'day', types: ['change'] });
-  if (!r.success || !r.result) { console.error('Kosten: statistieken ophalen mislukt: ' + (r.error && r.error.message ? r.error.message : 'onbekende fout')); return null; }
-  const aantal = Object.fromEntries(Object.keys(KOSTEN_IDS).map((k) => [k, (r.result[KOSTEN_IDS[k]] || []).length]));
-  console.log('Kosten: statistieken ontvangen per meter (aantal dagen): ' + JSON.stringify(aantal));
-  const perDag = (id) => {
-    const m = {};
-    for (const pt of (r.result[id] || [])) {
-      const ms = typeof pt.start === 'number' ? pt.start : Date.parse(pt.start);
-      if (!Number.isFinite(ms)) continue;
-      const k = dagSleutel(ms); m[k] = (m[k] || 0) + (Number(pt.change) || 0);
-    }
-    return m;
-  };
-  const M = {}; for (const k of Object.keys(KOSTEN_IDS)) M[k] = perDag(KOSTEN_IDS[k]);
-  // Vanaf welke dag is er historiek voor de meters (eerste dag met data over alle meters).
-  const alleDagen = new Set(); for (const k of Object.keys(M)) for (const d of Object.keys(M[k])) alleDagen.add(d);
-  const vanaf = alleDagen.size ? [...alleDagen].sort()[0] : null;
-  const vandaag = dagSleutel(nu), gisteren = dagSleutel(nu - 864e5), weekStart = dagSleutel(nu - 6 * 864e5);
-  const periodes = {
-    vandaag: (d) => d === vandaag, gisteren: (d) => d === gisteren,
-    week: (d) => d >= weekStart && d <= vandaag,
-    maand: (d) => d.slice(0, 7) === vandaag.slice(0, 7) && d <= vandaag,
-    jaar: (d) => d.slice(0, 4) === vandaag.slice(0, 4) && d <= vandaag,
-  };
-  const som = (m, f) => Object.keys(m).reduce((a, d) => (f(d) ? a + m[d] : a), 0);
-  const T = TARIFFS;
-  const ronde = (v) => Math.round(v * 100) / 100;
-  const rijen = { elec: {}, injectie: {}, gas: {}, water: {}, netto: {} };
-  for (const p of Object.keys(periodes)) {
-    const f = periodes[p];
-    const dag = som(M.dag, f), nacht = som(M.nacht, f), injD = som(M.injDag, f), injN = som(M.injNacht, f);
-    const elec = (T.stroom_piek != null && T.stroom_dal != null) ? dag * T.stroom_piek + nacht * T.stroom_dal : null;
-    const inj = T.injectie != null ? (injD + injN) * T.injectie : null;
-    const gas = T.gas != null ? som(M.gas, f) * T.gas : null;
-    const water = T.water != null ? som(M.water, f) * T.water : null;
-    rijen.elec[p] = elec === null ? null : elec;   // exacte bedragen; afronding gebeurt pas bij de weergave
-    rijen.injectie[p] = inj === null ? null : inj + 0;   // opbrengst, wordt afgetrokken (+0 vermijdt -0)
-    rijen.gas[p] = gas === null ? null : gas;
-    rijen.water[p] = water === null ? null : water;
-    // Totaal op de ongeronde bedragen, daarna pas afronden (voorkomt afrondingsverschillen).
-    rijen.netto[p] = (elec === null || inj === null || gas === null || water === null) ? null : elec - inj + gas + water;
-  }
-  // Dagreeks (0.2.160): per dag verbruik (kWh) en kosten (EUR) uit dezelfde statistieken, voor grafieken en vergelijkingen.
-  const dagen = [...alleDagen].sort().map((d) => {
-    const g = (k) => M[k][d] || 0;
-    const elec = (T.stroom_piek != null && T.stroom_dal != null) ? g('dag') * T.stroom_piek + g('nacht') * T.stroom_dal : null;
-    const inj = T.injectie != null ? (g('injDag') + g('injNacht')) * T.injectie : null;
-    const gas = T.gas != null ? g('gas') * T.gas : null;
-    const water = T.water != null ? g('water') * T.water : null;
-    const netto = (elec === null || inj === null || gas === null || water === null) ? null : elec - inj + gas + water;
-    return { d, kwh: { dag: g('dag'), nacht: g('nacht'), inj: g('injDag') + g('injNacht'), gas: g('gas'), water: g('water') },
-      eur: { elec, inj, gas, water, netto } };
-  });
-  kostenCache = { type: 'kosten', rijen, vanaf, dagen, tarief: { ...T }, tarieven: Object.keys(T).length > 0 };
-  kostenAt = Date.now();
-  return kostenCache;
-}
-// Uurstatistieken voor Vandaag en Gisteren (0.2.160): zelfde bronnen, uurlijkse periode.
-let uurCache = null, uurAt = 0;
-async function energieUurBereken() {
-  if (uurCache && Date.now() - uurAt < 10 * 60e3) return uurCache;
-  const nu = Date.now();
-  // Middernacht van gisteren in Brussel, correct voor zomer- en wintertijd.
-  const gisterenKey = dagSleutel(nu - 864e5);
-  const gisterenStart = (() => {
-    const guess = Date.parse(gisterenKey + 'T00:00:00Z');
-    const d = {}; for (const x of KOSTEN_BRUSSEL_UUR.formatToParts(new Date(guess))) d[x.type] = x.value;
-    const lokaal = Date.UTC(+d.year, +d.month - 1, +d.day, +d.hour % 24, +d.minute);
-    return guess - (lokaal - guess);
-  })();
-  const r = await request({ type: 'recorder/statistics_during_period', start_time: new Date(gisterenStart).toISOString(), end_time: new Date(nu).toISOString(), statistic_ids: Object.values(KOSTEN_IDS), period: 'hour', types: ['change'] });
-  if (!r.success || !r.result) throw new Error(r.error && r.error.message ? r.error.message : 'onbekende fout');
-  const uren = new Map();
-  for (const k of Object.keys(KOSTEN_IDS)) {
-    for (const pt of (r.result[KOSTEN_IDS[k]] || [])) {
-      const ms = typeof pt.start === 'number' ? pt.start : Date.parse(pt.start);
-      if (!Number.isFinite(ms)) continue;
-      if (!uren.has(ms)) uren.set(ms, { t: ms, kwh: {}, });
-      uren.get(ms).kwh[k] = (uren.get(ms).kwh[k] || 0) + (Number(pt.change) || 0);
-    }
-  }
-  const T = TARIFFS;
-  const lijst = [...uren.values()].sort((a, b) => a.t - b.t).map((u) => {
-    const g = (k) => u.kwh[k] || 0;
-    const elec = (T.stroom_piek != null && T.stroom_dal != null) ? g('dag') * T.stroom_piek + g('nacht') * T.stroom_dal : null;
-    const inj = T.injectie != null ? (g('injDag') + g('injNacht')) * T.injectie : null;
-    const gas = T.gas != null ? g('gas') * T.gas : null;
-    const water = T.water != null ? g('water') * T.water : null;
-    return { t: u.t, kwh: { dag: g('dag'), nacht: g('nacht'), inj: g('injDag') + g('injNacht'), gas: g('gas'), water: g('water') },
-      eur: { elec, inj, gas, water, netto: (elec === null || inj === null || gas === null || water === null) ? null : elec - inj + gas + water } };
-  });
-  uurCache = { type: 'energie_uur', uren: lijst };
-  uurAt = Date.now();
-  return uurCache;
-}
-async function handleEnergieUur(client) {
-  try { const u = await energieUurBereken(); if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(u)); }
-  catch (e) { console.error('Uurstatistieken mislukt: ' + (e && e.message ? e.message : e)); }
-}
-async function handleKosten(client) {
-  console.log('Kosten: aanvraag van scherm ontvangen' + (kostenCache && Date.now() - kostenAt < 15 * 60e3 ? ' (uit cache)' : ''));
-  const k = await kostenBereken().catch((e) => { console.log('Kosten: fout bij berekenen: ' + (e && e.message ? e.message : e)); return null; });
-  if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(k || { type: 'kosten', rijen: null }));
-}
+const energie = require('./energie-server.js').maak({
+  request, tarieven: () => TARIFFS, broadcast: (o) => broadcast(o),
+  piekBestand: '/data/pieken.json', log: (t) => console.log(t), fout: (t) => console.error(t),
+});
 function aftPublic() {
   const l = aftList();
   const agendaCount = AFT_CUSTOM.items.filter((c) => c.source === 'agenda').length;
@@ -1021,18 +904,21 @@ function connectHa(attempt = 0) {
       fetchAgenda();
       fetchWaste();
       console.log('Verbonden met Home Assistant.');
+      energie.start();
     } else if (msg.type === 'auth_invalid') {
       console.error('Authenticatie mislukt (token ongeldig).');
     } else if (msg.type === 'result' && msg.id) {
       const p = pending.get(msg.id);
       if (p) { clearTimeout(p.timer); pending.delete(msg.id); p.resolve(msg); }
       if (msg.success && Array.isArray(msg.result) && msg.result.length && msg.result[0].entity_id) {
+        energie.neemStates(msg.result);
         states.clear();
         for (const s of msg.result) if (ENTITY_IDS.has(s.entity_id)) states.set(s.entity_id, s);
         broadcastSnapshot();
       }
     } else if (msg.type === 'event' && msg.event && msg.event.event_type === 'state_changed') {
       const s = msg.event.data && msg.event.data.new_state;
+      if (s) energie.neemState(s);
       if (s && ENTITY_IDS.has(s.entity_id)) { states.set(s.entity_id, s); changed.set(s.entity_id, s); }
     }
   });
@@ -1495,9 +1381,9 @@ wss.on('connection', (client) => {
     if (msg.type === 'ma_search') { handleMaSearch(client, msg); return; }
     if (msg.type === 'ma_play') { handleMaPlay(client, msg); return; }
   if (msg.type === 'countdown_get') { client.send(JSON.stringify(aftPublic())); return; }
-  if (msg.type === 'kosten_req') { handleKosten(client); return; }
+  if (msg.type === 'kosten_req') { energie.handleKosten(client); return; }
+  if (msg.type === 'pieken_req') { energie.handlePieken(client); return; }
   if (msg.type === 'tarieven_get') { handleTarievenGet(client); return; }
-  if (msg.type === 'energie_uur') { handleEnergieUur(client); return; }
   if (msg.type === 'tarieven_set') { handleTarievenSet(client, msg); return; }
   if (msg.type && msg.type.startsWith('countdown_')) { handleCountdownMsg(client, msg).catch((e) => console.error('Aftelling mislukt: ' + (e && e.message ? e.message : e))); return; }
   if (msg.type === 'agenda_year') { sendAgendaYear(client).catch((e) => console.error('Agenda-jaar mislukt: ' + (e && e.message ? e.message : e))); return; }
