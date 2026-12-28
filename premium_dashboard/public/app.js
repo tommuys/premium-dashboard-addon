@@ -4045,7 +4045,7 @@ function kostenCard() {
   return c;
 }
 
-// Energiekosten op het Overzicht (0.2.161): vandaag tegenover gisteren; totaal, verschil in € en %, groen = lager, rood = hoger.
+// Energiekosten op het Overzicht (0.2.161): vandaag tegenover gisteren; totaal en verschil in € (sinds 0.2.164 zonder %), groen = lager, rood = hoger.
 function renderKostenHome() {
   const box = document.getElementById('kosten-home');
   if (!box) return;
@@ -4056,8 +4056,8 @@ function renderKostenHome() {
     box.addEventListener('click', () => showPage('energy'));
     box.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showPage('energy'); } });
   }
-  box.setAttribute('aria-label', 'Energiekosten vandaag tegenover gisteren. Klik om de energiepagina te openen.');
-  box.appendChild(el('div', 'lbl', 'Energiekosten: vandaag tegenover gisteren'));
+  box.setAttribute('aria-label', 'Energiekosten. Klik om de energiepagina te openen.');
+  box.appendChild(el('div', 'lbl', 'Energiekosten'));
   const rijen = kostenState && kostenState.rijen ? kostenState.rijen : null;
   const tbl = el('div', 'kh-tbl');
   const kop = el('div', 'kh-row kh-kop');
@@ -4072,8 +4072,7 @@ function renderKostenHome() {
     if (v === null || g === null) return { tekst: '–', cls: '' };
     const d = v - g;
     const cls = Math.abs(d) < 0.005 ? 'kh-same' : d < 0 ? 'kh-good' : 'kh-bad';
-    const pct = g !== 0 ? ' (' + (d > 0 ? '+' : d < 0 ? '−' : '') + fmtNum(Math.abs(d / g * 100), 1) + ' %)' : '';
-    return { tekst: (d > 0 ? '+' : d < 0 ? '−' : '±') + ekFmt(Math.abs(d)).replace('€ ', '€ ') + pct, cls };
+    return { tekst: (d > 0 ? '+' : d < 0 ? '−' : '±') + ekFmt(Math.abs(d)).replace('€ ', '€ '), cls };
   };
   const rij = (lab, key, cls) => {
     const v = waarde(key, 'vandaag'), g = waarde(key, 'gisteren');

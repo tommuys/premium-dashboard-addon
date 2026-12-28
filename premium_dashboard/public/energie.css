@@ -10,7 +10,7 @@
   display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:0;min-height:0;
   overflow-x:hidden;overflow-y:auto;scrollbar-width:none;font-family:'Segoe UI',Inter,Arial,sans-serif;color:#f4f7ff}
 #energypage.ep-page::-webkit-scrollbar{display:none}
-#energypage.ep-overzicht{grid-template-rows:66px 134px 304px 262px minmax(0,1fr)}
+#energypage.ep-overzicht{grid-template-rows:66px 134px 304px 262px 232px 232px;grid-auto-rows:auto;align-content:start}
 #energypage.ep-historiek{grid-template-rows:66px minmax(0,1fr) 436px}
 #energypage .ep-card{padding:14px 20px 12px;border-radius:24px;min-width:0;min-height:0;gap:0}
 #energypage button{font-family:inherit}
@@ -161,6 +161,15 @@
 #energypage .ep-live .cl-endv.green{fill:#8ef0b4}
 #energypage .ep-live .cl-endv.gold{fill:#ffd27a}
 #energypage .ep-live .cl-msg{font-size:22px;fill:#aebbd6}
+#energypage .ep-verbr .ep-vsvg{width:100%;height:auto;display:block;flex:none}
+#energypage .ep-vgrid{stroke:rgba(160,185,230,.16);stroke-width:1}
+#energypage .ep-vgrid.nul{stroke:rgba(160,185,230,.4)}
+#energypage .ep-vbar.orange{fill:#ff9a3c}
+#energypage .ep-vbar.blue{fill:#7fd8ff}
+#energypage .ep-vgat{stroke:#7d8cab;stroke-width:2;stroke-dasharray:1 4;stroke-linecap:round}
+#energypage .ep-piek-ep-verbr-gas{color:#ffc58a;background:rgba(255,154,60,.14)}
+#energypage .ep-piek-ep-verbr-water{color:#a9e6ff;background:rgba(127,216,255,.14)}
+#energypage .ep-vvoet{font-size:15px;color:#aebbd6;margin-top:2px}
 #energypage .ep-live-leeg{flex:1 1 auto;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:0 24px}
 #energypage .ep-live-leeg b{font-size:22px;font-weight:400;color:#d5dfef}
 #energypage .ep-live-leeg span{font-size:16px;color:#9fb0cf}

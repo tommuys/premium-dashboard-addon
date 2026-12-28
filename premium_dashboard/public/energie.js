@@ -455,6 +455,54 @@ function epLiveKaart(titel, ent, cls, ico, kleur) {
   return c;
 }
 
+// ---------- Gas en water: afname per uur (laatste 24 uur) ----------
+// Zelfde bron als de kostentabel: de uurstatistieken van Home Assistant (kosten v2, reeksen gisteren + vandaag), tot het laatste afgesloten uur.
+function epVerbrKaart(k, titel, sleutel, cls, ico, kleur, eenheid, factor, dec, meterNaam) {
+  const c = el('section', 'card ep-card ep-live ep-verbr ' + cls);
+  const kop = epKaartKop(titel, 'laatste 24 uur', ico);
+  c.appendChild(kop);
+  const leeg = (b, sub) => { const m = el('div', 'ep-live-leeg'); m.appendChild(el('b', null, b)); m.appendChild(el('span', null, sub)); c.appendChild(m); return c; };
+  const stat = epStatus(k, [sleutel]);
+  if (stat === 'nc') return leeg(EP_NC, 'geen ' + meterNaam + ' gevonden in Home Assistant');
+  if (stat === 'geen') return leeg(EP_GEEN, 'Home Assistant heeft nog geen langetermijnstatistieken van deze meter');
+  const eind = k.gegevensTot;
+  const kaart = new Map();
+  for (const per of ['gisteren', 'vandaag']) {
+    const rs = k.reeksen && k.reeksen[per];
+    if (!rs || rs.soort !== 'uur') continue;
+    for (const pt of rs.punten || []) kaart.set(pt.t, pt.kwh && pt.kwh[sleutel] !== undefined ? pt.kwh[sleutel] * factor : null);
+  }
+  const N = 24;
+  const slots = [];
+  for (let i = 0; i < N; i++) { const t = eind - (N - i) * 3600e3; slots.push({ t, v: kaart.has(t) ? kaart.get(t) : null }); }
+  const met = slots.filter((x) => x.v !== null);
+  if (!eind || !met.length) return leeg('Nog geen uurgegevens', 'in de laatste 24 uur zijn er geen uurstatistieken beschikbaar');
+  const totaal = met.reduce((a, x) => a + x.v, 0), max = Math.max(...met.map((x) => x.v));
+  kop.appendChild(el('span', 'ep-piek ep-piek-' + cls, 'totaal ' + epN(totaal, dec) + ' ' + eenheid));
+  const W = 750, H = 168, mt = 12, mb = 30;
+  const { ticks, step } = hpTicks(0, max > 0 ? max : 1, 3);
+  const top = ticks[ticks.length - 1];
+  const labs = ticks.map((v) => hpTickTxt(v, step));
+  const ml = Math.max(54, Math.max(...labs.map((l) => l.length)) * 10 + 20), mr = 10;
+  const pw = W - ml - mr, ph = H - mt - mb, bw = pw / N;
+  const svg = epMk('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'cl-svg ep-vsvg', role: 'img', 'aria-label': titel + ': ' + epN(totaal, dec) + ' ' + eenheid + ' in de laatste 24 uur' });
+  const y = (v) => mt + ph - (v / top) * ph;
+  ticks.forEach((v, i) => {
+    svg.appendChild(epMk('line', { x1: ml, x2: W - mr, y1: y(v), y2: y(v), class: 'ep-vgrid' + (v === 0 ? ' nul' : '') }));
+    svg.appendChild(epMk('text', { x: ml - 8, y: y(v) + 5, 'text-anchor': 'end', class: 'cl-ax' }, labs[i]));
+  });
+  slots.forEach((x, i) => {
+    const bx = ml + i * bw;
+    if (x.v === null) { svg.appendChild(epMk('line', { x1: bx + bw * 0.2, x2: bx + bw * 0.8, y1: y(0) - 2, y2: y(0) - 2, class: 'ep-vgat' })); }
+    else if (x.v > 0) svg.appendChild(epMk('rect', { x: bx + bw * 0.14, y: y(x.v), width: bw * 0.72, height: Math.max(1, y(0) - y(x.v)), rx: 2, class: 'ep-vbar ' + kleur }));
+    if (i % 3 === 0) svg.appendChild(epMk('text', { x: bx + bw / 2, y: H - 8, 'text-anchor': 'middle', class: 'cl-axt' }, epP2(epParts(x.t).h) + ':00'));
+  });
+  c.appendChild(svg);
+  const ontbr = N - met.length;
+  c.appendChild(el('div', 'ep-vvoet', 'per uur · hoogste uur ' + epN(max, dec) + ' ' + eenheid + (ontbr ? ' · ' + ontbr + ' uur zonder gegevens' : '') + ' · gegevens t/m ' + epUur(eind)));
+  return c;
+}
+
 // ---------- Pagina ----------
 function epKopOverzicht(p) {
   const kop = el('div', 'ep-head');
@@ -488,6 +536,10 @@ function renderEnergieOverzicht(box) {
   bot.appendChild(epLiveKaart('Netafname (kW)', EN.vermogenNet, 'ep-live-imp', 'plug', 'gold'));
   bot.appendChild(epLiveKaart('Teruglevering (kW)', EN.vermogenInj, 'ep-live-exp', 'inject', 'green'));
   box.appendChild(bot);
+  const bot2 = el('div', 'ep-bottom ep-bottom2');
+  bot2.appendChild(epVerbrKaart(k, 'Afname gas (m³ per uur)', 'gas', 'ep-verbr-gas', 'flame', 'orange', 'm³', 1, 2, 'gasmeter'));
+  bot2.appendChild(epVerbrKaart(k, 'Afname water (liter per uur)', 'water', 'ep-verbr-water', 'droplets', 'blue', 'liter', 1000, 0, 'watermeter'));
+  box.appendChild(bot2);
 }
 function epRond(id, stap) { const s = id ? st(id) : null; const x = s ? parseFloat(s.state) : NaN; if (!Number.isFinite(x)) return s ? s.state : '-'; const w = s && unitOf(s) === 'W' ? 1000 : 1; return Math.round(x / w / stap); }
 function epSignatuur() {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.164
+- Overzicht: de tegel 'Energiekosten' heet nu gewoon 'Energiekosten' en toont het verschil enkel in euro (zonder percentages).
+- Energie: onder Netafname en Teruglevering staan twee nieuwe tegels, 'Afname gas' (m³ per uur) en 'Afname water' (liter per uur), voor de laatste 24 uur met het totaal. Ze gebruiken dezelfde uurstatistieken van Home Assistant als de kostentabel. De pagina scrolt nu naar beneden.
+
+
 ## 0.2.163
 - Energie: alle cijfers komen nu uit één bron en één berekening (uurstatistieken van Home Assistant), met één tijdstip ("gegevens t/m hh:00"). Verbruik (kWh, m³) en kosten (€) kunnen daardoor niet meer uit elkaar lopen: tegels, kostentabel, berekening, stroomschema en Historiek tonen dezelfde periode en dezelfde waarden. Bedragen zijn afgerond zoals op een factuur.
 - Energie: breder en lager energiestroomschema met alle onderdelen volledig zichtbaar; grotere, leesbaardere kaarten; 'Netto kosten' staat uiterst rechts met een gouden accent; de injectievergoeding is groen; de gekozen periode is gemarkeerd in de kostentabel; de knop 'Historiek & kosten' is groter en valt meer op.
