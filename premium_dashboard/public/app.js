@@ -102,6 +102,9 @@ const EXTRA_ICONS = {
   package: [["rect", { x: 3, y: 7, width: 18, height: 13, rx: 2 }], ["path", { d: "M3 12h18" }], ["path", { d: "M9 7V4h6v3" }]],
   motion: [["path", { d: "M2 12c2-4 4-4 6 0s4 4 6 0 4-4 6 0" }], ["path", { d: "M2 18c2-3 4-3 6 0s4 3 6 0 4-3 6 0" }]],
   inject: [["path", { d: "M12 21V9" }], ["path", { d: "M7 13l5-5 5 5" }], ["path", { d: "M5 3h14" }]],
+  // Huisje in doorsnede met één verdieping gemarkeerd (binnentemperatuur boven / beneden).
+  'etage-boven': [["path", { d: "M2.5 10.5 12 2.5l9.5 8" }], ["path", { d: "M4.5 9v12.5h15V9" }], ["path", { d: "M4.5 15.5h15" }], ["rect", { x: 6.2, y: 10.7, width: 11.6, height: 3.5, rx: 0.8, fill: "currentColor", stroke: "none" }]],
+  'etage-beneden': [["path", { d: "M2.5 10.5 12 2.5l9.5 8" }], ["path", { d: "M4.5 9v12.5h15V9" }], ["path", { d: "M4.5 15.5h15" }], ["rect", { x: 6.2, y: 16.9, width: 11.6, height: 3.2, rx: 0.8, fill: "currentColor", stroke: "none" }]],
 };
 function el(tag, cls, text) {
   const n = document.createElement(tag);
@@ -206,6 +209,7 @@ function render() {
   if (currentPage === 'garden') renderGarden();
   
   renderCars();
+  renderBinnenTemp();
   renderEnergy();
   renderAgenda();
   renderQuick();
@@ -213,6 +217,7 @@ function render() {
   renderWaste();
   renderCountdowns();
   applyTiles();
+  fitAgenda();
   checkNotifications();
   const status = document.getElementById('status');
   status.textContent = connected === false ? 'Verbinding met Home Assistant verbroken. Opnieuw verbinden…'
@@ -465,7 +470,11 @@ function vehicleBlock(name, img, pct, range, statusText, powerKw) {
   fill.style.width = (pct !== null ? Math.max(0, Math.min(100, pct)) : 0) + '%'; bat.appendChild(fill); info.appendChild(bat);
   let line = statusText || 'Geen gegevens';
   if (powerKw !== null && powerKw > 0) line += ' · ' + fmtKw(powerKw) + ' kW';
-  info.appendChild(el('div', 'row2', line));
+  // Statusregel in segmenten (gescheiden door ·): bij weinig breedte breekt de regel tussen segmenten, niet middenin.
+  const row2 = el('div', 'row2');
+  const segs = line.split(' · ');
+  segs.forEach((seg, i) => { row2.appendChild(el('span', 'seg', seg + (i < segs.length - 1 ? ' ·' : ''))); if (i < segs.length - 1) row2.appendChild(document.createTextNode(' ')); });
+  info.appendChild(row2);
   v.appendChild(info);
   return v;
 }
@@ -508,6 +517,35 @@ function renderCars() {
   box.appendChild(lpRij);
 }
 
+// Binnentemperaturen boven en beneden (0.2.162): eigen tegel naast de voertuigen; klikken opent de airco-pagina.
+function renderBinnenTemp() {
+  const box = document.getElementById('binnen-temp');
+  if (!box) return;
+  if (!box._bound) {
+    box._bound = true;
+    box.setAttribute('role', 'button'); box.tabIndex = 0;
+    const open = () => showPage('climate');
+    box.addEventListener('click', open);
+    box.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+  }
+  box.replaceChildren();
+  const temp = (id) => { const s = st(id); return s && !unavailable(s) && s.attrs ? num(s.attrs.current_temperature) : null; };
+  const rijen = [['boven', 'Boven', 'etage-boven', temp(E.climBoven)], ['beneden', 'Beneden', 'etage-beneden', temp(E.climBeneden)]];
+  const head = el('div', 'lbl'); head.appendChild(icon('thermometer')); head.appendChild(document.createTextNode('Binnen'));
+  box.appendChild(head);
+  for (const [key, label, ico, t] of rijen) {
+    const r = el('div', 'bt-rij'); r.dataset.etage = key;
+    const k = el('div', 'bt-kop'); k.appendChild(icon(ico)); k.appendChild(el('span', null, label)); r.appendChild(k);
+    const v = el('div', 'bt-temp');
+    v.appendChild(document.createTextNode(t === null ? '–' : fmtNum(t, 1)));
+    v.appendChild(el('span', 'bt-gr', '°'));
+    r.appendChild(v);
+    box.appendChild(r);
+  }
+  const tekst = (t) => (t === null ? 'onbekend' : fmtNum(t, 1).replace(',', ' komma ') + ' graden');
+  box.setAttribute('aria-label', 'Binnentemperaturen: boven ' + tekst(rijen[0][3]) + ', beneden ' + tekst(rijen[1][3]) + '. Open de airco’s.');
+}
+
 function dayLabel(d, now) {
   const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const d0 = new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -541,6 +579,13 @@ function trimAgendaToFit(list) {
     if (grp && !grp.querySelector(".arow")) grp.remove();
   }
   markOrphanHeaders(list);
+}
+// Agenda inkorten op de definitieve hoogte: pas nadat alle tegels van de rechterkolom zijn opgebouwd (afval en robot bepalen de resterende hoogte).
+function fitAgenda() {
+  const list = document.querySelector('#agenda .alist');
+  if (!list) return;
+  markOrphanHeaders(list);
+  trimAgendaToFit(list);
 }
 function renderAgenda() {
   const box = document.getElementById('agenda');
@@ -605,12 +650,13 @@ function renderAgenda() {
     if (!count) list.appendChild(el('div', 'empty', 'Geen afspraken de komende dagen.'));
   }
   box.appendChild(list);
-  markOrphanHeaders(list); // direct na opbouw: forceert de layout en verbergt losse dagtitels
-  trimAgendaToFit(list);
   const b = el('div', 'abtn'); b.appendChild(document.createTextNode('Volledige agenda ')); b.appendChild(icon('arrow-right'));
   b.setAttribute('role', 'button'); b.tabIndex = 0;
   b.addEventListener('click', () => showPage('calendar'));
   box.appendChild(b);
+  // Pas meten en inkorten nadat de knop onderaan staat: de lijst heeft dan zijn definitieve hoogte (anders valt de laatste afspraak half weg).
+  markOrphanHeaders(list); // forceert de layout en verbergt losse dagtitels
+  trimAgendaToFit(list);
 }
 
 // Overzicht: ruimte en status van de speaker die speelt (of gepauzeerd is). Geen artiest- of titelgegevens op de tegel.
@@ -719,18 +765,6 @@ function renderCountdowns() {
     chip.addEventListener('click', () => { aftDetailId = c.id; aftOverlay = 'detail'; showPage('aftel'); });
     box.appendChild(chip);
   }
-  // Binnentemperaturen (boven en beneden) als compacte chip; klikken opent de airco-pagina.
-  const tBoven = st(EN.airco[0].c), tBeneden = st(EN.airco[1].c);
-  const tv = (x) => (x && x.attrs && num(x.attrs.current_temperature) !== null ? fmtNum(num(x.attrs.current_temperature), 1) + '°' : '–');
-  const kc = el('div', 'cdchip climchip clickable');
-  const kt = el('div', 'cdtitle'); kt.appendChild(icon('thermometer')); kt.appendChild(document.createTextNode(' Binnen'));
-  kc.appendChild(kt);
-  const kn = el('div', 'cdnum climnum');
-  kn.appendChild(el('small', null, 'Boven ')); kn.appendChild(document.createTextNode(tv(tBoven) + '  '));
-  kn.appendChild(el('small', null, 'Beneden ')); kn.appendChild(document.createTextNode(tv(tBeneden)));
-  kc.appendChild(kn);
-  kc.addEventListener('click', () => showPage('climate'));
-  box.appendChild(kc);
 }
 function renderMower() {
   const box = document.getElementById('mower');
@@ -4574,7 +4608,7 @@ function santaSvg() {
 let santaPeekTimer = null;
 function santaPeek() {
   if (currentPage !== 'home' || document.hidden) return santaPlan(20000);
-  const UIT = new Set(['waste', 'agenda', 'cars', 'door', 'weather', 'kosten-home', 'mower']);
+  const UIT = new Set(['waste', 'agenda', 'cars', 'door', 'weather', 'kosten-home', 'mower', 'binnen-temp']);
   const tiles = [...document.querySelectorAll('.central .card, .rightcol .card')].filter((t) => t.offsetParent !== null && t.offsetHeight > 120 && !UIT.has(t.id));
   if (!tiles.length) return santaPlan(20000);
   const tile = tiles[Math.floor(Math.random() * tiles.length)];

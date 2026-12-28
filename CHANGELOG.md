@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.162
+- Overzicht: de binnentemperatuur (boven en beneden) staat nu in een eigen tegel 'Binnen' naast de voertuigen, met grote cijfers en een huisicoon per verdieping; klikken opent de airco-pagina. De tegel kan in de Instellingen aan of uit gezet worden.
+- Overzicht: de voertuigentegel is smaller; beeld, batterijpercentage, actieradius, kilometerstand en laadstatus blijven behouden. Een lange voertuigstatus loopt door op een volgende regel in plaats van afgesneden te worden.
+- Overzicht: de vier aftelblokken staan weer op hun oorspronkelijke plaats en overlappen de gezinsagenda niet meer.
+- Gezinsagenda: lange titels lopen over meerdere regels in plaats van afgekapt te worden; de onderste afspraak valt niet meer half weg.
+- Energiekosten: de kolomtitels staan netjes boven de bedragen en onder de totaalrij is meer ruimte.
+- Meer ruimte tussen de begroeting en de weertegel.
+
+
 ## 0.2.161
 - Overzicht: energiekosten met totaalrij, verschil in euro en procent (groen bij lager, rood bij hoger); de hele tegel opent de energiepagina.
 - Gezinsagenda: blok 'Lopend' voor meerdaagse afspraken die al begonnen zijn; leesbaardere tijden en titels.

@@ -2641,22 +2641,58 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .kh-good{color:#5fe39a !important}
 .kh-bad{color:#ff7b6b !important}
 .kh-same{color:#b9c6e0 !important}
-.kh-h{font-size:13px;text-transform:uppercase;letter-spacing:.4px;color:#9fb0cf}
-.kh-totaal{border-top:1px solid rgba(150,190,255,.35);font-weight:600;border-radius:10px;padding:6px 8px;background:linear-gradient(90deg,rgba(60,110,230,.24),rgba(60,110,230,.08))}
-.kh-totaal .kh-lab,.kh-totaal .kh-val{color:#fff;font-size:19px}
 #kosten-home:hover{border-color:rgba(160,200,255,.45)}
 .lp-rij{display:flex;align-items:center;gap:8px;font-size:17px;margin-top:6px}
 .lp-rij .ico{width:22px;height:22px;flex:none}
 .lp-laadt{color:#ffb35c}.lp-vrij{color:#5fe39a}.lp-uit,.lp-onb{color:#8fa3c9}
-.qb.temp .qb-sub,.qb.temp{min-width:0}
-.alist .atime{font-size:20px;font-weight:600;color:#a9cfff;min-width:96px;white-space:nowrap}
-.alist .atitle{font-size:21px;color:#eef3ff;line-height:1.25}
 .alist .aday.lopend .dhead{color:#ffd98a}
-.veh .rng{font-size:30px;font-weight:300;color:#eef3ff}
-.hello{margin-bottom:16px}
-.climchip{min-width:0;flex:0 0 auto}
-.climchip .climnum{font-size:26px;white-space:nowrap}
-.climchip .climnum small{font-size:13px;color:#9fb0cf;margin-right:2px}
-.cars .veh{padding-top:4px;padding-bottom:0}
-.cars .lp-rij{margin-top:2px;font-size:15px}
-.cars .lp-rij .ico{width:18px;height:18px}
+
+/* ===== Overzicht 0.2.162: voertuigen smaller + eigen temperatuurtegel, kostentabel, agendatitels ===== */
+/* Rij 3: deurbel (5 kolommen, ongewijzigd) | voertuigen (5) | binnentemperatuur (2) */
+.cars{grid-column:6 / span 5;grid-row:3}
+.binnen-temp{grid-column:11 / span 2;grid-row:3;min-height:0;cursor:pointer;padding:18px 20px;transition:border-color .2s}
+.binnen-temp:hover{border-color:rgba(160,200,255,.45)}
+.binnen-temp:active{transform:scale(.99)}
+.binnen-temp:focus-visible{outline:2px solid #6aa8ff;outline-offset:2px}
+.binnen-temp .lbl{flex:none}
+.bt-rij{flex:1 1 0;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:6px;border-top:1px solid rgba(150,190,255,.12)}
+.bt-rij:first-of-type{border-top:0}
+.bt-kop{display:flex;align-items:center;gap:10px;font-size:19px;color:#c3cde6}
+.bt-kop .ico{width:32px;height:32px;flex:none;color:#8fb4ff}
+.bt-kop .ico svg{width:32px;height:32px}
+.bt-temp{font-size:60px;font-weight:300;line-height:1;letter-spacing:-1px;color:#eef3ff;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bt-gr{display:inline-block;vertical-align:top;font-size:.5em;line-height:1;margin:.14em 0 0 2px;color:#b9c6e0;letter-spacing:0}
+/* Voertuigen in de smallere tegel: alle gegevens behouden, status mag over twee regels lopen */
+.cars .veh{gap:14px}
+.cars .pic{width:168px;height:108px}
+.cars .pct{font-size:50px}
+.cars .rng{font-size:26px;font-weight:300;color:#eef3ff;white-space:nowrap}
+.cars .pctrow{gap:12px}
+.cars .row2{font-size:15px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+.cars .lp-rij{margin-top:4px;font-size:16px}
+.cars .lp-rij .ico{width:20px;height:20px}
+/* Energiekostentabel: kolomtitels uitgelijnd met de bedragen (zelfde kolommen en dezelfde zijmarge in elke rij) */
+.kh-tbl{gap:4px;margin-top:8px}
+.kh-row{grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr) minmax(0,.9fr) minmax(0,1.5fr);column-gap:10px;padding:5px 10px}
+.kh-h{font-size:13px;text-transform:uppercase;letter-spacing:.4px;color:#9fb0cf;text-align:right;white-space:nowrap}
+.kh-kop .kh-h:first-child{text-align:left}
+.kh-kop{padding-top:0;padding-bottom:5px}
+.kh-val{white-space:nowrap}
+.kh-totaal{margin-top:4px;padding-top:7px;padding-bottom:7px;border-top:0;border-bottom:0;border-radius:12px;font-weight:600;background:linear-gradient(90deg,rgba(60,110,230,.26),rgba(60,110,230,.10));box-shadow:inset 0 0 0 1px rgba(150,190,255,.22)}
+.kh-totaal .kh-lab,.kh-totaal .kh-val{color:#fff}
+.kh-totaal .kh-lab{font-size:20px}
+.kh-totaal .kh-val{font-size:24px}
+.top3 #kosten-home{padding:14px 18px 16px}
+/* Gezinsagenda: titels lopen natuurlijk door over meerdere regels (geen afkapping) */
+.alist .atime{font-size:19px;font-weight:600;color:#a9cfff;min-width:84px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.alist .atitle{display:block;flex:1 1 0;min-width:0;font-size:20px;line-height:1.28;color:#eef3ff;white-space:normal;overflow:visible;-webkit-line-clamp:unset;-webkit-box-orient:unset;text-overflow:clip;overflow-wrap:anywhere}
+.alist .arow{align-items:flex-start;gap:12px}
+/* Begroeting: rij hoog genoeg voor kop + subregel op twee regels, zodat er ruimte blijft tot de weertegel */
+.central{grid-template-rows:124px 280px minmax(0,1fr) 84px}
+/* Statussegmenten blijven heel; alleen een segment dat zelf breder is dan de regel mag doorlopen (nooit hard afgesneden) */
+.cars .row2 .seg{display:inline-block;max-width:100%;white-space:normal;vertical-align:top}
+/* Agenda iets compacter in de verticale ruimte zodat meer afspraken volledig passen */
+.alist .aday .dhead{margin-top:12px;padding-top:8px}
+.alist .arow{padding:3px 0}
+.bt-kop .ico svg rect{fill:#e6efff}
+.kh-totaal .kh-diff{font-size:20px}

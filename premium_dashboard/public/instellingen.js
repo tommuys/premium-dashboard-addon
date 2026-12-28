@@ -5,7 +5,7 @@
 const SET_KEY = 'pd.instellingen';
 const SET_TILES = [
   ['weather', 'Weer'], ['kosten-home', 'Energiekosten'], ['door', 'Videodeurbel'],
-  ['cars', "Auto's"], ['energy', 'Energie'], ['quick', 'Snelacties'], ['agenda', 'Agenda'], ['waste', 'Afvalkalender'], ['mower', 'Tuinrobot']
+  ['cars', "Auto's"], ['binnen-temp', 'Binnentemperatuur'], ['energy', 'Energie'], ['quick', 'Snelacties'], ['agenda', 'Agenda'], ['waste', 'Afvalkalender'], ['mower', 'Tuinrobot']
 ];
 const SET_PROFIELEN = { dag: ['Dag', 0], avond: ['Avond', 0.3], nacht: ['Nacht', 0.55], auto: ['Automatisch', 0] };
 const SET_MELD = [
