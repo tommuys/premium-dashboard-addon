@@ -1,12 +1,17 @@
 'use strict';
-// Energieberekeningen op de server (0.2.163).
+// Energieberekeningen op de server (0.2.165).
 // Principe: ÉÉN bron (Home Assistant-uurstatistieken), ÉÉN berekening (hier), ÉÉN tijdstip ("gegevens t/m ...").
 // Tegels, kostentabel, berekening, stroomschema en Historiek lezen allemaal hetzelfde `kosten`-bericht,
 // waardoor verbruik (kWh/m³) en kosten (EUR) nooit uit elkaar kunnen lopen.
 //
-// Afronding (zoals op een factuur): hoeveelheden worden afgerond (kWh en gas op 2, water op 3 decimalen),
-// kosten per post worden afgerond op centen uit de afgeronde hoeveelheid, totalen zijn de som van de afgeronde posten.
-// Alles wat het scherm toont is dus exact narekenbaar met een rekenmachine.
+// Lopend uur (sinds 0.2.165): het nog niet afgesloten uur komt uit de actuele meterstanden: meterstand nu − meterstand
+// van de laatste uurstatistiek (HA-statistiek 'state' = stand aan het einde van dat uur). Alleen als dat betrouwbaar is voor
+// ALLE gekoppelde kostenmeters (numeriek, beschikbaar, niet gedaald, plausibel, statistiek hooguit één uur achter); anders
+// blijft alles op afgesloten uren en staat de reden in `actueel.redenen`. Vergelijkingen en aanvullende statistieken (laden,
+// airco) blijven op afgesloten uren: een gelijkwaardig deel-uur van de vorige periode bestaat niet in de uurstatistieken.
+//
+// Afronding (sinds 0.2.165): alle hoeveelheden en bedragen worden exact (niet afgerond) berekend en opgeteld; afronden
+// gebeurt uitsluitend bij de weergave. Daardoor kan de som van de getoonde posten tot één cent afwijken van het getoonde totaal.
 //
 // Kwartierpieken: geschat uit de 5-minutenstatistieken van de afnametellers (HA bewaart die maar ±10 dagen);
 // de dagpieken worden bewaard in /data/pieken.json zodat de maandpieken kunnen groeien. Officiële pieken worden alleen
@@ -57,6 +62,10 @@ const dagenInMaand = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 const r2 = (x) => Math.round(x * 100 + (x < 0 ? -1e-9 : 1e-9)) / 100;
 const r3 = (x) => Math.round(x * 1000 + (x < 0 ? -1e-9 : 1e-9)) / 1000;
 const r4 = (x) => Math.round(x * 10000) / 10000;
+const r6 = (x) => Math.round(x * 1e6) / 1e6;   // enkel tegen kommaruis (0,1 + 0,2); geen afronding die op het scherm zichtbaar is
+const METER_SLEUTELS = ['dag', 'nacht', 'injDag', 'injNacht', 'gas', 'water'];
+// Bovengrens per uur voor een plausibele meterstandstijging (hoger = meterfout of vervangen meter): kWh, m³.
+const MAX_PER_UUR = { dag: 40, nacht: 40, injDag: 40, injNacht: 40, gas: 15, water: 6 };
 const nul = (x) => (x === 0 ? 0 : x);   // vermijdt -0
 
 function ondergrens(arr, t) {   // eerste index met arr[i].t >= t (arr gesorteerd op t)
@@ -145,6 +154,20 @@ function maak(deps) {
   let cache = null, cacheSleutel = '';
   let laatstVerzonden = null;
   let timer = null, gestart = false;
+  // Actuele meterstanden (uit get_states en state_changed) voor het lopende uur: sleutel -> { v, unit, t, raw }
+  const stand = new Map();
+  const idNaarSleutel = new Map(METER_SLEUTELS.map((k) => [IDS[k], k]));
+  let liveVuil = false, liveTimer = null, liveLaatst = 0;
+  function neemStand(s) {
+    const k = idNaarSleutel.get(s.entity_id);
+    if (!k) return false;
+    const a = s.attributes || {};
+    const v = Number(s.state);
+    const t = Date.parse(s.last_updated || s.last_changed || '') || Date.now();
+    const oud = stand.get(k);
+    stand.set(k, { v: Number.isFinite(v) && String(s.state).trim() !== '' ? v : null, raw: String(s.state), unit: a.unit_of_measurement || '', t });
+    return !oud || oud.raw !== String(s.state);
+  }
 
   // ----- Herkenning entiteiten (alleen server-intern; niets hiervan gaat naar de browser) -----
   // Exacte (vertaalde) sensornamen; nooit op losse woorden als "piek", "max" of "vermogen" matchen
@@ -188,10 +211,12 @@ function maak(deps) {
     ents.clear();
     const bekend = new Set(Object.values(IDS));
     let maand = null, hist = null;
+    stand.clear();
     for (const s of lijst) {
       if (!s || typeof s.entity_id !== 'string') continue;
       const a = s.attributes || {};
       if (bekend.has(s.entity_id)) ents.set(s.entity_id, { unit: a.unit_of_measurement || '', naam: a.friendly_name || '' });
+      neemStand(s);
       const h = herkenPiekSensor(s);
       if (!h) continue;
       if (h.soort === 'maand' && !maand) maand = { id: h.id, unit: h.unit };
@@ -204,6 +229,7 @@ function maak(deps) {
   }
   // Staatwijziging (state_changed): alleen de historiek-sensor volgen (verandert hooguit eens per maand).
   function neemState(s) {
+    if (s && typeof s.entity_id === 'string' && neemStand(s)) { liveVuil = true; planLive(); }
     if (!off.hist || !s || s.entity_id !== off.hist.id) return;
     const peaks = leesMaandpieken(s.attributes || {}, off.hist.unit);
     if (JSON.stringify(peaks) === JSON.stringify(off.hist.peaks)) return;
@@ -225,7 +251,7 @@ function maak(deps) {
     return null;
   }
   async function laadBlok(van, tot) {
-    const r = await request({ type: 'recorder/statistics_during_period', start_time: new Date(van).toISOString(), end_time: new Date(tot).toISOString(), statistic_ids: Object.values(IDS), period: 'hour', types: ['change', 'mean'] }, 90000);
+    const r = await request({ type: 'recorder/statistics_during_period', start_time: new Date(van).toISOString(), end_time: new Date(tot).toISOString(), statistic_ids: Object.values(IDS), period: 'hour', types: ['change', 'mean', 'state'] }, 90000);
     if (!r.success || !r.result) throw new Error(r.error && r.error.message ? r.error.message : 'onbekende fout');
     let aantal = 0;
     const factor = ladenFactor();
@@ -243,6 +269,9 @@ function maak(deps) {
         } else {
           const c = Number(pt.change);
           if (Number.isFinite(c)) { rij[k] = c < 0 ? 0 : c; aantal++; }
+          // Meterstand aan het einde van dit uur: basis voor het lopende uur (enkel voor de kostenmeters).
+          const sv = pt.state === null || pt.state === undefined ? NaN : Number(pt.state);
+          if (Number.isFinite(sv) && idNaarSleutel.has(IDS[k])) rij['s_' + k] = sv;
         }
       }
     }
@@ -292,10 +321,11 @@ function maak(deps) {
     const tariefOk = T.stroom_piek != null && T.stroom_dal != null;
     for (let i = lo; i < hi; i++) {
       const r = rijen[i];
-      for (const k of ALLE_SLEUTELS) if (r[k] !== undefined) { s[k] += r[k]; u[k]++; }
+      const w = r.n || 1;   // lopend deel (meterstanden) kan meer dan één uurvak dekken als de uurstatistiek nog niet klaar is
+      for (const k of ALLE_SLEUTELS) if (r[k] !== undefined) { s[k] += r[k]; u[k] += w; }
       let vol = true;
       for (const k of ctx.kostenSleutels) if (r[k] === undefined) { vol = false; break; }
-      if (vol) alle++;
+      if (vol) alle += w;
       const afn = (r.dag || 0) + (r.nacht || 0);
       const prijs = afn > 0 && tariefOk ? ((r.dag || 0) * T.stroom_piek + (r.nacht || 0) * T.stroom_dal) / afn : (tariefOk ? 0 : null);
       if (r.laden !== undefined) {
@@ -311,18 +341,20 @@ function maak(deps) {
         if (prijs !== null) aircoEur[j] += net * prijs;
       }
     }
-    return { s, u, alle, verwacht: Math.max(0, Math.round((tot - van) / UUR)), ladenNet, ladenEur: ladenEurOk ? ladenEur : null, aircoNet, aircoEur, tariefOk };
+    // Aantal uurvakken (een lopend deel-uur telt als één vak)
+    return { s, u, alle, verwacht: Math.max(0, Math.ceil((tot - van) / UUR - 1e-9)), ladenNet, ladenEur: ladenEurOk ? ladenEur : null, aircoNet, aircoEur, tariefOk };
   }
-  // Afgeronde hoeveelheden + kosten in centen (factuurlogica).
+  // Exacte hoeveelheden en bedragen (niet afgerond; r6 verwijdert enkel kommaruis). Afronden gebeurt pas op het scherm.
   function samenvatting(som, gek, T) {
     const s = som.s;
     const q = {
-      dag: r2(s.dag), nacht: r2(s.nacht), inj: r2(s.injDag + s.injNacht), gas: r2(s.gas), water: r3(s.water),
-      laden: r2(s.laden), airco0: r2(s.airco0), airco1: r2(s.airco1),
+      dag: r6(s.dag), nacht: r6(s.nacht), inj: r6(s.injDag + s.injNacht), gas: r6(s.gas), water: r6(s.water),
+      laden: r6(s.laden), airco0: r6(s.airco0), airco1: r6(s.airco1),
     };
-    q.afname = r2(q.dag + q.nacht);
-    const cent = (hoev, tarief) => (tarief === null || tarief === undefined ? null : Math.round(hoev * tarief * 100 + 1e-7));
-    const dagC = cent(q.dag, T.stroom_piek), nachtC = cent(q.nacht, T.stroom_dal);
+    q.afname = r6(s.dag + s.nacht);
+    // 'cent' heet zo om de structuur te bewaren, maar is nu het exacte bedrag × 100 (geen afronding).
+    const cent = (hoev, tarief) => (tarief === null || tarief === undefined ? null : hoev * tarief * 100);
+    const dagC = cent(s.dag, T.stroom_piek), nachtC = cent(s.nacht, T.stroom_dal);
     const gekElec = gek.dag || gek.nacht;
     let elecC = null;
     if (gekElec) {
@@ -332,24 +364,24 @@ function maak(deps) {
       elecC = delen2.some((x) => x === null) ? null : delen2.reduce((a, b) => a + b, 0);
     }
     const gekInj = gek.injDag || gek.injNacht;
-    const injC = gekInj ? cent(q.inj, T.injectie) : null;
-    const gasC = gek.gas ? cent(q.gas, T.gas) : null;
-    const waterC = gek.water ? cent(q.water, T.water) : null;
+    const injC = gekInj ? cent(s.injDag + s.injNacht, T.injectie) : null;
+    const gasC = gek.gas ? cent(s.gas, T.gas) : null;
+    const waterC = gek.water ? cent(s.water, T.water) : null;
     const posten = [];
     if (gekElec) posten.push(elecC);
     if (gekInj) posten.push(injC === null ? null : -injC);
     if (gek.gas) posten.push(gasC);
     if (gek.water) posten.push(waterC);
     const nettoC = posten.length && posten.every((x) => x !== null) ? posten.reduce((a, b) => a + b, 0) : null;
-    const eur = (c) => (c === null ? null : nul(c / 100));
+    const eur = (c) => (c === null ? null : nul(r6(c / 100)));
     return {
       q,
       eur: { dag: eur(dagC), nacht: eur(nachtC), elec: eur(elecC), inj: eur(injC), gas: eur(gasC), water: eur(waterC), netto: eur(nettoC) },
       extra: {
-        laden: som.u.laden ? { kwh: r2(som.ladenNet), eur: som.ladenEur === null ? null : r2(som.ladenEur) } : null,
-        afnameExLaden: som.u.laden ? r2(Math.max(0, q.afname - r2(som.ladenNet))) : null,
-        airco0: som.u.airco0 ? { kwh: r2(som.aircoNet[0]), eur: som.tariefOk ? r2(som.aircoEur[0]) : null } : null,
-        airco1: som.u.airco1 ? { kwh: r2(som.aircoNet[1]), eur: som.tariefOk ? r2(som.aircoEur[1]) : null } : null,
+        laden: som.u.laden ? { kwh: r6(som.ladenNet), eur: som.ladenEur === null ? null : r6(som.ladenEur) } : null,
+        afnameExLaden: som.u.laden ? r6(Math.max(0, s.dag + s.nacht - som.ladenNet)) : null,
+        airco0: som.u.airco0 ? { kwh: r6(som.aircoNet[0]), eur: som.tariefOk ? r6(som.aircoEur[0]) : null } : null,
+        airco1: som.u.airco1 ? { kwh: r6(som.aircoNet[1]), eur: som.tariefOk ? r6(som.aircoEur[1]) : null } : null,
       },
     };
   }
@@ -359,24 +391,60 @@ function maak(deps) {
     const s = som.s, T = ctx.T, gek = ctx.gek;
     const heeft = (k) => som.u[k] > 0;
     const kwh = {
-      dag: heeft('dag') ? r4(s.dag) : null, nacht: heeft('nacht') ? r4(s.nacht) : null,
-      afname: heeft('dag') || heeft('nacht') ? r4(s.dag + s.nacht) : null,
-      inj: heeft('injDag') || heeft('injNacht') ? r4(s.injDag + s.injNacht) : null,
-      gas: heeft('gas') ? r4(s.gas) : null, water: heeft('water') ? r4(s.water) : null,
-      laden: heeft('laden') ? r4(som.ladenNet) : null, airco0: heeft('airco0') ? r4(som.aircoNet[0]) : null, airco1: heeft('airco1') ? r4(som.aircoNet[1]) : null,
+      dag: heeft('dag') ? r6(s.dag) : null, nacht: heeft('nacht') ? r6(s.nacht) : null,
+      afname: heeft('dag') || heeft('nacht') ? r6(s.dag + s.nacht) : null,
+      inj: heeft('injDag') || heeft('injNacht') ? r6(s.injDag + s.injNacht) : null,
+      gas: heeft('gas') ? r6(s.gas) : null, water: heeft('water') ? r6(s.water) : null,
+      laden: heeft('laden') ? r6(som.ladenNet) : null, airco0: heeft('airco0') ? r6(som.aircoNet[0]) : null, airco1: heeft('airco1') ? r6(som.aircoNet[1]) : null,
     };
-    const eurOf = (hoev, tarief) => (hoev === null || tarief === null || tarief === undefined ? null : r4(hoev * tarief));
+    const eurOf = (hoev, tarief) => (hoev === null || tarief === null || tarief === undefined ? null : r6(hoev * tarief));
     const zonderNull = (o) => { const r = {}; for (const [k, x] of Object.entries(o)) if (x !== null) r[k] = x; return r; };
-    const elec = (T.stroom_piek != null && T.stroom_dal != null && kwh.afname !== null) ? r4((kwh.dag || 0) * T.stroom_piek + (kwh.nacht || 0) * T.stroom_dal) : null;
+    const elec = (T.stroom_piek != null && T.stroom_dal != null && kwh.afname !== null) ? r6((kwh.dag || 0) * T.stroom_piek + (kwh.nacht || 0) * T.stroom_dal) : null;
     const inj = eurOf(kwh.inj, T.injectie), gasE = eurOf(kwh.gas, T.gas), waterE = eurOf(kwh.water, T.water);
     const delenNetto = [];
     if (gek.dag || gek.nacht) delenNetto.push(elec);
     if (gek.injDag || gek.injNacht) delenNetto.push(inj === null ? null : -inj);
     if (gek.gas) delenNetto.push(gasE);
     if (gek.water) delenNetto.push(waterE);
-    const netto = delenNetto.length && delenNetto.every((x) => x !== null) ? r4(delenNetto.reduce((x, y) => x + y, 0)) : null;
+    const netto = delenNetto.length && delenNetto.every((x) => x !== null) ? r6(delenNetto.reduce((x, y) => x + y, 0)) : null;
     const alle = som.alle;
-    return { t: a, e: b, n: som.verwacht, u: alle, kwh: zonderNull(kwh), eur: zonderNull({ elec, inj, gas: gasE, water: waterE, netto }) };
+    const punt = { t: a, e: b, n: som.verwacht, u: alle, kwh: zonderNull(kwh), eur: zonderNull({ elec, inj, gas: gasE, water: waterE, netto }) };
+    if (ctx.live && b > ctx.uurTot) { punt.lopend = true; punt.tot = ctx.live.tot; }   // bevat het lopende deel (meterstanden)
+    return punt;
+  }
+  // Lopend deel [T_, nu) uit de actuele meterstanden. Betrouwbaar = voor ELKE gekoppelde kostenmeter met statistieken:
+  // de uurstatistiek van het uur vóór T_ heeft een meterstand ('state'), de actuele staat is numeriek en beschikbaar,
+  // de stand is niet gedaald (geen reset/vervanging) en de stijging is plausibel. Anders: geen lopend deel (met reden).
+  const METER_NAAM = { dag: 'afname dag', nacht: 'afname nacht', injDag: 'injectie dag', injNacht: 'injectie nacht', gas: 'gas', water: 'water' };
+  function liveDeel(T_, nu, kostenSleutels) {
+    const redenen = [];
+    const sl = kostenSleutels.filter((k) => METER_SLEUTELS.includes(k));
+    if (!sl.length) return { ok: false, redenen: ['geen gekoppelde meters met statistieken'] };
+    if (nu <= T_) return { ok: false, redenen: [] };
+    const p = delen(nu), D0 = middernacht(p.y, p.m, p.d);
+    if (T_ < D0) return { ok: false, redenen: ['wacht op de uurstatistiek van het laatste uur vóór middernacht'] };
+    if (nu - T_ > 2 * UUR) return { ok: false, redenen: ['uurstatistieken lopen meer dan een uur achter'] };
+    const bestaand = tabel.get(T_);
+    if (bestaand && sl.some((k) => bestaand[k] !== undefined)) return { ok: false, redenen: [] };
+    const basis = tabel.get(T_ - UUR);
+    const n = Math.max(1, Math.ceil((nu - T_) / UUR - 1e-9));
+    const rij = { t: T_, n, lopend: true };
+    const meters = {};
+    for (const k of sl) {
+      const st0 = basis ? basis['s_' + k] : undefined;
+      const nu0 = stand.get(k);
+      if (st0 === undefined) { redenen.push(METER_NAAM[k] + ': geen meterstand in de laatste uurstatistiek'); continue; }
+      if (!nu0 || nu0.v === null) { redenen.push(METER_NAAM[k] + ': actuele meterstand niet beschikbaar' + (nu0 && nu0.raw ? ' (' + nu0.raw + ')' : '')); continue; }
+      const e = ents.get(IDS[k]);
+      if (e && e.unit && nu0.unit && e.unit !== nu0.unit) { redenen.push(METER_NAAM[k] + ': eenheid gewijzigd'); continue; }
+      const d = nu0.v - st0;
+      if (d < -0.0005) { redenen.push(METER_NAAM[k] + ': meterstand lager dan in de laatste uurstatistiek'); continue; }
+      if (d > MAX_PER_UUR[k] * n) { redenen.push(METER_NAAM[k] + ': onwaarschijnlijke stijging sinds het laatste uur'); continue; }
+      rij[k] = Math.max(0, d);
+      meters[k] = { t: nu0.t };
+    }
+    if (redenen.length) return { ok: false, redenen };
+    return { ok: true, rij, redenen, meters };
   }
   function bereken() {
     const nu = Date.now();
@@ -397,11 +465,19 @@ function maak(deps) {
       laatste = r.t;
     }
     const T_ = laatste === null ? huidigUur : Math.min(laatste + UUR, huidigUur);
-    const v = maakVensters(nu, T_, eerste);
+    const vVol = maakVensters(nu, T_, eerste);   // afgesloten uren (vergelijking, aanvullende statistieken)
     const heeftTarieven = ['stroom_piek', 'stroom_dal', 'injectie', 'gas', 'water'].some((k) => T[k] != null);
+    // Lopend deel sinds het laatste afgesloten uur, uit de actuele meterstanden (alleen als betrouwbaar).
+    const ld = laatste === null ? { ok: false, redenen: [] } : liveDeel(T_, nu, kostenSleutels);
+    const rijenLive = ld.ok ? rijen.concat([ld.rij]) : rijen;
+    if (ld.ok) { ctx.live = { tot: nu }; ctx.uurTot = T_; }
+    const v = ld.ok ? maakVensters(nu, nu, eerste) : vVol;
+    const ctxVol = { T, gek, kostenSleutels };
 
     const out = {
-      type: 'kosten', v: 2, berekend: nu, nu, gegevensTot: laatste === null ? null : T_, tz: TZ,
+      type: 'kosten', v: 2, berekend: nu, nu, gegevensTot: laatste === null ? null : (ld.ok ? nu : T_), tz: TZ,
+      actueel: { live: !!ld.ok, tot: laatste === null ? null : (ld.ok ? nu : T_), uurTot: laatste === null ? null : T_, redenen: ld.redenen || [], meters: ld.meters || null, bijgewerkt: nu },
+      exact: true,
       tarief: {}, tarieven: heeftTarieven, vanaf: eerste === null ? null : dagSleutel(eerste), eersteUur: eerste,
       gekoppeld: gek, heeftData: data,
       periodes: {}, rijen: { elec: {}, injectie: {}, gas: {}, water: {}, netto: {} }, verbruik: {}, dekking: {}, extra: {}, reeksen: {}, vergelijking: {},
@@ -411,12 +487,16 @@ function maak(deps) {
 
     for (const p of PERIODEN) {
       const [van, tot] = v[p];
-      const som = somVenster(rijen, van, tot, ctx);
+      const som = somVenster(rijenLive, van, tot, ctx);
       const sm = samenvatting(som, gek, T);
+      // Afgesloten uren: vergelijking en aanvullende statistieken (laden/airco hebben geen betrouwbaar lopend deel)
+      const [vanV, totV] = vVol[p];
+      const somVol = ld.ok ? somVenster(rijen, vanV, totV, ctxVol) : som;
+      const smVol = ld.ok ? samenvatting(somVol, gek, T) : sm;
       out.periodes[p] = { van, tot, uren: som.verwacht };
       out.rijen.elec[p] = sm.eur.elec; out.rijen.injectie[p] = sm.eur.inj; out.rijen.gas[p] = sm.eur.gas; out.rijen.water[p] = sm.eur.water; out.rijen.netto[p] = sm.eur.netto;
       out.verbruik[p] = Object.assign({}, sm.q, { eurDag: sm.eur.dag, eurNacht: sm.eur.nacht });
-      out.extra[p] = sm.extra;
+      out.extra[p] = Object.assign({}, smVol.extra, { tot: totV });
       const perMeter = {};
       for (const k of ALLE_SLEUTELS) perMeter[k] = { uren: som.u[k], verwacht: som.verwacht };
       out.dekking[p] = { uren: som.alle, verwacht: som.verwacht, fractie: som.verwacht ? r4(som.alle / som.verwacht) : null, perMeter };
@@ -424,14 +504,16 @@ function maak(deps) {
       const begin = eerste === null ? van : Math.max(van, eerste);
       const soort = p === 'vandaag' || p === 'gisteren' ? 'uur' : (p === 'jaar' || p === 'alles') ? ((tot - begin) > 92 * DAG ? 'maand' : 'dag') : 'dag';
       // Vergelijking met een gelijkwaardige vorige periode (alleen bij voldoende gegevens in beide vensters)
-      const vw = vorigVenster(p, v, nu);
-      const vgl = { geldig: false, reden: vw.reden || null, huidig: { van, tot }, vorig: null };
+      const vw = vorigVenster(p, vVol, nu);
+      const vgl = { geldig: false, reden: vw.reden || null, huidig: { van: vanV, tot: totV }, vorig: null };
+      // Waarden van deze periode op exact hetzelfde soort venster als de vorige (afgesloten uren)
+      vgl.huidigWaarden = { q: Object.assign({}, smVol.q, { eurDag: smVol.eur.dag, eurNacht: smVol.eur.nacht }), eur: smVol.eur, live: !!ld.ok };
       if (!vw.reden) {
-        const somV = somVenster(rijen, vw.van, vw.tot, ctx);
+        const somV = somVenster(rijen, vw.van, vw.tot, ctxVol);
         const smV = samenvatting(somV, gek, T);
         const eisUren = ctx.kostenSleutels.length ? ctx.kostenSleutels : KOSTEN_SLEUTELS.filter((k) => gek[k]);
         const dek = (sv) => Math.min(...eisUren.map((k) => (sv.verwacht ? sv.u[k] / sv.verwacht : 0)));
-        const dekH = Math.min(...eisUren.map((k) => (som.verwacht ? som.u[k] / som.verwacht : 0)));
+        const dekH = Math.min(...eisUren.map((k) => (somVol.verwacht ? somVol.u[k] / somVol.verwacht : 0)));
         const dekV = eisUren.length ? dek(somV) : 0;
         vgl.vorig = { van: vw.van, tot: vw.tot, uren: somV.verwacht, dekking: r4(dekV), q: Object.assign({}, smV.q, { eurDag: smV.eur.dag, eurNacht: smV.eur.nacht }), eur: smV.eur, extra: smV.extra };
         vgl.huidigDekking = r4(dekH);
@@ -444,7 +526,7 @@ function maak(deps) {
         else vgl.geldig = true;
         if (vgl.geldig) {
           const emV = maakEmmers(vw.van, vw.tot, soort);
-          vgl.vorig.reeks = emV.map(([a, b]) => maakPunt(rijen, a, b, ctx));
+          vgl.vorig.reeks = emV.map(([a, b]) => maakPunt(rijen, a, b, ctxVol));
         }
       }
       // Grafiekreeks: zonder geldige vergelijking beginnen we bij de eerste emmer met gegevens (geen lege staven vooraan)
@@ -454,7 +536,7 @@ function maak(deps) {
         reeksVan = Math.max(van, soort === 'maand' ? middernacht(pe.y, pe.m, 1) : middernacht(pe.y, pe.m, pe.d));
       }
       const emmers = maakEmmers(reeksVan, tot, soort);
-      out.reeksen[p] = { soort, van: reeksVan, punten: emmers.map(([a, b]) => maakPunt(rijen, a, b, ctx)) };
+      out.reeksen[p] = { soort, van: reeksVan, punten: emmers.map(([a, b]) => maakPunt(rijenLive, a, b, ctx)) };
       if (p === 'vandaag' || p === 'gisteren') {
         const dagStart = van, volgende = p === 'vandaag' ? middernacht(delen(van).y, delen(van).m, delen(van).d + 1) : tot;
         out.reeksen[p].dagUren = Math.round((volgende - dagStart) / UUR);
@@ -469,9 +551,31 @@ function maak(deps) {
     let fout1 = null;
     try { await zorgVoorData(); } catch (e) { fout1 = e; fout('Energie: statistieken ophalen mislukt: ' + (e && e.message ? e.message : e)); }
     if (!tabel.size && !geladen) return null;
-    const sleutel = tariefSleutel() + '|' + geladenOp + '|' + (entsBekend ? 1 : 0) + '|' + Math.floor(Date.now() / UUR);
+    const sleutel = tariefSleutel() + '|' + geladenOp + '|' + (entsBekend ? 1 : 0) + '|' + Math.floor(Date.now() / UUR) + '|' + liveVersie;
     if (!cache || cacheSleutel !== sleutel) { cache = bereken(); cacheSleutel = sleutel; }
     return fout1 && cache ? Object.assign({}, cache, { verouderd: true }) : cache;
+  }
+  // Lopend uur: bij gewijzigde meterstanden hooguit om de 30 s herberekenen en uitsturen (de meter meldt zich elke seconde).
+  let liveVersie = 0;
+  const LIVE_INTERVAL = deps.liveInterval || 30e3;
+  function planLive() {
+    if (liveTimer || !gestart) return;
+    const wacht = Math.max(0, liveLaatst + LIVE_INTERVAL - Date.now());
+    liveTimer = setTimeout(liveStap, wacht);
+    if (liveTimer.unref) liveTimer.unref();
+  }
+  async function liveStap() {
+    liveTimer = null;
+    if (!liveVuil || !geladen) return;
+    liveVuil = false; liveLaatst = Date.now();
+    try {
+      // Na een uurwissel de nieuwe uurstatistiek snel ophalen (HA maakt ze enkele seconden na het uur aan).
+      const uurTot = cache && cache.actueel ? cache.actueel.uurTot : null;
+      if (uurTot !== null && Math.floor(Date.now() / UUR) * UUR > uurTot) await zorgVoorData(60e3);
+      liveVersie++;
+      const k = await kosten();
+      if (k) { laatstVerzonden = k; broadcast(k); }
+    } catch (e) { fout('Energie: lopend uur bijwerken mislukt: ' + (e && e.message ? e.message : e)); }
   }
   async function handleKosten(client) {
     log('Kosten: aanvraag van scherm ontvangen');
@@ -499,6 +603,7 @@ function maak(deps) {
     } catch (e) { fout('Energie: pieken opslaan mislukt: ' + (e && e.message ? e.message : e)); }
   }
   let kwartierTot = null;   // einde van het laatste volledige kwartier (ms)
+  let recenteKwartieren = [];   // [[kwartierstart, kW]] chronologisch, uit de laatste 5-minutenstatistieken
   let officieel = { maanden: [], bijgewerkt: 0 };   // maandpieken uit de statistieken van sensor 1.6.0 (de historiek-sensor wordt live gelezen)
   async function piekVerversen() {
     const nu = Date.now();
@@ -517,7 +622,7 @@ function maak(deps) {
       }
     }
     const vereist = ['dag', 'nacht'].filter((k) => aanwezig[k]);
-    if (!vereist.length) { kwartierTot = null; return false; }
+    if (!vereist.length) { kwartierTot = null; recenteKwartieren = []; return false; }
     const kwartieren = new Map();   // kwartierstart -> kWh
     const kwStarts = new Set();
     for (const t of slots.keys()) kwStarts.add(Math.floor(t / KWARTIER) * KWARTIER);
@@ -534,6 +639,7 @@ function maak(deps) {
       if (laatsteVolledig === null || q > laatsteVolledig) laatsteVolledig = q;
     }
     kwartierTot = laatsteVolledig === null ? null : laatsteVolledig + KWARTIER;
+    recenteKwartieren = [...kwartieren].sort((a, b) => a[0] - b[0]).map(([q, kwh]) => [q, r4(kwh * 4)]).filter(([, kw]) => kw >= 0 && kw < 200);
     let gewijzigd = false;
     const perDag = {};
     for (const [q, kwh] of [...kwartieren].sort((a, b) => a[0] - b[0])) {   // chronologisch + op 4 decimalen afgerond: bij gelijke waarden telt het eerste kwartier (geen toeval door kommafouten)
@@ -673,9 +779,17 @@ function maak(deps) {
     const aantalOff = basis.filter((x) => x.bron === 'officieel').length;
     const capBron = !basis.length ? null : aantalOff === basis.length ? 'officieel' : aantalOff === 0 ? 'geschat' : 'gemengd';
     const tarief = T.capaciteit != null ? T.capaciteit : null;
+    // Hoogste afgesloten kwartier in de laatste 24 uur (zelfde venster als de live vermogensgrafiek); bij gelijke waarden het eerste.
+    let laatste24 = null, n24 = 0;
+    for (const [q, kw] of recenteKwartieren) {
+      if (q < nu - DAG) continue;
+      n24++;
+      if (!laatste24 || kw > laatste24.kw) laatste24 = { kw, t: q };
+    }
+    if (laatste24) { laatste24.kwartieren = n24; laatste24.verwacht = 96; }
     return {
       type: 'pieken', v: 1, berekend: nu, nu, tz: TZ,
-      geschat: { beschikbaar: dagKeys.length > 0, vanaf: dagKeys.length ? dagKeys[0] : null, gegevensTot: kwartierTot, perioden, dagen: dagKeys.slice(-400).map((d) => ({ d, kw: pieken.dagen[d].kw, t: pieken.dagen[d].t, n: pieken.dagen[d].n })) },
+      geschat: { beschikbaar: dagKeys.length > 0, vanaf: dagKeys.length ? dagKeys[0] : null, gegevensTot: kwartierTot, perioden, laatste24, dagen: dagKeys.slice(-400).map((d) => ({ d, kw: pieken.dagen[d].kw, t: pieken.dagen[d].t, n: pieken.dagen[d].n })) },
       officieel: { gekoppeld: !!(off.maand || off.hist), sensor: { maand: !!off.maand, historiek: !!off.hist }, perioden: offPerioden, bijgewerkt: officieel.bijgewerkt },
       maanden,
       capaciteit: {
@@ -709,9 +823,9 @@ function maak(deps) {
       if (k && k.gegevensTot !== (laatstVerzonden && laatstVerzonden.gegevensTot)) { laatstVerzonden = k; broadcast(k); }
     } catch (e) { fout('Energie: vernieuwen mislukt: ' + (e && e.message ? e.message : e)); }
     try {
-      const wijz = await piekVerversen();
+      await piekVerversen();
       if (off.maand) await officieelVerversen();
-      if (wijz) broadcast(piekPayload());
+      broadcast(piekPayload());   // ook zonder nieuwe dagpiek: het 24-uursvenster schuift mee
     } catch (e) { fout('Energie: kwartierpieken vernieuwen mislukt: ' + (e && e.message ? e.message : e)); }
   }
   function start() {

@@ -208,8 +208,9 @@ function hpGrafiek(host, k, p, readout) {
     const c = cur[i];
     const deels = c.pt ? c.pt.u < c.pt.n : false;
     const cxCur = hasPrev ? cx + 2 + barW / 2 : cx;
-    if (hasPrev && prev[i] && prev[i].up !== null) staaf(cx - 2 - barW, barW, prev[i].up, 1, cfg.kleur, { prev: true });
-    if (hasPrev && prev[i] && prev[i].down !== null && Math.abs(prev[i].down) >= 0.5 * Math.pow(10, -dec)) staaf(cx - 2 - barW, barW, -prev[i].down, 2, cfg.kleur2, { prev: true });
+    const prevOk = !(c.pt && c.pt.lopend && ser.soort === 'uur');
+    if (hasPrev && prevOk && prev[i] && prev[i].up !== null) staaf(cx - 2 - barW, barW, prev[i].up, 1, cfg.kleur, { prev: true });
+    if (hasPrev && prevOk && prev[i] && prev[i].down !== null && Math.abs(prev[i].down) >= 0.5 * Math.pow(10, -dec)) staaf(cx - 2 - barW, barW, -prev[i].down, 2, cfg.kleur2, { prev: true });
     if (c.up !== null) { staaf(cxCur - barW / 2, barW, c.up, 1, cfg.kleur, { deels }); waardeLabel(cxCur, c.up, {}); }
     if (c.down !== null && Math.abs(c.down) >= 0.5 * Math.pow(10, -dec)) { staaf(cxCur - barW / 2, barW, -c.down, 2, cfg.kleur2, { deels }); waardeLabel(cxCur, -c.down, { neg: true }); }
     // Gat: afgesloten uur/dag zonder gegevens → streepje op de nulas
@@ -266,7 +267,8 @@ function hpReadout(box, k, p, ser, cfg, cur, prev, i) {
   const c = cur[i];
   const lbl = c.pt ? hpBucketTekst(ser, c.pt) : (ser.soort === 'uur' ? epP2(epParts(ser.dagStart + i * 3600e3).h) + ':00' : '');
   const kop = el('div', 'hp-ro-t', lbl);
-  if (c.pt && c.pt.u < c.pt.n) kop.appendChild(el('span', 'hp-ro-w', ' · niet alle uren beschikbaar (' + c.pt.u + ' van ' + c.pt.n + ')'));
+  if (c.pt && c.pt.lopend) kop.appendChild(el('span', 'hp-ro-w', ' · lopend, t/m ' + epUur(c.pt.tot) + ' (meterstand)'));
+  else if (c.pt && c.pt.u < c.pt.n) kop.appendChild(el('span', 'hp-ro-w', ' · niet alle uren beschikbaar (' + c.pt.u + ' van ' + c.pt.n + ')'));
   box.appendChild(kop);
   const l = el('div', 'hp-ro-v');
   if (c.up === null && c.down === null) l.appendChild(el('span', 'dim', c.pt ? EP_GEEN + ' voor dit tijdvak' : 'Nog niet beschikbaar'));
@@ -274,7 +276,7 @@ function hpReadout(box, k, p, ser, cfg, cur, prev, i) {
     if (c.up !== null) l.appendChild(el('span', hpMeter === 'elec' ? 'goud' : hpMeter, cfg.naam + ' ' + fmt(c.up)));
     if (c.down !== null) l.appendChild(el('span', 'groen', cfg.naam2 + ' ' + (cfg.euro ? epEuro(-c.down) : fmt(c.down))));
   }
-  if (prev && prev[i] && (prev[i].up !== null || prev[i].down !== null)) {
+  if (prev && prev[i] && (prev[i].up !== null || prev[i].down !== null) && !(c.pt && c.pt.lopend && ser.soort === 'uur')) {
     const pv = prev[i];
     const s = [];
     if (pv.up !== null) s.push(fmt(pv.up));
@@ -291,8 +293,13 @@ function hpVergelijking(k, p) {
   const vgl = k.vergelijking && k.vergelijking[p];
   const vo = vgl && vgl.vorig ? vgl.vorig : null;
   const geldig = !!(vgl && vgl.geldig && vo);
-  const v = (k.verbruik && k.verbruik[p]) || {};
-  const r = k.rijen || {};
+  // "Nu" = dezelfde soort venster als "Vorige" (afgesloten uren): met live meterstanden bestaat er geen gelijkwaardig deel-uur in de vorige periode.
+  const hw = vgl && vgl.huidigWaarden ? vgl.huidigWaarden : null;
+  const v = hw ? hw.q || {} : (k.verbruik && k.verbruik[p]) || {};
+  const r = {};
+  if (hw) for (const sl of ['elec', 'gas', 'water', 'netto']) r[sl] = { [p]: hw.eur ? hw.eur[sl] : null };
+  if (hw) r.injectie = { [p]: hw.eur ? hw.eur.inj : null };
+  if (!hw) Object.assign(r, k.rijen || {});
   const vp = vo ? vo.q || {} : {};
   const veur = vo ? vo.eur || {} : {};
   const per = el('div', 'hp-vper');
@@ -320,10 +327,11 @@ function hpVergelijking(k, p) {
       x.appendChild(el('span', 'hp-vc dim', '–'));
     } else {
       x.appendChild(cel(vor, qVor));
-      const d = (epCent(cur) - epCent(vor)) / 100;
-      const kl = d < 0 ? 'goed' : d > 0 ? 'slecht' : 'gelijk';
+      // Verschil op de exacte bedragen; afronden enkel bij weergave (een verschil onder een halve cent toont als gelijk).
+      const d = cur - vor;
+      const kl = d <= -0.005 ? 'goed' : d >= 0.005 ? 'slecht' : 'gelijk';
       // Een percentage op een basis kleiner dan € 0,10 zegt niets (bv. + 100 % op één cent): dan een streepje.
-      const pct = Math.abs(epCent(vor)) >= 10 ? d / Math.abs(epCent(vor) / 100) * 100 : null;
+      const pct = Math.abs(vor) >= 0.095 ? d / Math.abs(vor) * 100 : null;
       x.appendChild(el('span', 'hp-vc d ' + kl, epEuro(d, { plus: true })));
       x.appendChild(el('span', 'hp-vc d ' + (pct === null ? 'gelijk' : kl), pct === null ? '–' : epPct(pct)));
     }
@@ -336,7 +344,7 @@ function hpVergelijking(k, p) {
   rij('Water', '', r.water ? r.water[p] : null, veur.water, epN(v.water, 3) + ' m³', vo ? epN(vp.water, 3) + ' m³' : '', ['water']);
   rij('Totaal netto', 'tot', r.netto ? r.netto[p] : null, veur.netto, '', '', null);
   c.appendChild(tbl);
-  if (geldig) c.appendChild(el('div', 'ep-voet', 'Gelijkwaardige periodes (zelfde lengte en uren) met minstens 95 % uurdekking. Groen = lagere kosten, rood = hogere kosten.'));
+  if (geldig) c.appendChild(el('div', 'ep-voet', 'Gelijkwaardige periodes (zelfde lengte en uren) met minstens 95 % uurdekking' + (hw && hw.live && vgl.huidig ? ', op afgesloten uren t/m ' + epUur(vgl.huidig.tot) : '') + '. Groen = lagere kosten, rood = hogere kosten.'));
   else {
     const m = el('div', 'hp-geenvgl');
     if (p === 'alles') m.appendChild(document.createTextNode('“Alles” heeft geen vorige periode om mee te vergelijken.'));
@@ -505,9 +513,12 @@ function hpRegel(lab, waarde, cls, hint) {
 // ---------- Aanvullende statistieken (gekoppeld aan de gekozen periode) ----------
 function hpExtra(k, p) {
   const c = el('section', 'card ep-card hp-extra');
-  c.appendChild(epKaartKop('Aanvullende statistieken', EP_LABEL[p], 'zap'));
-  const v = (k.verbruik && k.verbruik[p]) || null;
   const ex = (k.extra && k.extra[p]) || {};
+  const live = !!(k.actueel && k.actueel.live);
+  // Laden en airco hebben geen betrouwbaar lopend deel: die blijven op afgesloten uren (en dat staat erbij).
+  c.appendChild(epKaartKop('Aanvullende statistieken', EP_LABEL[p], 'zap'));
+  const tm = live && ex.tot ? ' · t/m ' + epUur(ex.tot) : '';
+  const v = (k.verbruik && k.verbruik[p]) || null;
   const d = (k.dekking && k.dekking[p]) || null;
   const lijst = el('div', 'hp-xl');
   const rij = (lab, waarde, sub, cls) => {
@@ -531,24 +542,27 @@ function hpExtra(k, p) {
       bar.appendChild(a); bar.appendChild(el('i', 'nacht'));
       lijst.appendChild(bar);
     }
-    const dagen = d && d.uren ? d.uren / 24 : 0;
+    const pr = k.periodes && k.periodes[p];
+    const dagen = d && d.uren ? (live && pr && d.uren === d.verwacht ? (pr.tot - pr.van) / 864e5 : d.uren / 24) : 0;
     const nettoD = k.rijen && k.rijen.netto ? k.rijen.netto[p] : null;
-    if ((p === 'vandaag' || p === 'gisteren') && d && d.uren >= 1) {
+    // Met een lopend deel-uur: het werkelijk verstreken aantal uren (bv. 14,1), niet het aantal uurvakken.
+    const urenEff = live && pr && d && d.uren === d.verwacht && pr.tot > pr.van ? (pr.tot - pr.van) / 3600e3 : (d ? d.uren : 0);
+    if ((p === 'vandaag' || p === 'gisteren') && d && urenEff >= 1) {
       // Een gemiddelde "per dag" zegt weinig over een (deel van een) dag: daar telt het gemiddelde per uur.
-      rij('Gemiddeld per uur', epN(v.afname / d.uren, 2) + ' kWh afname', (nettoD !== null && nettoD !== undefined ? epEuro(nettoD / d.uren) + ' netto · ' : '') + 'op ' + epN(d.uren, 0) + ' uur met gegevens');
+      rij('Gemiddeld per uur', epN(v.afname / urenEff, 2) + ' kWh afname', (nettoD !== null && nettoD !== undefined ? epEuro(nettoD / urenEff) + ' netto · ' : '') + 'op ' + epN(urenEff, Number.isInteger(urenEff) ? 0 : 1) + ' uur met gegevens');
     } else if (dagen >= 0.5) {
       rij('Gemiddeld per dag', epN(v.afname / dagen, 2) + ' kWh afname', (nettoD !== null && nettoD !== undefined ? epEuro(nettoD / dagen) + ' netto · ' : '') + 'op ' + epN(Math.round(dagen * 10) / 10, 1) + ' dag' + (dagen === 1 ? '' : 'en') + ' met gegevens');
     }
   } else rij('Netafname', afSt === 'nc' ? EP_NC : EP_GEEN, '', 'dim');
   // Laden
-  if (ex.laden) rij('Laden voertuig (geraamd)', epN(ex.laden.kwh, 2) + ' kWh', ex.laden.eur !== null && ex.laden.eur !== undefined ? epEuro(ex.laden.eur) + ' · deel dat uit het net komt' : 'tarief niet ingesteld');
+  if (ex.laden) rij('Laden voertuig (geraamd)', epN(ex.laden.kwh, 2) + ' kWh', ex.laden.eur !== null && ex.laden.eur !== undefined ? epEuro(ex.laden.eur) + ' · deel dat uit het net komt' + tm : 'tarief niet ingesteld');
   else rij('Laden voertuig (geraamd)', k.gekoppeld && k.gekoppeld.laden ? EP_GEEN : EP_NC, '', 'dim');
-  if (ex.afnameExLaden !== null && ex.afnameExLaden !== undefined) rij('Netafname zonder laden', epN(ex.afnameExLaden, 2) + ' kWh', 'afname min geraamd laden');
+  if (ex.afnameExLaden !== null && ex.afnameExLaden !== undefined) rij('Netafname zonder laden', epN(ex.afnameExLaden, 2) + ' kWh', 'afname min geraamd laden' + tm);
   // Airco's
   for (const i of [0, 1]) {
     const a = ex['airco' + i];
     const naam = 'Airco ' + EN.airco[i].naam.toLowerCase() + ' (geraamd)';
-    if (a) rij(naam, epN(a.kwh, 2) + ' kWh', a.eur !== null && a.eur !== undefined ? epEuro(a.eur) : 'tarief niet ingesteld');
+    if (a) rij(naam, epN(a.kwh, 2) + ' kWh', a.eur !== null && a.eur !== undefined ? epEuro(a.eur) + tm : 'tarief niet ingesteld');
     else rij(naam, k.gekoppeld && k.gekoppeld['airco' + i] ? EP_GEEN : EP_NC, '', 'dim');
   }
   c.appendChild(lijst);

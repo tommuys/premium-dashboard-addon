@@ -1333,21 +1333,56 @@ function lineChart(series, hours, opts) {
   const t2s = mk('text', { class: 'cl-tip-v' }); info.appendChild(t2s);
   cur.appendChild(info); svg.appendChild(cur);
   const valueAt = (pts, tt) => { let best = null; for (const q of pts) if (q[0] <= tt) best = q; return best; };
-  svg.addEventListener('pointermove', (ev) => {
-    const r = svg.getBoundingClientRect(); const px = (ev.clientX - r.left) / r.width * W;
-    const tt = t0 + (Math.min(Math.max(px, pl), W - pr) - pl) / Math.max(1, W - pl - pr) * (t1 - t0);
+  // o.tik (energiepagina, 0.2.165): aantikken zet een vaste aanwijzer met de exacte meting en het exacte tijdstip (tot op de seconde);
+  // de keuze blijft staan bij het hertekenen (o.tik.t) en verdwijnt bij opnieuw tikken op dezelfde plek. Zonder o.tik: ongewijzigd gedrag.
+  const tik = o.tik || null;
+  const tms = (t) => new Date(t).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const toonOp = (tt) => {
     const xx = x(tt); cl.setAttribute('x1', xx); cl.setAttribute('x2', xx);
-    const parts = []; let when = null;
-    for (const sr of series) { const v = valueAt(sr.pts || [], tt); if (v && tt - v[0] <= gap) { parts.push((sr.name || '') + ' ' + fmtNum(v[1], 2) + (o.unit || '') + ' (gemeten ' + tm(v[0]) + ')'); } }
-    t1s.textContent = fmtD(tt) + ' · ' + tm(tt);
-    t2s.textContent = parts.length ? parts.join('  ·  ') : 'geen meting';
+    const parts = [];
+    let when = null;
+    for (const sr of series) {
+      const v = valueAt(sr.pts || [], tt);
+      if (!v || tt - v[0] > gap) continue;
+      if (tik) { parts.push(fmtNum(v[1], tik.dec === undefined ? 2 : tik.dec) + (o.unit || '')); when = v[0]; }
+      else parts.push((sr.name || '') + ' ' + fmtNum(v[1], 2) + (o.unit || '') + ' (gemeten ' + tm(v[0]) + ')');
+    }
+    if (tik) {
+      t1s.textContent = when !== null ? fmtD(when) + ' · ' + tms(when) : fmtD(tt) + ' · ' + tm(tt);
+      t2s.textContent = parts.length ? (tik.label ? tik.label + ' ' : '') + parts.join('  ·  ') + (tik.sub ? ' · ' + tik.sub : '') : 'geen meting op dit tijdstip';
+    } else {
+      t1s.textContent = fmtD(tt) + ' · ' + tm(tt);
+      t2s.textContent = parts.length ? parts.join('  ·  ') : 'geen meting';
+    }
     const bw = Math.max(170, Math.max(t1s.textContent.length, t2s.textContent.length) * 8.2 + 20);
     const bx = xx > W / 2 ? xx - bw - 12 : xx + 12;
     bg.setAttribute('x', bx); bg.setAttribute('y', pt); bg.setAttribute('width', bw); bg.setAttribute('height', 52);
     t1s.setAttribute('x', bx + 10); t1s.setAttribute('y', pt + 19);
     t2s.setAttribute('x', bx + 10); t2s.setAttribute('y', pt + 40);
     cur.style.display = '';
-  });
+  };
+  const tijdUit = (ev) => {
+    const r = svg.getBoundingClientRect(); const px = (ev.clientX - r.left) / r.width * W;
+    return t0 + (Math.min(Math.max(px, pl), W - pr) - pl) / Math.max(1, W - pl - pr) * (t1 - t0);
+  };
+  if (tik) {
+    // Vaste aanwijzer: op het tijdstip van de dichtstbijzijnde meting (zodat hij na hertekenen op dezelfde meting blijft staan).
+    const snap = (tt) => { let best = null; for (const sr of series) { const v = valueAt(sr.pts || [], tt); if (v && tt - v[0] <= gap && (best === null || v[0] > best)) best = v[0]; } return best === null ? tt : best; };
+    const herstel = () => { if (tik.t !== null && tik.t !== undefined && tik.t >= t0 && tik.t <= t1) toonOp(tik.t); else cur.style.display = 'none'; };
+    svg.classList.add('cl-tik');
+    svg.addEventListener('pointerdown', (ev) => {
+      const tt = snap(tijdUit(ev));
+      const zelfde = tik.t !== null && tik.t !== undefined && Math.abs(x(tik.t) - x(tt)) < 14;
+      tik.t = zelfde ? null : tt;
+      if (tik.bij) tik.bij(tik.t);
+      herstel();
+    });
+    svg.addEventListener('pointermove', (ev) => { if (ev.pointerType === 'mouse' && ev.buttons === 0) toonOp(tijdUit(ev)); });
+    svg.addEventListener('pointerleave', (ev) => { if (ev.pointerType === 'mouse') herstel(); });
+    herstel();
+    return svg;
+  }
+  svg.addEventListener('pointermove', (ev) => { toonOp(tijdUit(ev)); });
   svg.addEventListener('pointerleave', () => { cur.style.display = 'none'; });
   return svg;
 }

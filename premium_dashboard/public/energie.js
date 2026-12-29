@@ -1,8 +1,9 @@
 'use strict';
-// Energiepagina (0.2.163). Alle getallen komen uit het `kosten`-bericht (v2) van energie-server.js:
-// één bron (HA-uurstatistieken), één berekening, één tijdstip ("gegevens t/m ..."). Deze pagina rekent zelf niets uit
-// behalve het optellen van reeds afgeronde bedragen (verschillen), zodat tegels, kostentabel, berekening,
-// stroomschema en Historiek nooit uit elkaar kunnen lopen. Zonder bron staat er "Niet gekoppeld" of "Geen gegevens".
+// Energiepagina (0.2.165). Alle getallen komen uit het `kosten`-bericht (v2) van energie-server.js:
+// één bron (HA-uurstatistieken + het lopende uur uit de actuele meterstanden), één berekening, één tijdstip ("bijgewerkt ...").
+// De server stuurt exacte (niet afgeronde) hoeveelheden en bedragen; deze pagina rondt enkel af bij het tonen en rekent
+// verschillen op de exacte bedragen. Zo lopen tegels, kostentabel, berekening, stroomschema en Historiek nooit uit elkaar.
+// Zonder bron staat er "Niet gekoppeld" of "Geen gegevens".
 // Wordt geladen na app.js (gebruikt o.a. el(), icon(), st(), send(), kostenState, lineChart(), sensorKw()).
 
 const EP_MND = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
@@ -23,6 +24,9 @@ let piekenState = null;        // laatste `pieken`-bericht van de server
 let epSig = '';
 let epLast = 0;
 let epTimer = 0;
+// Vaste aanwijzers in de grafieken (blijven staan bij het hertekenen): live vermogen = tijdstip, gas/water = uurstart.
+const epTik = { 'ep-live-imp': { t: null }, 'ep-live-exp': { t: null }, 'ep-verbr-gas': { t: null }, 'ep-verbr-water': { t: null } };
+function epUurSec(ms) { return new Date(ms).toLocaleTimeString('nl-BE', { timeZone: epTz(), hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
 
 // ---------- Hulpfuncties ----------
 function epK() { return kostenState && kostenState.v === 2 ? kostenState : null; }
@@ -108,7 +112,11 @@ function epSubTekst(p) {
   if (!k) return 'Gegevens laden…';
   if (!k.rijen) return 'Nog geen statistieken beschikbaar in Home Assistant';
   const delen = [EP_LABEL[p] + ' · ' + epPeriodeTekst(p)];
-  if (k.gegevensTot) delen.push('gegevens t/m ' + (epDatum(k.gegevensTot) === epDatum(k.nu) ? '' : epDatum(k.gegevensTot) + ' ') + epUur(k.gegevensTot));
+  const live = !!(k.actueel && k.actueel.live);
+  // Vandaag toont het venster al tot het tijdstip van de gegevens; de andere perioden krijgen het expliciet.
+  if (k.gegevensTot && (p !== 'vandaag' || !live)) delen.push((live ? 't/m ' : 'gegevens t/m ') + (epDatum(k.gegevensTot) === epDatum(k.nu) ? '' : epDatum(k.gegevensTot) + ' ') + epUur(k.gegevensTot));
+  if (k.gegevensTot) delen.push(live ? 'live meterstanden' : 'afgesloten uren');
+  if (k.berekend) delen.push('bijgewerkt ' + epUur(k.berekend));
   return delen.join(' · ');
 }
 // Korte waarschuwing (gele pil naast de titel); leeg als alles in orde is.
@@ -116,6 +124,8 @@ function epWaarschuwing(p) {
   const k = epK();
   if (!k || !k.rijen) return '';
   if (k.verouderd) return 'verversen mislukt · gegevens mogelijk verouderd';
+  // Lopend uur niet betrouwbaar uit de meterstanden af te leiden: zeggen waarom (cijfers blijven dan op afgesloten uren).
+  if (k.actueel && !k.actueel.live && k.actueel.redenen && k.actueel.redenen.length) return 'lopend uur niet meegeteld · ' + k.actueel.redenen[0];
   const d = k.dekking && k.dekking[p];
   if (d && d.fractie !== null && d.fractie < 0.95 && k.vanaf) return 'deels beschikbaar · historiek vanaf ' + ekDatum(k.vanaf);
   return '';
@@ -202,7 +212,7 @@ function epTegels(k, p) {
   // Netto kosten: uiterst rechts, met gouden accent
   { const n = r.netto ? r.netto[p] : null;
     if (n === null || n === undefined) row.appendChild(epTegel('kpi-kosten', 'zap', 'Netto kosten', k.tarieven ? 'Niet volledig' : 'Niet ingesteld', '', k.tarieven ? 'een tarief ontbreekt' : 'tarieven ontbreken', EP_PAD, { klein: true, s1: 'kl' }));
-    else row.appendChild(epTegel('kpi-kosten', 'zap', 'Netto kosten', epN(Math.abs(n), 2), '', 'na injectievergoeding', epAllePostenOk(k) ? 'alle posten samen' : 'alle gekoppelde posten samen', { voor: n < 0 ? '− €' : '€' })); }
+    else row.appendChild(epTegel('kpi-kosten', 'zap', 'Netto kosten', epN(Math.abs(n), 2), '', 'na injectievergoeding', epAllePostenOk(k) ? 'alle posten samen' : 'alle gekoppelde posten samen', { voor: n <= -0.005 ? '− €' : '€' })); }
   if (Array.from(row.children).some((t) => t.dataset.lang === '1')) row.classList.add('lang');
   return row;
 }
@@ -255,6 +265,13 @@ function epKostenTabel(k, p) {
   return c;
 }
 
+// Voetregel van de berekening: exact rekenen + herkomst van het lopende uur (of waarom het ontbreekt).
+function epBerekeningVoet(k) {
+  const basis = 'Exact berekend, afgerond bij weergave: een som kan 1 cent afwijken.';
+  const a = k && k.actueel;
+  if (!a || !k.rijen) return basis;
+  return basis;
+}
 // ---------- Berekening van de gekozen periode (hoeveelheid × tarief = bedrag) ----------
 function epBerekening(k, p) {
   const c = el('section', 'card ep-card ep-calc');
@@ -287,7 +304,7 @@ function epBerekening(k, p) {
     rij('Water', '', v.water, 'm³', T.water, '', r.water ? r.water[p] : null, ['water'], 3);
     const tot = el('div', 'ep-cr tot');
     tot.appendChild(el('span', 'ep-cc', 'Totaal netto'));
-    tot.appendChild(el('span', 'ep-cc span2 dim', 'som van de afgeronde posten'));
+    tot.appendChild(el('span', 'ep-cc span2 dim', 'som van de exacte posten'));
     tot.appendChild(el('span', 'ep-cc bedrag', epEuro(r.netto ? r.netto[p] : null)));
     tbl.appendChild(tot);
   } else {
@@ -298,7 +315,7 @@ function epBerekening(k, p) {
     tbl.appendChild(m);
   }
   c.appendChild(tbl);
-  c.appendChild(el('div', 'ep-voet', 'Afgerond zoals op een factuur: kWh en m³ op 2 (water op 3) decimalen, bedragen op de cent.'));
+  c.appendChild(el('div', 'ep-voet', epBerekeningVoet(k)));
   return c;
 }
 
@@ -400,7 +417,7 @@ function epStroomschema(k, p) {
     g.appendChild(epMk('text', { x: XC + WC / 2, y: 106, class: 'ep-v' + (homeKw === null ? ' sm' : ' big'), 'text-anchor': 'middle' }, homeKw === null ? 'Niet berekend' : epN(homeKw, 2) + ' kW'));
     g.appendChild(epMk('text', { x: XC + WC / 2, y: 136, class: 'ep-s c', 'text-anchor': 'middle' }, homeKw === null ? 'zon- en batterijdata ontbreken' : 'verbruik nu, incl. laadpaal en airco'));
     const nettoKwh = v && afnSt === 'ok' ? v.afname - (injSt === 'ok' ? v.inj : 0) : null;
-    g.appendChild(epMk('text', { x: XC + WC / 2, y: 168, class: 'ep-s c', 'text-anchor': 'middle' }, nettoKwh !== null ? 'netto uit het net: ' + (nettoKwh < 0 ? '− ' : '') + epN(Math.abs(nettoKwh), 2) + ' kWh' : ''));
+    g.appendChild(epMk('text', { x: XC + WC / 2, y: 168, class: 'ep-s c', 'text-anchor': 'middle' }, nettoKwh !== null ? 'netto uit het net: ' + (nettoKwh <= -0.005 ? '− ' : '') + epN(Math.abs(nettoKwh), 2) + ' kWh' : ''));
     svg.appendChild(g); }
   // Rechts
   { const w = kw(laad); const lad = ex && ex.laden ? ex.laden : null;
@@ -450,8 +467,23 @@ function epLiveKaart(titel, ent, cls, ico, kleur) {
     c.appendChild(m);
     return c;
   }
-  kop.appendChild(el('span', 'ep-piek', 'max. ' + epN(Math.max(...inWin.map((q) => q[1])), 2) + ' kW'));
-  c.appendChild(lineChart([{ pts, cls: kleur, name: titel }], 24, { step: false, endLabel: true, h: 150, unit: ' kW', pl: 76 }));
+  // Maximaal momentaan vermogen = hoogste gemeten waarde (sensor); hoogste kwartierpiek = hoogste gemiddelde over een afgesloten kwartier.
+  let mx = inWin[0];
+  for (const q of inWin) if (q[1] > mx[1]) mx = q;
+  kop.appendChild(el('span', 'ep-piek', 'max. momentaan ' + epN(mx[1], 2) + ' kW'));
+  const tik = epTik[cls] || (epTik[cls] = { t: null });
+  tik.dec = 3; tik.label = cls === 'ep-live-exp' ? 'teruglevering' : 'afname';
+  c.appendChild(lineChart([{ pts, cls: kleur, name: titel }], 24, { step: false, endLabel: true, h: 150, unit: ' kW', pl: 76, tik }));
+  const voet = el('div', 'ep-vvoet ep-lvoet');
+  const kd = (t) => { if (epDatum(t) === epDatum(Date.now())) return ''; const q = epParts(t); return q.d + '/' + q.m + ' '; };
+  let tekst = 'max. momentaan gemeten ' + kd(mx[0]) + epUurSec(mx[0]);
+  if (cls === 'ep-live-imp') {
+    const g = piekenState && piekenState.geschat ? piekenState.geschat.laatste24 : null;
+    if (g && Number.isFinite(g.kw)) tekst += ' · hoogste kwartierpiek (geschat): ' + epN(g.kw, 2) + ' kW · ' + kd(g.t) + epUur(g.t) + '–' + epUur(g.t + 900e3);
+    else tekst += ' · hoogste kwartierpiek: ' + (piekenState ? 'nog geen afgesloten kwartier' : 'laden…');
+  }
+  voet.textContent = tekst;
+  c.appendChild(voet);
   return c;
 }
 
@@ -465,16 +497,25 @@ function epVerbrKaart(k, titel, sleutel, cls, ico, kleur, eenheid, factor, dec, 
   const stat = epStatus(k, [sleutel]);
   if (stat === 'nc') return leeg(EP_NC, 'geen ' + meterNaam + ' gevonden in Home Assistant');
   if (stat === 'geen') return leeg(EP_GEEN, 'Home Assistant heeft nog geen langetermijnstatistieken van deze meter');
+  const act = k.actueel || {};
+  const live = !!act.live;
   const eind = k.gegevensTot;
+  const uurTot = act.uurTot || eind;
   const kaart = new Map();
   for (const per of ['gisteren', 'vandaag']) {
     const rs = k.reeksen && k.reeksen[per];
     if (!rs || rs.soort !== 'uur') continue;
-    for (const pt of rs.punten || []) kaart.set(pt.t, pt.kwh && pt.kwh[sleutel] !== undefined ? pt.kwh[sleutel] * factor : null);
+    for (const pt of rs.punten || []) kaart.set(pt.t, { v: pt.kwh && pt.kwh[sleutel] !== undefined ? pt.kwh[sleutel] * factor : null, eur: pt.eur ? pt.eur[sleutel] : undefined, pt });
   }
   const N = 24;
+  // Laatste 24 uurvakken; met live meterstanden is het laatste vak het lopende uur (t/m het tijdstip van de gegevens).
+  const laatsteVak = live ? Math.floor(eind / 3600e3) * 3600e3 : uurTot - 3600e3;
   const slots = [];
-  for (let i = 0; i < N; i++) { const t = eind - (N - i) * 3600e3; slots.push({ t, v: kaart.has(t) ? kaart.get(t) : null }); }
+  for (let i = 0; i < N; i++) {
+    const t = laatsteVak - (N - 1 - i) * 3600e3;
+    const x = kaart.get(t);
+    slots.push({ t, v: x ? x.v : null, eur: x ? x.eur : undefined, lopend: !!(x && x.pt.lopend), e: x && x.pt.lopend ? eind : t + 3600e3 });
+  }
   const met = slots.filter((x) => x.v !== null);
   if (!eind || !met.length) return leeg('Nog geen uurgegevens', 'in de laatste 24 uur zijn er geen uurstatistieken beschikbaar');
   const totaal = met.reduce((a, x) => a + x.v, 0), max = Math.max(...met.map((x) => x.v));
@@ -485,21 +526,58 @@ function epVerbrKaart(k, titel, sleutel, cls, ico, kleur, eenheid, factor, dec, 
   const labs = ticks.map((v) => hpTickTxt(v, step));
   const ml = Math.max(54, Math.max(...labs.map((l) => l.length)) * 10 + 20), mr = 10;
   const pw = W - ml - mr, ph = H - mt - mb, bw = pw / N;
-  const svg = epMk('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'cl-svg ep-vsvg', role: 'img', 'aria-label': titel + ': ' + epN(totaal, dec) + ' ' + eenheid + ' in de laatste 24 uur' });
+  const svg = epMk('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'cl-svg ep-vsvg cl-tik', role: 'img', 'aria-label': titel + ': ' + epN(totaal, dec) + ' ' + eenheid + ' in de laatste 24 uur' });
   const y = (v) => mt + ph - (v / top) * ph;
   ticks.forEach((v, i) => {
     svg.appendChild(epMk('line', { x1: ml, x2: W - mr, y1: y(v), y2: y(v), class: 'ep-vgrid' + (v === 0 ? ' nul' : '') }));
     svg.appendChild(epMk('text', { x: ml - 8, y: y(v) + 5, 'text-anchor': 'end', class: 'cl-ax' }, labs[i]));
   });
+  const sel = epMk('rect', { class: 'ep-vsel', x: 0, y: mt, width: bw, height: ph, visibility: 'hidden' });
+  svg.appendChild(sel);
   slots.forEach((x, i) => {
     const bx = ml + i * bw;
     if (x.v === null) { svg.appendChild(epMk('line', { x1: bx + bw * 0.2, x2: bx + bw * 0.8, y1: y(0) - 2, y2: y(0) - 2, class: 'ep-vgat' })); }
-    else if (x.v > 0) svg.appendChild(epMk('rect', { x: bx + bw * 0.14, y: y(x.v), width: bw * 0.72, height: Math.max(1, y(0) - y(x.v)), rx: 2, class: 'ep-vbar ' + kleur }));
+    else if (x.v > 0) svg.appendChild(epMk('rect', { x: bx + bw * 0.14, y: y(x.v), width: bw * 0.72, height: Math.max(1, y(0) - y(x.v)), rx: 2, class: 'ep-vbar ' + kleur + (x.lopend ? ' lopend' : '') }));
     if (i % 3 === 0) svg.appendChild(epMk('text', { x: bx + bw / 2, y: H - 8, 'text-anchor': 'middle', class: 'cl-axt' }, epP2(epParts(x.t).h) + ':00'));
   });
+  // Aantikken: exacte hoeveelheid, tijdvak en kost van dat uur (blijft staan bij hertekenen; opnieuw tikken = weg).
+  const tip = epMk('g', { class: 'cl-tip', visibility: 'hidden' });
+  const tbg = epMk('rect', { rx: 8, ry: 8, class: 'cl-tip-bg' }); tip.appendChild(tbg);
+  const tt1 = epMk('text', { class: 'cl-tip-t' }); tip.appendChild(tt1);
+  const tt2 = epMk('text', { class: 'cl-tip-v' }); tip.appendChild(tt2);
+  const exactDec = sleutel === 'water' ? 0 : 3;
+  const toon = (i) => {
+    if (i === null || i < 0 || i >= N) { sel.setAttribute('visibility', 'hidden'); tip.setAttribute('visibility', 'hidden'); return; }
+    const x = slots[i];
+    sel.setAttribute('x', ml + i * bw); sel.setAttribute('visibility', 'visible');
+    tt1.textContent = epDatum(x.t) + ' · ' + epUur(x.t) + '–' + epUur(x.e) + (x.lopend ? ' (lopend uur)' : '');
+    tt2.textContent = x.v === null ? EP_GEEN + ' voor dit uur' : epN(x.v, exactDec) + ' ' + eenheid + (x.eur !== undefined && x.eur !== null ? ' · ' + epEuro(x.eur) : '') + (x.lopend ? ' · meterstand ' + epUur(x.e) : '');
+    const tw = Math.max(170, Math.max(tt1.textContent.length, tt2.textContent.length) * 8.2 + 20);
+    const cx = ml + i * bw + bw / 2;
+    const bx = cx > W / 2 ? cx - tw - 12 : cx + 12;
+    tbg.setAttribute('x', bx); tbg.setAttribute('y', mt); tbg.setAttribute('width', tw); tbg.setAttribute('height', 52);
+    tt1.setAttribute('x', bx + 10); tt1.setAttribute('y', mt + 19);
+    tt2.setAttribute('x', bx + 10); tt2.setAttribute('y', mt + 40);
+    tip.setAttribute('visibility', 'visible');
+  };
+  const tikSt = epTik[cls] || (epTik[cls] = { t: null });
+  const vanTik = () => { const i = tikSt.t === null ? -1 : slots.findIndex((x) => x.t === tikSt.t); return i < 0 ? null : i; };
+  const overlay = epMk('rect', { x: ml, y: mt, width: pw, height: ph + mb - 4, class: 'hp-hit', fill: 'transparent' });
+  const idxUit = (ev) => { const r = svg.getBoundingClientRect(); return Math.floor(((ev.clientX - r.left) * (W / r.width) - ml) / bw); };
+  overlay.addEventListener('pointerdown', (ev) => {
+    const i = idxUit(ev);
+    if (i < 0 || i >= N) return;
+    tikSt.t = tikSt.t === slots[i].t ? null : slots[i].t;
+    toon(vanTik());
+  });
+  overlay.addEventListener('pointermove', (ev) => { if (ev.pointerType === 'mouse' && ev.buttons === 0) { const i = idxUit(ev); if (i >= 0 && i < N) toon(i); } });
+  overlay.addEventListener('pointerleave', (ev) => { if (ev.pointerType === 'mouse') toon(vanTik()); });
+  svg.appendChild(overlay);
+  svg.appendChild(tip);
+  toon(vanTik());
   c.appendChild(svg);
-  const ontbr = N - met.length;
-  c.appendChild(el('div', 'ep-vvoet', 'per uur · hoogste uur ' + epN(max, dec) + ' ' + eenheid + (ontbr ? ' · ' + ontbr + ' uur zonder gegevens' : '') + ' · gegevens t/m ' + epUur(eind)));
+  const ontbr = slots.filter((x) => x.v === null).length;
+  c.appendChild(el('div', 'ep-vvoet', 'per uur · hoogste uur ' + epN(max, dec) + ' ' + eenheid + (ontbr ? ' · ' + ontbr + ' uur zonder gegevens' : '') + ' · gegevens t/m ' + epUur(eind) + (live ? ' (lopend uur: meterstand)' : '')));
   return c;
 }
 
@@ -567,8 +645,13 @@ function renderEnergyPage(force) {
   }
   epSig = sig; epLast = nu;
   box.classList.add('ep-page');
+  if (!box._epScroll) { box._epScroll = true; box.addEventListener('scroll', () => { box.classList.toggle('ep-gescrold', box.scrollTop > 2); }, { passive: true }); }
   box.classList.toggle('ep-historiek', epView === 'historiek');
   box.classList.toggle('ep-overzicht', epView !== 'historiek');
+  // Scrollpositie bewaren over het hertekenen (anders springt de pagina naar boven bij elke live-update); een andere weergave begint bovenaan.
+  const weergave = epView + '|' + (epView === 'historiek' ? '' : 'o');
+  const scrollOud = box._epWeergave === weergave ? box.scrollTop : 0;
+  box._epWeergave = weergave;
   box.replaceChildren();
   try {
     if (epView === 'historiek') renderHistoriekPage(box);
@@ -577,6 +660,8 @@ function renderEnergyPage(force) {
     console.error(e);
     box.appendChild(el('div', 'ep-fout', 'De energiepagina kon niet getekend worden: ' + (e && e.message ? e.message : e)));
   }
+  if (box.scrollTop !== scrollOud) box.scrollTop = scrollOud;
+  box.classList.toggle('ep-gescrold', box.scrollTop > 2);
 }
 function piekenAanvragen() { send({ type: 'pieken_req' }); }
 function energieAanvragen() {

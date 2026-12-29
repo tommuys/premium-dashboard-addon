@@ -311,3 +311,15 @@
 #energypage .hp-split i.nacht{flex:1;background:#5b78d0}
 #energypage .hp-nc{font-size:15px;line-height:1.25;color:#b9c6e0;border-top:1px solid var(--ep-lijn);padding-top:6px;margin-top:auto}
 #energypage .hp-nc b{color:#ffd98a}
+
+/* 0.2.165: functionele aanvullingen (geen herwerking van de vormgeving) */
+/* Titel en periodeknoppen blijven zichtbaar tijdens het scrollen: kop kleeft bovenaan, met de paginakleur erachter
+   (enkel zodra er gescrold is, zodat de pagina bovenaan er exact uitziet als voorheen). */
+#energypage .ep-head{position:sticky;top:0;z-index:6}
+#energypage.ep-gescrold .ep-head{background:#060a18;box-shadow:0 0 0 8px #060a18,0 18px 14px -6px rgba(3,5,12,.85)}
+/* Aantikbare grafieken */
+#energypage .cl-tik{cursor:pointer;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+#energypage .cl-tik .cl-tip{pointer-events:none}
+#energypage .ep-vsel{fill:rgba(255,255,255,.07);stroke:rgba(255,255,255,.22);stroke-width:1}
+#energypage .ep-vbar.lopend{fill-opacity:.6}
+#energypage .ep-lvoet{white-space:nowrap}

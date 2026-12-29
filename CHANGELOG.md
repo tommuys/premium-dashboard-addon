@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.165
+- Energie: verbruik en kosten sinds middernacht tellen nu ook het lopende uur mee, berekend uit de actuele meterstanden. Dat gebeurt enkel als alle gekoppelde meters een betrouwbare stand geven; anders blijven de cijfers op afgesloten uren en staat de reden naast de titel.
+- Energie: de grafieken zijn aantikbaar. Netafname en Teruglevering tonen het exacte vermogen met het tijdstip, gas en water het uurvak, de exacte hoeveelheid en de kost.
+- Energie: onderscheid tussen 'max. momentaan' vermogen en de hoogste kwartierpiek van de laatste 24 uur (geschat).
+- Kosten: alle bedragen worden exact berekend en pas bij weergave afgerond. De som van de getoonde posten kan daardoor 1 cent afwijken van het totaal.
+- Energie: titel en periodeknoppen blijven zichtbaar tijdens het scrollen; de scrollpositie blijft behouden bij een verversing.
+- Energie en Historiek: het laatste actualisatiemoment staat onder de titel ('live meterstanden' of 'afgesloten uren', 'bijgewerkt hh:mm'). De vergelijking met de vorige periode en laden/airco blijven op afgesloten uren.
+
+
 ## 0.2.164
 - Overzicht: de tegel 'Energiekosten' heet nu gewoon 'Energiekosten' en toont het verschil enkel in euro (zonder percentages).
 - Energie: onder Netafname en Teruglevering staan twee nieuwe tegels, 'Afname gas' (m³ per uur) en 'Afname water' (liter per uur), voor de laatste 24 uur met het totaal. Ze gebruiken dezelfde uurstatistieken van Home Assistant als de kostentabel. De pagina scrolt nu naar beneden.
