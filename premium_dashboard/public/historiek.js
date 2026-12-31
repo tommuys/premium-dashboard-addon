@@ -29,6 +29,26 @@ function hpCfg(meter, modus) {
     : { naam: 'Waterkosten', eenh: '€', dec: 2, kleur: EP_KLEUR.water, up: g((p) => p.eur && p.eur.water), euro: true };
 }
 function hpMeterSleutels(meter) { return meter === 'elec' ? ['dag', 'nacht'] : [meter]; }
+// 0.2.168: dekking van de GEKOZEN meter (niet van alle meters samen). Elektriciteit = afname + injectie.
+function hpDekSleutels(k, meter) {
+  const sl = meter === 'elec' ? ['dag', 'nacht', 'injDag', 'injNacht'] : [meter];
+  return sl.filter((x) => k && k.gekoppeld && k.gekoppeld[x] && k.heeftData && k.heeftData[x]);
+}
+function hpPuntUren(pt, sl) {   // uren met gegevens in deze staaf voor de gekozen meter
+  if (!pt || !pt.um || !sl || !sl.length) return pt ? pt.u : 0;
+  let m = Infinity;
+  for (const x of sl) if (typeof pt.um[x] === 'number') m = Math.min(m, pt.um[x]);
+  return m === Infinity ? pt.u : m;
+}
+function hpFractie(k, p, meter) {   // fractie beschikbare uren van de periode voor de gekozen meter
+  const d = k && k.dekking && k.dekking[p];
+  if (!d) return null;
+  const pm = d.perMeter, sl = hpDekSleutels(k, meter);
+  if (!pm || !sl.length) return d.fractie;
+  let m = Infinity;
+  for (const x of sl) if (pm[x] && pm[x].verwacht) m = Math.min(m, pm[x].uren / pm[x].verwacht);
+  return m === Infinity ? d.fractie : m;
+}
 
 // ---------- Assen ----------
 function hpTicks(lo, hi, maxN) {
@@ -206,7 +226,7 @@ function hpGrafiek(host, k, p, readout) {
   for (let i = 0; i < N; i++) {
     const cx = ml + i * bw + bw / 2;
     const c = cur[i];
-    const deels = c.pt ? c.pt.u < c.pt.n : false;
+    const deels = c.pt ? hpPuntUren(c.pt, hpDekSleutels(k, hpMeter)) < c.pt.n : false;
     const cxCur = hasPrev ? cx + 2 + barW / 2 : cx;
     const prevOk = !(c.pt && c.pt.lopend && ser.soort === 'uur');
     if (hasPrev && prevOk && prev[i] && prev[i].up !== null) staaf(cx - 2 - barW, barW, prev[i].up, 1, cfg.kleur, { prev: true });
@@ -248,18 +268,19 @@ function hpGrafiek(host, k, p, readout) {
 function hpReadout(box, k, p, ser, cfg, cur, prev, i) {
   box.replaceChildren();
   const fmt = (v) => (v === null || v === undefined ? '–' : cfg.euro ? epEuro(v) : epN(v, cfg.dec) + ' ' + cfg.eenh);
+  const hoev = (x, dec, eenh) => (typeof x === 'number' && Number.isFinite(x) ? epN(x, dec) + ' ' + eenh : EP_ONTBREEKT.toLowerCase());
   if (i === null) {
     const v = (k.verbruik && k.verbruik[p]) || {};
     const r = k.rijen || {};
     box.appendChild(el('div', 'hp-ro-t', 'Totaal ' + EP_LABEL[p].toLowerCase() + ' · ' + epPeriodeTekst(p)));
     const l = el('div', 'hp-ro-v');
     if (hpMeter === 'elec') {
-      l.appendChild(el('span', 'goud', 'Afname ' + epN(v.afname, 2) + ' kWh' + (r.elec && r.elec[p] !== null && r.elec[p] !== undefined ? ' · ' + epEuro(r.elec[p]) : '')));
-      if (k.gekoppeld && (k.gekoppeld.injDag || k.gekoppeld.injNacht)) l.appendChild(el('span', 'groen', 'Teruglevering ' + epN(v.inj, 2) + ' kWh' + (r.injectie && r.injectie[p] !== null && r.injectie[p] !== undefined ? ' · ' + epEuro(-r.injectie[p]) : '')));
+      l.appendChild(el('span', 'goud', 'Afname ' + hoev(v.afname, 2, 'kWh') + (r.elec && r.elec[p] !== null && r.elec[p] !== undefined ? ' · ' + epEuro(r.elec[p]) : '')));
+      if (k.gekoppeld && (k.gekoppeld.injDag || k.gekoppeld.injNacht)) l.appendChild(el('span', 'groen', 'Teruglevering ' + hoev(v.inj, 2, 'kWh') + (r.injectie && r.injectie[p] !== null && r.injectie[p] !== undefined ? ' · ' + epEuro(-r.injectie[p]) : '')));
     } else if (hpMeter === 'gas') {
-      l.appendChild(el('span', 'gas', 'Gas ' + epN(v.gas, 2) + ' m³' + (r.gas && r.gas[p] !== null && r.gas[p] !== undefined ? ' · ' + epEuro(r.gas[p]) : '')));
+      l.appendChild(el('span', 'gas', 'Gas ' + hoev(v.gas, 2, 'm³') + (r.gas && r.gas[p] !== null && r.gas[p] !== undefined ? ' · ' + epEuro(r.gas[p]) : '')));
     } else {
-      l.appendChild(el('span', 'water', 'Water ' + Math.round(v.water * 1000).toLocaleString('nl-BE') + ' liter' + (r.water && r.water[p] !== null && r.water[p] !== undefined ? ' · ' + epEuro(r.water[p]) : '')));
+      l.appendChild(el('span', 'water', 'Water ' + (typeof v.water === 'number' && Number.isFinite(v.water) ? Math.round(v.water * 1000).toLocaleString('nl-BE') + ' liter' : EP_ONTBREEKT.toLowerCase()) + (r.water && r.water[p] !== null && r.water[p] !== undefined ? ' · ' + epEuro(r.water[p]) : '')));
     }
     box.appendChild(l);
     return;
@@ -268,7 +289,7 @@ function hpReadout(box, k, p, ser, cfg, cur, prev, i) {
   const lbl = c.pt ? hpBucketTekst(ser, c.pt) : (ser.soort === 'uur' ? epP2(epParts(ser.dagStart + i * 3600e3).h) + ':00' : '');
   const kop = el('div', 'hp-ro-t', lbl);
   if (c.pt && c.pt.lopend) kop.appendChild(el('span', 'hp-ro-w', ' · lopend, t/m ' + epUur(c.pt.tot) + ' (meterstand)'));
-  else if (c.pt && c.pt.u < c.pt.n) kop.appendChild(el('span', 'hp-ro-w', ' · niet alle uren beschikbaar (' + c.pt.u + ' van ' + c.pt.n + ')'));
+  else if (c.pt && hpPuntUren(c.pt, hpDekSleutels(k, hpMeter)) < c.pt.n) kop.appendChild(el('span', 'hp-ro-w', ' · niet alle uren beschikbaar (' + hpPuntUren(c.pt, hpDekSleutels(k, hpMeter)) + ' van ' + c.pt.n + ')'));
   box.appendChild(kop);
   const l = el('div', 'hp-ro-v');
   if (c.up === null && c.down === null) l.appendChild(el('span', 'dim', c.pt ? EP_GEEN + ' voor dit tijdvak' : 'Nog niet beschikbaar'));
@@ -645,12 +666,14 @@ function renderHistoriekPage(box) {
   // Grafiek tekenen nadat alles in de DOM staat (breedte/hoogte meten)
   const res = hpGrafiek(host, k, p, readout);
   const ser = k.reeksen && k.reeksen[p];
-  const deels = !!(ser && ser.punten && ser.punten.some((x) => x.u < x.n && x.u >= 0 && (hpCfg(hpMeter, hpModus).up(x) !== null)));
+  const hpSl = hpDekSleutels(k, hpMeter);
+  const deels = !!(ser && ser.punten && ser.punten.some((x) => hpPuntUren(x, hpSl) < x.n && (hpCfg(hpMeter, hpModus).up(x) !== null)));
   if (res) lgHost.appendChild(hpLegende(hpCfg(hpMeter, hpModus), !!res.hasPrev, deels, res.gaten));
   const d = k.dekking && k.dekking[p];
   if (res) {
     const t = ser && ser.van && k.vanaf && ser.van > (k.periodes[p] ? k.periodes[p].van : 0) ? 'Gegevens beschikbaar vanaf ' + ekDatum(k.vanaf) + '. ' : '';
-    const dk = d && d.fractie !== null && d.fractie < 0.95 ? 'Deze periode is slechts voor ' + Math.round(d.fractie * 100) + ' % beschikbaar. ' : '';
+    const fr = hpFractie(k, p, hpMeter);
+    const dk = fr !== null && fr < 0.95 ? 'Deze periode is slechts voor ' + Math.round(fr * 100) + ' % beschikbaar. ' : '';
     if (t || dk) lgHost.appendChild(el('span', 'hp-note', t + dk));
   }
 }

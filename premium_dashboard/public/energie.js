@@ -34,7 +34,7 @@ function epUurSec(ms) { return new Date(ms).toLocaleTimeString('nl-BE', { timeZo
 function epK() { return kostenState && kostenState.v === 2 && kostenState.rijen ? kostenState : null; }
 function epLeegReden() {
   const m = kostenState && kostenState.v === 2 && !kostenState.rijen ? kostenState : null;
-  if (m && m.fout) return 'Uurstatistieken nog niet opgehaald (' + m.fout + ') · nieuwe poging volgt automatisch';
+  if (m && m.fout) return 'Gegevens tijdelijk niet beschikbaar · nieuwe poging volgt automatisch';
   return 'Uurgegevens worden opgehaald uit Home Assistant…';
 }
 function epTz() { return (kostenState && kostenState.tz) || 'Europe/Brussels'; }
@@ -55,7 +55,24 @@ const epP2 = (n) => (n < 10 ? '0' : '') + n;
 function epUur(ms) { const p = epParts(ms); return epP2(p.h) + ':' + epP2(p.mi); }
 function epDatum(ms, jaar) { const p = epParts(ms); return EP_DAG[p.wd] + ' ' + p.d + ' ' + EP_MND[p.m - 1] + (jaar ? ' ' + p.y : ''); }
 function epKort(ms, jaar) { const p = epParts(ms); return p.d + ' ' + EP_MND[p.m - 1] + (jaar ? ' ' + p.y : ''); }
-function epN(v, dec) { return Number(v).toLocaleString('nl-BE', { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
+// 0.2.168: null/undefined = ontbrekend → '–' (vroeger werd dat via Number(null) stil '0,00').
+function epN(v, dec) { if (v === null || v === undefined || !Number.isFinite(Number(v))) return '–'; return Number(v).toLocaleString('nl-BE', { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
+const EP_ONTBREEKT = 'Geen meetgegevens';
+// Volledigheid van een post in periode p: 'ok', 'deels' (niet alle uren / lopend uur ontbreekt / bron in storing) of 'ontbreekt'
+// (geen enkel uur gegevens). Gebaseerd op de serverdekking per meter en de bronnencontrole; nooit op een nulwaarde.
+const EP_POST_SL = { elec: ['dag', 'nacht'], inj: ['injDag', 'injNacht'], gas: ['gas'], water: ['water'] };
+const EP_POST_NAAM = { elec: 'elektriciteit', inj: 'teruglevering', gas: 'gas', water: 'water' };
+function epPostKwal(k, p, post) {
+  const sl = EP_POST_SL[post].filter((x) => k.gekoppeld && k.gekoppeld[x] && k.heeftData && k.heeftData[x]);
+  if (!sl.length) return 'nvt';
+  const d = k.dekking && k.dekking[p] && k.dekking[p].perMeter;
+  if (d && sl.every((x) => d[x] && d[x].uren === 0)) return 'ontbreekt';
+  if (d && sl.some((x) => d[x] && d[x].uren < d[x].verwacht)) return 'deels';
+  const b = k.bronnen || {};
+  if ((p === 'vandaag' || p === 'week' || p === 'maand' || p === 'jaar' || p === 'alles') && sl.some((x) => ['onbeschikbaar', 'verouderd', 'ontbreekt'].includes(b[x]))) return 'deels';
+  return 'ok';
+}
+function epOnvolledig(k, p) { return Object.keys(EP_POST_SL).filter((x) => { const q = epPostKwal(k, p, x); return q === 'deels' || q === 'ontbreekt'; }); }
 function epEuro(v, o) {
   if (v === null || v === undefined || !Number.isFinite(v)) return '–';
   const x = Math.abs(v) < 0.005 ? 0 : v;
@@ -131,10 +148,12 @@ function epSubTekst(p) {
 function epWaarschuwing(p) {
   const k = epK();
   if (!k || !k.rijen) return '';
-  if (k.verouderd) return 'verversen mislukt · gegevens mogelijk verouderd';
-  // Lopend uur niet betrouwbaar uit de meterstanden af te leiden: zeggen waarom (cijfers blijven dan op afgesloten uren).
-  if (k.actueel && !k.actueel.live && k.actueel.redenen && k.actueel.redenen.length) return 'lopend uur niet meegeteld · ' + k.actueel.redenen[0];
+  // 0.2.168: enkel een korte, begrijpelijke melding; de technische oorzaak staat in Configuratiecentrum → Diagnostiek.
+  if (k.verouderd) return 'gegevens mogelijk verouderd · zie Diagnostiek';
+  const onv = epOnvolledig(k, p);
   const d = k.dekking && k.dekking[p];
+  const historiekKort = d && d.fractie !== null && d.fractie < 0.95 && k.vanaf && k.eersteUur && k.periodes && k.periodes[p] && k.eersteUur > k.periodes[p].van;
+  if (onv.length && !historiekKort) return 'onvolledig: ' + onv.map((x) => EP_POST_NAAM[x]).join(', ') + ' · zie Diagnostiek';
   if (d && d.fractie !== null && d.fractie < 0.95 && k.vanaf) return 'deels beschikbaar · historiek vanaf ' + ekDatum(k.vanaf);
   return '';
 }
@@ -192,6 +211,9 @@ function epTegels(k, p) {
   const r = (k && k.rijen) || {};
   const T = (k && k.tarief) || {};
   const eurSub = (x) => (x === null || x === undefined ? 'tarief niet ingesteld' : epEuro(x));
+  const kw = (post) => epPostKwal(k, p, post);
+  const deels = (post, t) => (kw(post) === 'deels' ? t + ' · onvolledig' : t);
+  const geen = (cls, ico, lab) => epTegel(cls, ico, lab, EP_ONTBREEKT, '', 'in deze periode', '', { klein: true, s1: 'kl' });
   if (!k || !k.rijen) {
     const tekst = !k ? 'Laden…' : EP_GEEN, uitleg = !k ? '' : 'nog geen statistieken';
     row.appendChild(epTegel('kpi-imp', 'plug', 'Netafname', tekst, '', uitleg, '', { klein: true, s1: 'kl' }));
@@ -204,23 +226,28 @@ function epTegels(k, p) {
   // Netafname
   { const s = epStatus(k, ['dag', 'nacht']);
     if (s !== 'ok') row.appendChild(epTegel('kpi-imp', 'plug', 'Netafname', s === 'nc' ? EP_NC : EP_GEEN, '', s === 'nc' ? 'geen afnamemeter gevonden' : 'nog geen statistieken', '', { klein: true, s1: 'kl' }));
-    else row.appendChild(epTegel('kpi-imp', 'plug', 'Netafname', epN(v.afname, 2), 'kWh', 'kost ' + eurSub(r.elec ? r.elec[p] : null), 'dag ' + epN(v.dag, 2) + ' · nacht ' + epN(v.nacht, 2) + ' kWh')); }
+    else if (kw('elec') === 'ontbreekt') row.appendChild(geen('kpi-imp', 'plug', 'Netafname'));
+    else row.appendChild(epTegel('kpi-imp', 'plug', 'Netafname', epN(v.afname, 2), 'kWh', deels('elec', 'kost ' + eurSub(r.elec ? r.elec[p] : null)), 'dag ' + epN(v.dag, 2) + ' · nacht ' + epN(v.nacht, 2) + ' kWh')); }
   // Teruglevering
   { const s = epStatus(k, ['injDag', 'injNacht']);
     if (s !== 'ok') row.appendChild(epTegel('kpi-exp', 'inject', 'Teruglevering', s === 'nc' ? EP_NC : EP_GEEN, '', s === 'nc' ? 'geen injectiemeter gevonden' : 'nog geen statistieken', '', { klein: true, s1: 'kl' }));
-    else row.appendChild(epTegel('kpi-exp', 'inject', 'Teruglevering', epN(v.inj, 2), 'kWh', (r.injectie && r.injectie[p] !== null && r.injectie[p] !== undefined ? 'vergoeding ' + epEuro(r.injectie[p]) : 'tarief niet ingesteld'), T.injectie != null ? 'à € ' + epTarief(T.injectie) + ' per kWh' : '', { s1: 'groen' })); }
+    else if (kw('inj') === 'ontbreekt') row.appendChild(geen('kpi-exp', 'inject', 'Teruglevering'));
+    else row.appendChild(epTegel('kpi-exp', 'inject', 'Teruglevering', epN(v.inj, 2), 'kWh', deels('inj', r.injectie && r.injectie[p] !== null && r.injectie[p] !== undefined ? 'vergoeding ' + epEuro(r.injectie[p]) : 'tarief niet ingesteld'), T.injectie != null ? 'à € ' + epTarief(T.injectie) + ' per kWh' : '', { s1: 'groen' })); }
   // Gas
   { const s = epStatus(k, ['gas']);
     if (s !== 'ok') row.appendChild(epTegel('kpi-gas', 'flame', 'Gasverbruik', s === 'nc' ? EP_NC : EP_GEEN, '', s === 'nc' ? 'geen gasmeter gevonden' : 'nog geen statistieken', '', { klein: true, s1: 'kl' }));
-    else row.appendChild(epTegel('kpi-gas', 'flame', 'Gasverbruik', epN(v.gas, 2), 'm³', 'kost ' + eurSub(r.gas ? r.gas[p] : null), T.gas != null ? 'à € ' + epTarief(T.gas) + ' per m³' : '')); }
+    else if (kw('gas') === 'ontbreekt') row.appendChild(geen('kpi-gas', 'flame', 'Gasverbruik'));
+    else row.appendChild(epTegel('kpi-gas', 'flame', 'Gasverbruik', epN(v.gas, 2), 'm³', deels('gas', 'kost ' + eurSub(r.gas ? r.gas[p] : null)), T.gas != null ? 'à € ' + epTarief(T.gas) + ' per m³' : '')); }
   // Water
   { const s = epStatus(k, ['water']);
     if (s !== 'ok') row.appendChild(epTegel('kpi-water', 'droplets', 'Waterverbruik', s === 'nc' ? EP_NC : EP_GEEN, '', s === 'nc' ? 'geen watermeter gevonden' : 'nog geen statistieken', '', { klein: true, s1: 'kl' }));
-    else row.appendChild(epTegel('kpi-water', 'droplets', 'Waterverbruik', Math.round(v.water * 1000).toLocaleString('nl-BE'), 'liter', 'kost ' + eurSub(r.water ? r.water[p] : null), epN(v.water, 3) + ' m³' + (T.water != null ? ' · à € ' + epTarief(T.water) + ' per m³' : ''))); }
+    else if (kw('water') === 'ontbreekt' || v.water === null || v.water === undefined) row.appendChild(geen('kpi-water', 'droplets', 'Waterverbruik'));
+    else row.appendChild(epTegel('kpi-water', 'droplets', 'Waterverbruik', Math.round(v.water * 1000).toLocaleString('nl-BE'), 'liter', deels('water', 'kost ' + eurSub(r.water ? r.water[p] : null)), epN(v.water, 3) + ' m³' + (T.water != null ? ' · à € ' + epTarief(T.water) + ' per m³' : ''))); }
   // Netto kosten: uiterst rechts, met gouden accent
   { const n = r.netto ? r.netto[p] : null;
     if (n === null || n === undefined) row.appendChild(epTegel('kpi-kosten', 'zap', 'Netto kosten', k.tarieven ? 'Niet volledig' : 'Niet ingesteld', '', k.tarieven ? 'een tarief ontbreekt' : 'tarieven ontbreken', EP_PAD, { klein: true, s1: 'kl' }));
-    else row.appendChild(epTegel('kpi-kosten', 'zap', 'Netto kosten', epN(Math.abs(n), 2), '', 'na injectievergoeding', epAllePostenOk(k) ? 'alle posten samen' : 'alle gekoppelde posten samen', { voor: n <= -0.005 ? '− €' : '€' })); }
+    else { const onv = epOnvolledig(k, p);
+      row.appendChild(epTegel('kpi-kosten', 'zap', 'Netto kosten', epN(Math.abs(n), 2), '', 'na injectievergoeding', onv.length ? 'onvolledig: ' + onv.map((x) => EP_POST_NAAM[x]).join(', ') : epAllePostenOk(k) ? 'alle posten samen' : 'alle gekoppelde posten samen', { voor: n <= -0.005 ? '− €' : '€' })); } }
   if (Array.from(row.children).some((t) => t.dataset.lang === '1')) row.classList.add('lang');
   return row;
 }
@@ -298,6 +325,7 @@ function epBerekening(k, p) {
     if (status !== 'ok') {
       x.appendChild(epNcPil('ep-cc span3 ep-cnc', status, sl, true));
     } else {
+      if (hoev === null || hoev === undefined) { x.appendChild(el('span', 'ep-cc span3 dim', EP_ONTBREEKT + ' in deze periode')); tbl.appendChild(x); return; }
       x.appendChild(el('span', 'ep-cc', epN(hoev, dec) + ' ' + eenh));
       x.appendChild(el('span', 'ep-cc', tarief === null || tarief === undefined ? 'niet ingesteld' : '× € ' + epTarief(tarief)));
       x.appendChild(el('span', 'ep-cc bedrag', epEuro(bedrag)));
@@ -344,9 +372,14 @@ function epStroomschema(k, p) {
   const imp = sensorKw(E.dsmrPower), exp = sensorKw(E.dsmrProd);
   const sol = sensorKw(SOLAR.power), bat = sensorKw(BATT.power);
   const airA = sensorKw(EN.airco[0].w), airB = sensorKw(EN.airco[1].w);
-  const laad = sensorKw(E.volvoPower);
+  // 0.2.168: laadvermogen komt uit de cloud van de auto; meldt de bronnencontrole dat het verouderd of tegenstrijdig is
+  // (bv. vermogen > 0 terwijl de auto niet laadt), dan tonen we geen (mogelijk verkeerd) vermogen.
+  const bronSt = (k && k.bronnen) || {};
+  const laadOnzeker = ['verouderd', 'let_op', 'onbeschikbaar'].includes(bronSt.laden);
+  const laad0 = sensorKw(E.volvoPower);
+  const laad = laadOnzeker && laad0.k === 'ok' ? { k: 'unk' } : laad0;
   const vOf = (x) => (x.k === 'ok' ? x.v : null);
-  const laadStatus = st(E.laadpaal) && !unavailable(st(E.laadpaal)) ? st(E.laadpaal).state : null;
+  const laadStatus = st(E.laadpaal) && !unavailable(st(E.laadpaal)) && bronSt.laadpaal !== 'verouderd' ? st(E.laadpaal).state : null;
   const netOn = (vOf(imp) || 0) > 0.02, expOn = (vOf(exp) || 0) > 0.02;
   const acActief = (c) => { const cs = c ? st(c) : null; const act = cs && cs.attrs ? cs.attrs.hvac_action : null; return act === 'heating' || act === 'cooling'; };
   const acOn = (r, id, c) => (r.k === 'ok' && r.v > 0.05 && !isStale(id)) || acActief(c);
@@ -428,10 +461,10 @@ function epStroomschema(k, p) {
     g.appendChild(epMk('text', { x: XC + WC / 2, y: 168, class: 'ep-s c', 'text-anchor': 'middle' }, nettoKwh !== null ? 'netto uit het net: ' + (nettoKwh <= -0.005 ? '− ' : '') + epN(Math.abs(nettoKwh), 2) + ' kWh' : ''));
     svg.appendChild(g); }
   // Rechts
-  { const w = kw(laad); const lad = ex && ex.laden ? ex.laden : null;
+  { const w = laadOnzeker && laad0.k === 'ok' ? { t: 'niet actueel', klein: true } : kw(laad); const lad = ex && ex.laden ? ex.laden : null;
     svg.appendChild(node(X3, ys[0], laad.k === 'nc' ? 'off' : laad.k === 'unk' ? 'unk' : 'car', 'plug', 'Laadpaal', w.t,
       lad ? epN(lad.kwh, 2) + ' kWh geladen' : !k ? 'energie: laden…' : (k && k.gekoppeld && !k.gekoppeld.laden ? 'energie ' + EP_NC.toLowerCase() : 'energie zonder gegevens'),
-      laadStatus ? (STATUS_NL[String(laadStatus).toLowerCase()] || laadStatus) : 'status onbekend', w.klein)); }
+      laadStatus ? (STATUS_NL[String(laadStatus).toLowerCase()] || laadStatus) : (bronSt.laadpaal === 'verouderd' ? 'status niet actueel' : 'status onbekend'), w.klein)); }
   const airoNode = (y, a, r, idx) => {
     const cs = a.c ? st(a.c) : null;
     const act = cs && cs.attrs ? cs.attrs.hvac_action : null;

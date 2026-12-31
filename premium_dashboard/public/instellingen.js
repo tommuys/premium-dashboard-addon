@@ -187,7 +187,9 @@ function renderSettings() {
   if (pinMode) { renderPinPad(box); return; }
   if (pinInfo() && !settingsUnlocked) { pinMode = 'unlock'; renderPinPad(box); return; }
   box.replaceChildren();
+  box.classList.toggle('dg-pagina', settingsCat === 'diagnostiek');   // enkel Diagnostiek: kaarten niet samendrukken, pagina scrolt
   if (!settingsCat) { renderHub(box); return; }
+  if (settingsCat === 'diagnostiek') { renderDiag(box); return; }
   const s = settings();
   const head = el('div', 'en-top');
   const t = el('div', 'cl-title');
@@ -621,7 +623,8 @@ const SET_CATS = [
   ['agenda', 'Agenda', 'calendar-days', 'Kalenders en aftellingen', 'centraal'],
   ['muziek', 'Muziek', 'music', 'Speakers, bronnen en standaard', 'scherm'],
   ['meld', 'Meldingen', 'bell', 'Voorkeuren en stille uren', 'scherm'],
-  ['systeem', 'Systeem', 'settings', 'Versie, verbinding, diagnostiek en beveiliging', 'centraal'],
+  ['systeem', 'Systeem', 'settings', 'Versie, verbinding en beveiliging', 'centraal'],
+  ['diagnostiek', 'Diagnostiek', 'activity', 'Controle van de energiegegevens en technische meldingen', 'centraal'],
 ];
 const CAT_OF_TITLE = {
   'Energietarieven': 'energie',
@@ -738,4 +741,116 @@ function tariefCard() {
   if (tariefFouten.length) { const ul = el('ul', 'tar-fouten'); for (const f of tariefFouten) ul.appendChild(el('li', null, f)); c.appendChild(ul); }
   c.appendChild(el('div', 'tar-voet', 'Bron: ' + (tariefState.bron === 'dashboard' ? 'instelling in dit dashboard' : 'add-on-configuratie (eerste keer opslaan neemt het over)') + '. Bedragen zijn indicatief; controleer ze met je factuur.'));
   return c;
+}
+
+
+// ---------- Configuratiecentrum → Diagnostiek (0.2.168) ----------
+// Technische controle van de energiegegevens: per databron status, laatste melding, uurstatistieken en de reden waarom
+// iets (bv. het lopende uur) niet meetelt, plus het logboek van de server. De Energiepagina toont enkel een korte melding.
+let diagState = null, diagTimer = null;
+const DIAG_LABEL = { ok: 'In orde', let_op: 'Let op', onvolledig: 'Onvolledig', verouderd: 'Verouderd', ontbreekt: 'Ontbreekt', onbeschikbaar: 'Onbeschikbaar', niet_gekoppeld: 'Niet gekoppeld' };
+const DIAG_GROEP = { p1: 'Digitale meter (P1)', gas: 'Gas', water: 'Water', laden: 'Laadpaal en auto', airco: "Airco's" };
+const DIAG_METER = { dag: 'Afname dag', nacht: 'Afname nacht', injDag: 'Teruglevering dag', injNacht: 'Teruglevering nacht', gas: 'Gas', water: 'Water' };
+function onEnergieDiag(m) {
+  diagState = m;
+  if (typeof currentPage !== 'undefined' && currentPage === 'settings' && settingsCat === 'diagnostiek') renderSettings();
+}
+function diagRel(ms) {
+  if (!ms) return '–';
+  const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+  if (s < 90) return s + ' s geleden';
+  if (s < 5400) return Math.round(s / 60) + ' min geleden';
+  if (s < 172800) return Math.round(s / 3600) + ' u geleden';
+  return Math.round(s / 86400) + ' d geleden';
+}
+function diagUur(ms) {
+  if (!ms) return '–';
+  const d = new Date(ms);
+  return d.toLocaleString('nl-BE', { timeZone: 'Europe/Brussels', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+function renderDiag(box) {
+  const head = el('div', 'en-top');
+  const t = el('div', 'cl-title'); t.appendChild(el('h2', null, 'Diagnostiek'));
+  t.appendChild(el('div', 'lp-sub', 'Controle van de energiegegevens per databron. Ververst automatisch elke 30 seconden.'));
+  head.appendChild(t); box.appendChild(head);
+  const bk = el('button', 'lp-chip', '← Configuratiecentrum'); bk.type = 'button';
+  bk.addEventListener('click', () => { settingsCat = null; renderSettings(); }); box.appendChild(bk);
+  if (!diagTimer) diagTimer = setInterval(() => {
+    if (currentPage === 'settings' && settingsCat === 'diagnostiek') send({ type: 'energie_diag_req' });
+    else { clearInterval(diagTimer); diagTimer = null; }
+  }, 30e3);
+  if (!diagState || Date.now() - (diagState._ontv || 0) > 25e3) { send({ type: 'energie_diag_req' }); if (diagState) diagState._ontv = Date.now(); }
+  const d = diagState;
+  if (!d) { const c = setCard('Databronnen energie', 'Gegevens laden…'); box.appendChild(c); return; }
+  if (!d._ontv) d._ontv = Date.now();
+  // Samenvatting
+  const tel = {}; for (const b of d.bronnen || []) tel[b.status] = (tel[b.status] || 0) + 1;
+  const sam = setCard('Samenvatting', 'Stand op ' + diagUur(d.t));
+  const sr = el('div', 'dg-sam');
+  for (const st of ['ok', 'let_op', 'onvolledig', 'verouderd', 'ontbreekt', 'onbeschikbaar', 'niet_gekoppeld']) {
+    if (!tel[st]) continue;
+    const x = el('span', 'dg-pil dg-' + st); x.appendChild(el('b', null, String(tel[st]))); x.appendChild(el('span', null, DIAG_LABEL[st])); sr.appendChild(x);
+  }
+  sam.appendChild(sr);
+  const S = d.statistieken || {};
+  const regels = [
+    'Uurstatistieken: ' + (S.bezig ? 'worden geladen' : S.geladen ? S.uren + ' uren in het geheugen, laatst opgehaald ' + diagRel(S.geladenOp) : 'nog niet geladen'),
+    'Eenheden opgevraagd bij Home Assistant: ' + Object.values(S.eenheden || {}).join(', ') + (S.zonderMeterstanden ? ' · Home Assistant levert geen meterstanden in de statistieken (lopend uur niet mogelijk)' : ''),
+    'Actuele toestanden via REST: ' + (d.rest && d.rest.actief ? 'actief, laatst ' + diagRel(d.rest.laatst) + (d.rest.fout ? ' · fout: ' + d.rest.fout : '') : 'niet actief'),
+  ];
+  if (S.laatsteFout) regels.push('Laatste fout bij ophalen: ' + S.laatsteFout);
+  for (const r of regels) sam.appendChild(el('div', 'dg-regel', r));
+  box.appendChild(sam);
+  // Lopend uur per meter
+  const lo = d.lopend;
+  const cl = setCard('Lopend uur', lo ? (lo.live ? (lo.volledig ? 'Alle meters tellen het lopende uur mee (actuele meterstanden).' : 'Niet alle meters tellen het lopende uur mee.') : 'Het lopende uur telt voor geen enkele meter mee.') : 'Nog niet berekend.');
+  if (lo && lo.meters) {
+    const tb = el('div', 'dg-tbl dg-lopend');
+    for (const [k, m] of Object.entries(lo.meters)) {
+      const r = el('div', 'dg-r');
+      const ok = m.live || m.code === 'bij';
+      r.appendChild(el('span', 'dg-pil dg-' + (ok ? 'ok' : 'let_op'), ok ? 'Meegeteld' : 'Niet meegeteld'));
+      r.appendChild(el('span', 'dg-n', DIAG_METER[k] || k));
+      r.appendChild(el('span', 'dg-d', m.live ? 'meterstand ' + diagRel(m.t) + ' gewijzigd, laatst gemeld ' + diagRel(m.gemeld) : m.code === 'bij' ? 'uurstatistiek is bij, geen lopend deel nodig' : m.reden));
+      tb.appendChild(r);
+    }
+    cl.appendChild(tb);
+  }
+  box.appendChild(cl);
+  // Databronnen per groep
+  const groepen = {};
+  for (const b of d.bronnen || []) (groepen[b.groep] = groepen[b.groep] || []).push(b);
+  for (const [g, lijst] of Object.entries(groepen)) {
+    const c = setCard(DIAG_GROEP[g] || g, '');
+    const tb = el('div', 'dg-tbl');
+    const kop = el('div', 'dg-r dg-kop');
+    for (const x of ['Status', 'Databron', 'Waarde', 'Laatst gemeld', 'Uurgegevens', 'Melding']) kop.appendChild(el('span', null, x));
+    tb.appendChild(kop);
+    for (const b of lijst) {
+      const r = el('div', 'dg-r');
+      r.appendChild(el('span', 'dg-pil dg-' + b.status, DIAG_LABEL[b.status] || b.status));
+      const n = el('span', 'dg-n'); n.appendChild(el('b', null, b.naam)); n.appendChild(el('small', null, b.entiteit)); r.appendChild(n);
+      r.appendChild(el('span', 'dg-v', b.staat ? b.staat.waarde + (b.staat.eenheid ? ' ' + b.staat.eenheid : '') : '–'));
+      r.appendChild(el('span', 'dg-v', b.staat ? diagRel(b.staat.gemeld) : '–'));
+      const si = b.stat;
+      r.appendChild(el('span', 'dg-v', !si ? 'n.v.t.' : si.laatste === null ? 'geen' : 't/m ' + diagUur(si.laatste + 3600e3) + (si.ontbreekt24 ? ' · ' + si.ontbreekt24 + ' u ontbreekt' : '')));
+      r.appendChild(el('span', 'dg-m', b.melding || ''));
+      tb.appendChild(r);
+      if (b.details && b.details.length) { const dt = el('div', 'dg-det'); dt.textContent = b.details.join(' · '); tb.appendChild(dt); }
+    }
+    c.appendChild(tb);
+    box.appendChild(c);
+  }
+  // Logboek
+  const lg = setCard('Logboek (energie)', 'Meest recente technische meldingen van de server.');
+  const ll = el('div', 'dg-log');
+  if (!(d.logboek || []).length) ll.appendChild(el('div', 'dg-regel', 'Geen meldingen.'));
+  for (const x of d.logboek || []) {
+    const r = el('div', 'dg-lr' + (x.niveau === 'fout' ? ' fout' : ''));
+    r.appendChild(el('span', 'dg-lt', diagUur(x.t)));
+    r.appendChild(el('span', null, x.tekst));
+    ll.appendChild(r);
+  }
+  lg.appendChild(ll);
+  box.appendChild(lg);
 }

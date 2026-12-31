@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.168
+- Energie: het lopende uur wordt nu per meter meegeteld uit de actuele cumulatieve meterstanden. Vroeger viel het lopende uur voor álle meters weg zodra één meter (bv. de watermeter) geen bruikbare meterstand had. Er is geen dubbeltelling: het lopende deel begint exact waar de laatste uurstatistiek van die meter eindigt.
+- Energie: vaste eenheden bij het opvragen van statistieken (kWh, m³, kW). Het laadvermogen hoeft niet meer geraden te worden (W of kW).
+- Energie: ontbrekende meetgegevens zijn niet langer 0. Een post zonder gegevens toont "Geen meetgegevens". Is een meter deels beschikbaar, dan staat er "onvolledig". Het netto telt alleen de posten met gegevens mee. In Historiek wordt de beschikbaarheid nu per gekozen meter getoond: een ontbrekende watermeter markeert de elektriciteitsstaven niet meer als onvolledig.
+- Energie: elke databron (P1, gas, water, laadpaal en auto, airco's) wordt gecontroleerd op verouderde, ontbrekende of onbeschikbare gegevens. De versheid komt uit `last_reported` (om de 2 minuten opgevraagd). Water en gas krijgen een melding na 48 uur ononderbroken nulverbruik.
+- Laadpaal: is het laadvermogen verouderd, dan toont het stroomschema "niet actueel" in plaats van een oude waarde.
+- Nieuw: Configuratiecentrum → Diagnostiek, met per bron de status, de waarde, het moment van de laatste melding, ontbrekende uren, het lopende uur per meter en een logboek. Technische foutmeldingen staan voortaan alleen daar. De Energiepagina toont enkel een korte melding (bv. "onvolledig: water · zie Diagnostiek").
+
+
 ## 0.2.167
 - Energie: de pagina toont geen foutmelding meer ("Cannot read properties of null (reading 'gekoppeld')") als ze geopend wordt voordat de eerste kostberekening klaar is. De tegels 'Afname gas' en 'Afname water' tonen dan 'Laden…' en de pagina vult zich vanzelf aan zodra de gegevens binnenkomen.
 - Energie: na een herstart van de add-on verschijnen de gegevens veel sneller. De uurstatistieken worden nu van recent naar oud geladen: vandaag, week en maand staan er na enkele seconden, de oudere historiek volgt op de achtergrond ("oudere historiek wordt nog geladen").

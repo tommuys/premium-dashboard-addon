@@ -19,6 +19,7 @@ const PORT = 8099;
 const TOKEN = process.env.SUPERVISOR_TOKEN;
 // Standaard de Supervisor-route. HA_WS_URL en INGRESS_GATEWAY zijn alleen voor lokale tests.
 const HA_WS = process.env.HA_WS_URL || 'ws://supervisor/core/websocket';
+const HA_REST = process.env.HA_REST_URL || 'http://supervisor/core/api';
 const INGRESS_GATEWAY = process.env.INGRESS_GATEWAY || '172.30.32.2';
 const CMD_TIMEOUT_MS = 30000;
 const FLUSH_MS = 250;              // batch-interval voor statusupdates (beperkt re-render)
@@ -572,6 +573,12 @@ function aftList() {
 // OBIS-koppeling (Belgische digitale meter): 1.8.1 = dag/piek, 1.8.2 = nacht/dal, 2.8.1/2.8.2 = injectie dag/nacht.
 const energie = require('./energie-server.js').maak({
   request, tarieven: () => TARIFFS, broadcast: (o) => broadcast(o),
+  // 0.2.168: actuele staten (met last_reported) voor de bronnencontrole; enkel lezen, enkel energie-entiteiten.
+  haRest: async (pad) => {
+    const r = await fetch(HA_REST + pad, { headers: { Authorization: 'Bearer ' + TOKEN }, signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  },
   piekBestand: '/data/pieken.json', log: (t) => console.log(t), fout: (t) => console.error(t),
 });
 function aftPublic() {
@@ -1402,6 +1409,7 @@ wss.on('connection', (client) => {
   if (msg.type === 'countdown_get') { client.send(JSON.stringify(aftPublic())); return; }
   if (msg.type === 'kosten_req') { energie.handleKosten(client); return; }
   if (msg.type === 'pieken_req') { energie.handlePieken(client); return; }
+  if (msg.type === 'energie_diag_req') { energie.handleDiag(client); return; }
   if (msg.type === 'tarieven_get') { handleTarievenGet(client); return; }
   if (msg.type === 'tarieven_set') { handleTarievenSet(client, msg); return; }
   if (msg.type && msg.type.startsWith('countdown_')) { handleCountdownMsg(client, msg).catch((e) => console.error('Aftelling mislukt: ' + (e && e.message ? e.message : e))); return; }
