@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.169
+- Nieuw thema **Zand** (standaard): lichte, warme achtergrond, witte glasachtige kaarten met zachte schaduw en een bronzen accent (actieve menuknop, knoppen, schuifbalken, grafieken). Weericonen in natuurlijke kleuren.
+- Zijbalk vernieuwd: logo met "Thuis · Knesselare" bovenaan, klok, datum en weer samen in een kaartje, menu met bronzen actieve knop, Instellingen onderaan.
+- Schakelaar **Donker** onderaan de zijbalk: zet het vertrouwde donkere thema terug. De keuze wordt per scherm onthouden.
+- De inhoud en de indeling van alle pagina's blijven gelijk; enkel kleuren en zijbalk veranderen.
+
+
 ## 0.2.168
 - Energie: het lopende uur wordt nu per meter meegeteld uit de actuele cumulatieve meterstanden. Vroeger viel het lopende uur voor álle meters weg zodra één meter (bv. de watermeter) geen bruikbare meterstand had. Er is geen dubbeltelling: het lopende deel begint exact waar de laatste uurstatistiek van die meter eindigt.
 - Energie: vaste eenheden bij het opvragen van statistieken (kWh, m³, kW). Het laadvermogen hoeft niet meer geraden te worden (W of kW).

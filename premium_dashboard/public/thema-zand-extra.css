@@ -1,0 +1,63 @@
+/* Thema Zand — handmatige verfijning (na het gegenereerde thema-zand.css). Licht, warm, glazen kaarten, bronzen accent. */
+body.th-zand{background:#e9e5de;color:#24211d}
+body.th-zand #stage{background:
+  radial-gradient(1100px 700px at 100% 100%,rgba(205,178,135,.42),transparent 62%),
+  radial-gradient(900px 600px at 0% 0%,rgba(255,255,255,.75),transparent 60%),
+  linear-gradient(160deg,#f1eee9 0%,#ebe7e0 55%,#e4dccd 100%)}
+
+/* ---- zijbalk: merk bovenaan, klokkaart, menu, instellingen + schakelaar onderaan ---- */
+body.th-zand .side{width:268px;flex-shrink:0;padding:30px 20px 24px 20px;gap:14px;background:rgba(255,255,255,.55);border-right:1px solid rgba(120,95,60,.10);box-shadow:8px 0 40px rgba(92,72,44,.05)}
+body.th-zand .brand{display:flex;align-items:center;gap:14px;padding:2px 4px 4px}
+body.th-zand .brand-logo{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(150deg,#c9a87a,#a8834f);color:#fff;box-shadow:0 6px 16px rgba(150,115,65,.28)}
+body.th-zand .brand-logo .ico{width:26px;height:26px;color:#fff}
+body.th-zand .brand-t{display:flex;flex-direction:column;line-height:1.15}
+body.th-zand .brand-t b{font-size:22px;font-weight:600;color:#24211d}
+body.th-zand .brand-t small{font-size:15px;color:#8a8378}
+body.th-zand .sidetime{display:flex;flex-direction:column;padding:16px 18px 14px;border-radius:22px;background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.95);box-shadow:0 8px 24px rgba(92,72,44,.07)}
+body.th-zand .sidetime .clock{order:1;margin-top:0;font-size:62px;font-weight:600;letter-spacing:-2px;color:#24211d;text-shadow:none}
+body.th-zand .sidetime .date{order:2;font-size:17px;color:#7d766b;margin-top:2px}
+body.th-zand .sidetime .nowwx{order:3;margin-top:12px;padding-top:12px;border-top:1px solid rgba(120,95,60,.12);gap:10px}
+body.th-zand .sidetime .nowwx .ico{width:36px;height:36px;color:#c79a52}
+body.th-zand .sidetime .nowwx .deg{font-size:26px;font-weight:500;letter-spacing:0;color:#24211d}
+body.th-zand .sidetime .nowwx .co{font-size:15px;color:#7d766b;margin-top:0}
+body.th-zand .nav{margin-top:2px;gap:2px;flex:1;min-height:0}
+body.th-zand .nav div{height:44px;font-size:18px;color:#3d3832;border-radius:14px;padding:0 14px}
+body.th-zand .nav .ico{width:22px;height:22px;color:#4a443c}
+body.th-zand .nav .on{color:#fff;background:linear-gradient(150deg,#bf9d6c,#a9844f);box-shadow:0 6px 16px rgba(150,115,65,.25)}
+body.th-zand .nav .on .ico{color:#fff}
+body.th-zand .nav .on::before{display:none}
+body.th-zand .nav div[data-label="Instellingen"]{margin-top:auto;position:relative}
+body.th-zand .nav div[data-label="Instellingen"]::after{content:"";position:absolute;left:6px;right:6px;top:-8px;height:1px;background:rgba(120,95,60,.12)}
+body.th-zand .themaknop{margin-top:6px;height:50px;border-radius:16px;background:rgba(255,255,255,.7);border:1px solid rgba(120,95,60,.10);color:#3d3832;font-size:17px}
+body.th-zand .themaknop .ico{color:#8a8378}
+body.th-zand .tk-sw{background:rgba(120,95,60,.22)}
+body.th-zand .tk-sw i{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+body.th-zand .tk-sw.aan{background:#a9844f}
+
+/* ---- kaarten: wit glas, zachte schaduw ---- */
+body.th-zand .card{background:linear-gradient(160deg,rgba(255,255,255,.82),rgba(255,255,255,.62));border:1px solid rgba(255,255,255,.95);box-shadow:0 10px 30px rgba(92,72,44,.08),inset 0 1px 0 rgba(255,255,255,.9)}
+body.th-zand .lbl{color:#24211d;font-weight:600}
+body.th-zand .lbl .ico{color:#a9844f}
+body.th-zand .hello h1{font-weight:600;letter-spacing:-1.5px;color:#1f1c18}
+body.th-zand h1,body.th-zand h2{color:#1f1c18}
+body.th-zand .muted{color:#7d766b}
+body.th-zand .dim{color:#9a9387}
+body.th-zand .status{color:#a26a1e}
+
+/* paginatitels: vet en donker zoals in het voorbeeld */
+body.th-zand .lp-title h2,body.th-zand .cl-title h2,body.th-zand .cal-titlebox h2,body.th-zand #energypage .ep-title h2,body.th-zand .agenda h2{font-weight:600;letter-spacing:-1.2px;color:#1f1c18}
+
+/* weericonen: natuurlijke kleuren op licht (wolk grijsblauw, zon oranje, regen blauw) zoals in het voorbeeld */
+body.th-zand .ico.wx-cloud,body.th-zand .lanzapage .ico.wx-cloud{color:#8d9db2;filter:none}
+body.th-zand .ico.wx-sun,body.th-zand .dayrow .ico.wx-sun,body.th-zand .day .meta .ico.wx-sun,body.th-zand .lanzapage .ico.wx-sun{color:#f0a53c;filter:none}
+body.th-zand .ico.wx-rain,body.th-zand .dayrow .ico.wx-rain,body.th-zand .day .meta .ico.wx-rain,body.th-zand .lanzapage .ico.wx-rain{color:#5f8fc0;filter:none}
+body.th-zand .ico.wx-snow{color:#8fb3d6;filter:none}
+body.th-zand .ico.wx-bolt{color:#e08a2c;filter:none}
+body.th-zand .sidetime .nowwx .ico.wx-cloud{color:#8d9db2}
+body.th-zand .sidetime .nowwx .ico.wx-sun{color:#f0a53c}
+body.th-zand .sidetime .nowwx .ico.wx-rain{color:#5f8fc0}
+/* temperatuurbereik: koud-warm verloop behouden */
+body.th-zand .wx-range{background:rgba(120,95,60,.12)}
+body.th-zand .wx-rbarfill{background:linear-gradient(90deg,#8fb3d6,#f0a53c)}
+/* camera's: tekst in een leeg (niet gekoppeld) beeld leesbaar */
+body.th-zand .frame .ph{color:#8a8378}

@@ -2886,7 +2886,39 @@ const NAV = [
   ['car', 'Voertuigen'], ['music', 'Muziek'], ['tree-pine', 'Tuin'], ['cctv', "Camera's"],
   ['calendar-days', 'Gezinsagenda'], ['shopping-cart', 'Boodschappenlijst'], ['timer', 'Aftellen'], ['sun', 'Lanzarote'], ['settings', 'Instellingen']
 ];
+// Thema (0.2.169): 'zand' (licht, warm) of 'donker'. Per scherm bewaard; schakelaar onderaan de zijbalk.
+const THEMA_KEY = 'pd-thema';
+function themaHuidig() { try { const t = localStorage.getItem(THEMA_KEY); return t === 'donker' ? 'donker' : 'zand'; } catch (e) { return 'zand'; } }
+function themaZet(t) {
+  try { localStorage.setItem(THEMA_KEY, t); } catch (e) { /* opslaan niet beschikbaar */ }
+  themaToepassen();
+  try { render(); } catch (e) { /* nog niet klaar */ }
+}
+function themaToepassen() {
+  const zand = themaHuidig() === 'zand';
+  document.body.classList.toggle('th-zand', zand);
+  const k = document.getElementById('themaknop');
+  if (k) {
+    k.replaceChildren();
+    k.appendChild(icon('moon'));
+    k.appendChild(el('span', 'tk-l', 'Donker'));
+    const sw = el('span', 'tk-sw' + (zand ? '' : ' aan')); sw.appendChild(el('i'));
+    k.appendChild(sw);
+    k.setAttribute('aria-pressed', zand ? 'false' : 'true');
+  }
+}
+function buildBrand() {
+  const b = document.getElementById('brand');
+  if (!b) return;
+  b.replaceChildren();
+  const logo = el('span', 'brand-logo'); logo.appendChild(icon('house')); b.appendChild(logo);
+  const t = el('div', 'brand-t'); t.appendChild(el('b', null, 'Thuis')); t.appendChild(el('small', null, 'Knesselare')); b.appendChild(t);
+  const k = document.getElementById('themaknop');
+  if (k && !k._init) { k._init = true; k.addEventListener('click', () => themaZet(themaHuidig() === 'zand' ? 'donker' : 'zand')); }
+  themaToepassen();
+}
 function buildNav() {
+  buildBrand();
   const nav = document.getElementById('nav');
   for (const [ic, label, on] of orderedNav()) {
     const item = el('div', on ? 'on' : null);
