@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.166
+- Aftellen: compactere tegels, zodat de aftellingen zonder scrollen passen (tot 15 in de gewone weergave; bij meer worden de tegels in stappen kleiner, tot 28).
+- Aftellen: subtiele kleur per categorie: verjaardagen lichtblauw, vakanties goud, evenementen paars (gezin zacht roze, overige neutraal).
+- Aftellen: tegels worden opvallender naarmate de datum nadert (binnen 30 dagen, binnen 7 dagen, morgen) en krijgen op de dag zelf een feestelijke weergave met zachte confetti.
+- Verjaardagen tonen de nieuwe leeftijd als het geboortejaar bekend is (nieuwe schakelaar 'Geboortejaar bekend') en keren automatisch elk jaar terug; een verjaardag op 29 februari valt in gewone jaren op 28 februari (ook in de agenda en de begroeting).
+- Overzicht: tot vier aftellingen vastpinnen; de overige plaatsen worden aangevuld met de eerstvolgende.
+- Een tegel aantikken toont Bewerken, Verwijderen, Vastpinnen, Uitlichten en Open in agenda, voor zover de bron dat toelaat (serveropties: enkel vastpinnen, uitlichten en achtergrond).
+- Vakanties en evenementen: optioneel een subtiele achtergrond (strand, bergen, stad, podium, vuurwerk, vliegreis) of een eigen foto, die ook weer verwijderd kan worden.
+
+
 ## 0.2.165
 - Energie: verbruik en kosten sinds middernacht tellen nu ook het lopende uur mee, berekend uit de actuele meterstanden. Dat gebeurt enkel als alle gekoppelde meters een betrouwbare stand geven; anders blijven de cijfers op afgesloten uren en staat de reden naast de titel.
 - Energie: de grafieken zijn aantikbaar. Netafname en Teruglevering tonen het exacte vermogen met het tijdstip, gas en water het uurvak, de exacte hoeveelheid en de kost.

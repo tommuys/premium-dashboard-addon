@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" preserveAspectRatio="xMaxYMax slice" fill="none" stroke="#f4ead2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M60 0l70 150M140 0l20 150M260 0l-20 150M340 0l-70 150" stroke-opacity=".7"/>
+<path d="M30 200l20-40h300l20 40"/><path d="M50 160h300"/>
+<path d="M90 200c0-14 8-22 16-22s16 8 16 22M150 200c0-16 9-24 18-24s18 8 18 24M220 200c0-16 9-24 18-24s18 8 18 24M290 200c0-14 8-22 16-22s16 8 16 22"/>
+<path d="M190 120v-30l30-8v30"/><circle cx="184" cy="120" r="7"/><circle cx="214" cy="112" r="7"/>
+</svg>

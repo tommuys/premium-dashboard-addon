@@ -2698,3 +2698,119 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .alist .arow{padding:3px 0}
 .bt-kop .ico svg rect{fill:#e6efff}
 .kh-totaal .kh-diff{font-size:20px}
+/* ---------- 0.2.166 Aftellen: compacter, kleur per categorie, nabijheid (30/7/1 dag), feest op de dag zelf ---------- */
+.aft-t,.aft-dhero,.aft-formcard,.cdchip,.aft-bgbtn{--cat:#a9b6cf;--catrgb:169,182,207}
+.cat-verjaardag{--cat:#8fd3ff;--catrgb:143,211,255}
+.cat-vakantie{--cat:#e8c272;--catrgb:232,194,114}
+.cat-evenement{--cat:#b9a0ff;--catrgb:185,160,255}
+.cat-gezin{--cat:#f2b0bf;--catrgb:242,176,191}
+.cat-overige{--cat:#a9b6cf;--catrgb:169,182,207}
+.aftelpage{gap:10px}
+.aft-bar .aft-chip.f-verjaardag.on{background:rgba(143,211,255,.18);border-color:rgba(143,211,255,.7)}
+.aft-bar .aft-chip.f-vakantie.on{background:rgba(232,194,114,.18);border-color:rgba(232,194,114,.7)}
+.aft-bar .aft-chip.f-evenement.on{background:rgba(185,160,255,.2);border-color:rgba(185,160,255,.7)}
+.aft-bar .aft-chip.f-gezin.on{background:rgba(242,176,191,.16);border-color:rgba(242,176,191,.65)}
+.aft-sec{font-size:19px;margin:0 0 -4px 4px;color:#c9d6ee}
+.aft-featured{height:196px;gap:12px}
+.aft-featured.dense{height:160px}
+.aft-grid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));grid-auto-rows:134px;gap:12px}
+.aft-grid.dense{grid-auto-rows:112px;gap:10px}
+/* Tegel: links naam en datum, rechts het getal */
+.aft-t{min-height:0;height:100%;padding:12px 16px 12px 16px;gap:2px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto 1fr;border-radius:20px;
+  background:linear-gradient(158deg,rgba(40,60,110,.5) 0%,rgba(14,22,46,.86) 62%,rgba(8,12,28,.92) 100%);border:1px solid rgba(150,190,255,.14);border-left:3px solid rgba(var(--catrgb),.5);transition:box-shadow .3s,border-color .3s}
+.aft-t.big{min-height:0;padding:16px 22px}
+.aft-top{grid-column:1 / -1;display:flex;align-items:center;gap:8px;min-width:0}
+.aft-ic .ico,.aft-ic .ico svg{width:22px;height:22px;color:rgba(var(--catrgb),.95)}
+.aft-t.big .aft-ic .ico,.aft-t.big .aft-ic .ico svg{width:28px;height:28px}
+.aft-src{font-size:14px;color:rgba(var(--catrgb),.85);margin-right:0;letter-spacing:.02em}
+.aft-age{font-size:14px;color:#eaf6ff;padding:1px 9px;border-radius:999px;background:rgba(var(--catrgb),.16);border:1px solid rgba(var(--catrgb),.38);white-space:nowrap}
+.aft-marks{margin-left:auto;display:flex;align-items:center;gap:6px}
+.aft-pin .ico,.aft-pin .ico svg{width:16px;height:16px;color:#dfe8fa;opacity:.8}
+.aft-star{font-size:16px;color:#ffd98a}
+.aft-t.pinned .aft-src{color:rgba(var(--catrgb),.85)}
+.aft-name{grid-column:1;font-size:24px;line-height:1.3;color:#f5f8ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;-webkit-line-clamp:unset;padding-bottom:.1em;margin-bottom:-.1em}
+.aft-t.big .aft-name{font-size:36px;line-height:1.25;white-space:nowrap;display:block}
+.aft-date{grid-column:1;align-self:start;font-size:16px;color:#b3c0da;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aft-t.big .aft-date{font-size:19px}
+.aft-num{grid-column:2;grid-row:2 / 4;align-self:end;margin:0;display:flex;flex-direction:column;align-items:flex-end;gap:0;line-height:1}
+.aft-count{font-size:54px;font-weight:300;line-height:.95;color:#dfe6f4;font-variant-numeric:tabular-nums}
+.aft-t.big .aft-count{font-size:96px}
+.aft-unit{font-size:15px;color:#aebbd6;margin-top:2px}
+.aft-t.big .aft-unit{font-size:18px}
+.aft-word{font-size:30px;font-weight:600;color:var(--cat);white-space:nowrap}
+.aft-t.big .aft-word{font-size:52px}
+.aft-grid.dense .aft-t{padding:9px 14px}
+.aft-grid.dense .aft-name{font-size:21px}
+.aft-grid.dense .aft-date{font-size:15px}
+.aft-grid.dense .aft-count{font-size:44px}
+.aft-grid.dense .aft-word{font-size:26px}
+.aft-featured.dense .aft-count{font-size:76px}
+/* Nabijheid: hoe dichterbij, hoe meer kleur */
+.aft-t.near{border-left-color:rgba(var(--catrgb),.95)}
+.aft-t.near .aft-count{color:var(--cat)}
+.aft-t.soon{border-color:rgba(var(--catrgb),.32);border-left-color:var(--cat);background:linear-gradient(158deg,rgba(var(--catrgb),.17) 0%,rgba(14,22,46,.86) 58%,rgba(8,12,28,.92) 100%);box-shadow:0 0 0 1px rgba(var(--catrgb),.12),0 8px 24px rgba(var(--catrgb),.08)}
+.aft-t.soon .aft-count{color:var(--cat);font-weight:400}
+.aft-t.tomorrow{border-color:rgba(var(--catrgb),.5);border-left-color:var(--cat);background:linear-gradient(158deg,rgba(var(--catrgb),.26) 0%,rgba(18,26,52,.86) 58%,rgba(8,12,28,.92) 100%);animation:aftSoft 3.6s ease-in-out infinite}
+.aft-t.tomorrow .aft-word{animation:none}
+@keyframes aftSoft{0%,100%{box-shadow:0 0 0 1px rgba(var(--catrgb),.22),0 0 14px rgba(var(--catrgb),.10)}50%{box-shadow:0 0 0 1px rgba(var(--catrgb),.45),0 0 26px rgba(var(--catrgb),.22)}}
+/* De dag zelf: feestelijk, met zachte confetti */
+.aft-t.today{border:1px solid rgba(var(--catrgb),.8);border-left:3px solid var(--cat);background:radial-gradient(120% 140% at 15% 0%,rgba(var(--catrgb),.42) 0%,rgba(var(--catrgb),.14) 45%,rgba(10,16,34,.92) 100%);animation:aftFeest 3.2s ease-in-out infinite}
+.aft-t.today .aft-name{color:#fff}
+.aft-t.today .aft-date{color:#fff4d8;font-weight:600}
+.aft-t.today .aft-word{color:#fff;text-shadow:0 0 18px rgba(var(--catrgb),.8);animation:aftPulse 2.6s ease-in-out infinite}
+.aft-t.today .aft-ic .ico{animation:aftHop 2.8s ease-in-out infinite}
+@keyframes aftFeest{0%,100%{box-shadow:0 0 0 1px rgba(var(--catrgb),.35),0 0 22px rgba(var(--catrgb),.18)}50%{box-shadow:0 0 0 2px rgba(var(--catrgb),.6),0 0 38px rgba(var(--catrgb),.32)}}
+@keyframes aftHop{0%,80%,100%{transform:translateY(0)}88%{transform:translateY(-4px)}}
+.aft-conf{position:absolute;z-index:0;top:-8px;width:6px;height:10px;border-radius:2px;background:var(--cat);opacity:0;pointer-events:none;animation:aftConf 6s linear infinite}
+.aft-t > .aft-conf{position:absolute;z-index:0}
+.aft-conf.c0{left:8%;animation-delay:0s}.aft-conf.c1{left:22%;animation-delay:1.7s;background:#ffd98a}.aft-conf.c2{left:36%;animation-delay:3.1s;background:#fff}
+.aft-conf.c3{left:50%;animation-delay:.9s}.aft-conf.c4{left:63%;animation-delay:4.2s;background:#ff9ad0}.aft-conf.c5{left:76%;animation-delay:2.4s;background:#ffd98a}
+.aft-conf.c6{left:88%;animation-delay:5.1s;background:#fff}.aft-conf.c7{left:15%;animation-delay:3.8s;background:#ffd98a}.aft-conf.c8{left:56%;animation-delay:5.6s;background:#ff9ad0}
+.aft-conf.c9{left:30%;animation-delay:2.9s}.aft-conf.c10{left:70%;animation-delay:.4s;background:#fff}.aft-conf.c11{left:44%;animation-delay:4.7s;background:#ffd98a}
+.aft-conf.c12{left:82%;animation-delay:1.2s}.aft-conf.c13{left:4%;animation-delay:2.1s;background:#ff9ad0}
+@keyframes aftConf{0%{opacity:0;transform:translateY(0) rotate(0)}8%{opacity:.75}85%{opacity:.55}100%{opacity:0;transform:translateY(230px) rotate(320deg)}}
+.aft-t.past{opacity:.5;animation:none}
+/* Achtergrond: ingebouwde lijntekening (zeer subtiel, rechts) of eigen foto (gedimd) */
+.aft-t.hasbg::after,.aft-dhero.hasbg::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-image:var(--aftbg);background-size:auto 100%;background-repeat:no-repeat;background-position:right bottom;opacity:.13;
+  -webkit-mask-image:linear-gradient(to left,#000 35%,transparent 92%);mask-image:linear-gradient(to left,#000 35%,transparent 92%)}
+.aft-t.hasbg.soon::after,.aft-t.hasbg.tomorrow::after{opacity:.17}
+.aft-t.hasbg.today::after{opacity:.24}
+.aft-t.hasimg,.aft-dhero.hasimg{background-image:linear-gradient(180deg,rgba(5,8,18,.35),rgba(5,8,18,.86)),var(--aftimg);background-size:cover;background-position:center}
+.aft-t.hasimg::before{display:none}
+/* Detailvenster en formulier in de kleur van de categorie */
+.aft-dhero{height:170px;justify-content:space-between;padding:0 34px;overflow:hidden;border-left:4px solid var(--cat);background:linear-gradient(135deg,rgba(var(--catrgb),.28),rgba(14,22,46,.92) 70%)}
+.aft-dhero > *{position:relative;z-index:1}
+.aft-dhero > .aft-conf{position:absolute}
+.aft-dhero.today{background:radial-gradient(120% 140% at 15% 0%,rgba(var(--catrgb),.5),rgba(10,16,34,.92) 100%)}
+.aft-dico .ico,.aft-dico .ico svg{width:64px;height:64px;color:var(--cat)}
+.aft-dleft{font-size:52px;font-weight:300;color:var(--cat)}
+.aft-dhero.today .aft-dleft{color:#fff;font-weight:600;text-shadow:0 0 18px rgba(var(--catrgb),.8)}
+.aft-detail h3{font-size:34px}
+.aft-formcard .aft-chip.f-verjaardag.on{background:rgba(143,211,255,.18);border-color:rgba(143,211,255,.7)}
+.aft-formcard .aft-chip.f-vakantie.on{background:rgba(232,194,114,.18);border-color:rgba(232,194,114,.7)}
+.aft-formcard .aft-chip.f-evenement.on{background:rgba(185,160,255,.2);border-color:rgba(185,160,255,.7)}
+.aft-formcard .aft-chip.f-gezin.on{background:rgba(242,176,191,.16);border-color:rgba(242,176,191,.65)}
+.aft-chips.bgs{gap:8px}
+.aft-bgbtn{height:64px;min-width:84px;padding:4px 6px;border-radius:12px;cursor:pointer;font-family:inherit;color:#c9d6ee;font-size:14px;background:rgba(255,255,255,.04);border:1px solid rgba(150,190,255,.22);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.aft-bgbtn.on{border-color:rgba(var(--catrgb),.85);background:rgba(var(--catrgb),.14);color:#fff}
+.aft-bgbtn.none.on{border-color:rgba(170,200,255,.7);background:rgba(91,140,255,.2)}
+.aft-bgsw{width:72px;height:34px;border-radius:6px;background-image:var(--aftbg);background-size:cover;background-position:center;opacity:.75}
+.aft-bglab{line-height:1}
+.aft-formcard .aft-frow .aft-btn{height:44px;font-size:16px}
+.aft-foot{font-size:14px}
+/* Overzicht: categoriekleur op het icoon, zelfde opvallendheid */
+.cdchip .cdtitle .ico{color:var(--cat)}
+@media (prefers-reduced-motion: reduce){.aft-t.today,.aft-t.tomorrow,.aft-t.today .aft-word,.aft-t.today .aft-ic .ico{animation:none}.aft-conf{display:none}}
+.aft-grid{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+.aft-name{font-size:23px}
+.aft-ddate{text-transform:none}
+.aft-detail{width:min(1040px,94%)}
+.aft-grid.dense2{grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:104px;gap:10px}
+.aft-grid.dense2 .aft-t{padding:8px 12px;gap:1px 10px}
+.aft-grid.dense2 .aft-name{font-size:19px}
+.aft-grid.dense2 .aft-date{font-size:14px}
+.aft-grid.dense2 .aft-src,.aft-grid.dense2 .aft-age{font-size:13px}
+.aft-grid.dense2 .aft-ic .ico,.aft-grid.dense2 .aft-ic .ico svg{width:18px;height:18px}
+.aft-grid.dense2 .aft-count{font-size:40px}
+.aft-grid.dense2 .aft-unit{font-size:14px}
+.aft-grid.dense2 .aft-word{font-size:22px}

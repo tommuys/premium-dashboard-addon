@@ -503,6 +503,9 @@ const AFT_IMG_DIR = '/data/aftel-img';
 const AFT_CATS = ['gezin', 'verjaardag', 'vakantie', 'evenement', 'overige'];
 const AFT_ICONS = ['cake', 'plane', 'sparkles', 'music', 'sun', 'tree-pine', 'heart', 'gift', 'palmtree', 'ticket', 'star', 'calendar-days'];
 const AFT_MAX_CUSTOM = 200;
+// 0.2.166: ingebouwde, subtiele achtergronden (public/img/aftel/<naam>.svg) en maximaal vier vastgepinde aftellingen op het Overzicht.
+const AFT_BGS = ['strand', 'bergen', 'stad', 'podium', 'vuurwerk', 'wolken'];
+const AFT_MAX_PINNED = 4;
 const AFT_IMG_MAX = 1500 * 1024;
 function aftKeyOf(title, date, kind) {
   const [, m, d] = String(date).split('-');
@@ -529,7 +532,7 @@ const AFT_OPT = (() => {
     const key = aftKeyOf(title, date, kind);
     if (seen.has(key)) { out.skipped.push({ tekst: part.trim().slice(0, 80), reden: 'Dubbel in de serveropties' }); continue; }
     seen.add(key);
-    out.items.push({ id: 'opt-' + crypto.createHash('sha1').update(key).digest('hex').slice(0, 10), title, date, kind, category: kind === 'verjaardag' ? 'verjaardag' : 'evenement', icon: kind === 'verjaardag' ? 'cake' : 'calendar-days', repeat: kind === 'verjaardag', featured: false, pinned: false, image: null, source: 'opties' });
+    out.items.push({ id: 'opt-' + crypto.createHash('sha1').update(key).digest('hex').slice(0, 10), title, date, kind, category: kind === 'verjaardag' ? 'verjaardag' : 'evenement', icon: kind === 'verjaardag' ? 'cake' : 'calendar-days', repeat: kind === 'verjaardag', yearKnown: kind === 'verjaardag' && Number(m[4]) > 1900, featured: false, pinned: false, image: null, bg: '', source: 'opties' });
   }
   return out;
 })();
@@ -556,7 +559,7 @@ function aftList() {
   for (const o of AFT_OPT.items) {
     const ov = AFT_CUSTOM.overrides[o.id] || {};
     optKeys.add(aftKeyOf(o.title, o.date, o.kind));
-    items.push({ ...o, featured: ov.featured === true, pinned: ov.pinned === true });
+    items.push({ ...o, featured: ov.featured === true, pinned: ov.pinned === true, bg: AFT_BGS.includes(ov.bg) ? ov.bg : '' });
   }
   let dup = 0;
   for (const c of AFT_CUSTOM.items) {
@@ -584,15 +587,22 @@ function aftSanitize(x, prev) {
   if (typeof x.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(x.date)) return { error: 'Kies een geldige datum.' };
   const dt = new Date(x.date + 'T12:00:00Z');
   if (isNaN(dt) || dt.toISOString().slice(0, 10) !== x.date) return { error: 'Kies een geldige datum.' };
-  const kind = x.kind === 'verjaardag' ? 'verjaardag' : 'event';
-  const category = AFT_CATS.includes(x.category) ? x.category : (kind === 'verjaardag' ? 'verjaardag' : 'overige');
+  // Een verjaardag (type of categorie) keert altijd jaarlijks terug.
+  const kind = (x.kind === 'verjaardag' || x.category === 'verjaardag') ? 'verjaardag' : 'event';
+  const category = kind === 'verjaardag' ? 'verjaardag' : (AFT_CATS.includes(x.category) ? x.category : 'overige');
   const icon = AFT_ICONS.includes(x.icon) ? x.icon : (kind === 'verjaardag' ? 'cake' : 'calendar-days');
   const repeat = kind === 'verjaardag' ? true : x.repeat === true;
-  const item = { id: prev && prev.id ? prev.id : require('crypto').randomBytes(8).toString('hex'), title, date: x.date, kind, category, icon, repeat, featured: x.featured === true, pinned: x.pinned === true, image: prev && prev.image ? prev.image : null, source: prev && prev.source ? prev.source : 'eigen' };
+  // Leeftijd enkel als het geboortejaar uitdrukkelijk bekend is (en niet in de toekomst ligt).
+  const yearKnown = kind === 'verjaardag' && x.yearKnown === true && Number(x.date.slice(0, 4)) > 1900 && Number(x.date.slice(0, 4)) <= new Date().getFullYear();
+  const bg = AFT_BGS.includes(x.bg) ? x.bg : '';
+  const item = { id: prev && prev.id ? prev.id : require('crypto').randomBytes(8).toString('hex'), title, date: x.date, kind, category, icon, repeat, yearKnown, featured: x.featured === true, pinned: x.pinned === true, image: prev && prev.image ? prev.image : null, bg, source: prev && prev.source ? prev.source : 'eigen' };
   if (prev && prev.agenda) item.agenda = prev.agenda;
   return { item };
 }
 function aftFindCustom(id) { return AFT_CUSTOM.items.find((c) => c.id === id) || null; }
+// Aantal vastgepinde aftellingen, zonder de aftelling die nu bewaard wordt.
+function aftPinnedCount(exceptId) { return aftList().items.filter((c) => c.pinned && c.id !== exceptId).length; }
+const AFT_PIN_FULL = 'Er staan al vier aftellingen vast op het Overzicht. Maak er eerst een los.';
 async function handleCountdownMsg(client, msg) {
   const reply = (o) => { if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify({ type: 'countdown_result', ...o })); };
   const id = typeof msg.id === 'string' ? msg.id.slice(0, 40) : '';
@@ -600,9 +610,12 @@ async function handleCountdownMsg(client, msg) {
     const isNew = !id;
     if (id && id.startsWith('opt-')) {
       // Serveropties: alleen uitlichten en vastpinnen; titel en datum blijven in Home Assistant.
+      if (!AFT_OPT.items.some((o) => o.id === id)) return reply({ ok: false, error: 'Aftelling niet gevonden.' });
       const ov = AFT_CUSTOM.overrides[id] || {};
+      if (msg.pinned === true && !ov.pinned && aftPinnedCount(id) >= AFT_MAX_PINNED) return reply({ ok: false, error: AFT_PIN_FULL });
       if (typeof msg.featured === 'boolean') ov.featured = msg.featured;
       if (typeof msg.pinned === 'boolean') ov.pinned = msg.pinned;
+      if (typeof msg.bg === 'string') ov.bg = AFT_BGS.includes(msg.bg) ? msg.bg : '';
       AFT_CUSTOM.overrides[id] = ov;
       if (!aftSave()) return reply({ ok: false, error: 'Opslaan is niet gelukt (geen schrijfrechten op /data).' });
       aftSendAll();
@@ -613,6 +626,11 @@ async function handleCountdownMsg(client, msg) {
     if (isNew && AFT_CUSTOM.items.length >= AFT_MAX_CUSTOM) return reply({ ok: false, error: 'Maximum aantal eigen aftellingen bereikt.' });
     const s = aftSanitize(msg.item, prev);
     if (s.error) return reply({ ok: false, error: s.error });
+    if (s.item.pinned && !(prev && prev.pinned) && aftPinnedCount(s.item.id) >= AFT_MAX_PINNED) return reply({ ok: false, error: AFT_PIN_FULL });
+    if (prev && prev.image && msg.item && msg.item.removeImage === true) {
+      try { fs.unlinkSync(AFT_IMG_DIR + '/' + prev.image); } catch { /* al weg */ }
+      s.item.image = null;
+    }
     if (msg.item && msg.item.agenda && typeof msg.item.agenda === 'object' && isNew) {
       const a = msg.item.agenda;
       if (Number.isInteger(a.cal) && a.cal >= 0 && a.cal < 4 && typeof a.start === 'string' && a.start.length <= 40) { s.item.agenda = { cal: a.cal, start: a.start }; s.item.source = 'agenda'; }
@@ -661,6 +679,7 @@ async function handleCountdownMsg(client, msg) {
     for (const x of list) {
       const s = aftSanitize(x, null);
       if (s.error) continue;
+      s.item.pinned = false;
       const k = aftKeyOf(s.item.title, s.item.date, s.item.kind);
       if (AFT_CUSTOM.items.some((c) => aftKeyOf(c.title, c.date, c.kind) === k) || AFT_OPT.items.some((o) => aftKeyOf(o.title, o.date, o.kind) === k)) continue;
       if (AFT_CUSTOM.items.length >= AFT_MAX_CUSTOM) break;
