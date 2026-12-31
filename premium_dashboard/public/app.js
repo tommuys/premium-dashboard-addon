@@ -3174,6 +3174,12 @@ function connect() {
     } else if (m.type === 'pieken') {
       if (typeof onPieken === 'function') onPieken(m);
     } else if (m.type === 'kosten') {
+      // 0.2.167: een leeg antwoord (server laadt nog of HA faalde) overschrijft nooit eerder ontvangen gegevens; zolang er
+      // niets is, vraagt het scherm zelf om de 20 s opnieuw (de server stuurt bovendien uit zodra er gegevens zijn).
+      if (!m.rijen) {
+        if (!kostenHerTimer) kostenHerTimer = setTimeout(() => { kostenHerTimer = null; send({ type: 'kosten_req' }); }, 20e3);
+        if (kostenState && kostenState.rijen) return;
+      } else if (kostenHerTimer) { clearTimeout(kostenHerTimer); kostenHerTimer = null; }
       kostenState = m; if (currentPage === 'energy' && typeof renderEnergyPage === 'function') renderEnergyPage(); renderKostenHome();
     } else if (m.type === 'agenda') {
       agenda = { configured: !!m.configured, events: Array.isArray(m.events) ? m.events : [] };
@@ -4151,6 +4157,7 @@ function pulseCheck() {
 
 // Energiekosten (0.2.154): tabel onder de tegels, uit de server (HA-statistieken x tarieven).
 let kostenState = null;
+let kostenHerTimer = null;
 const EK_PERIODEN = [['vandaag', 'Vandaag'], ['gisteren', 'Gisteren'], ['week', 'Week'], ['maand', 'Maand'], ['jaar', 'Jaar']];
 const EK_RANGE_KEY = { 24: 'vandaag', 48: 'gisteren', 168: 'week', 720: 'maand', 8760: 'jaar' };
 function ekFmt(v) { if (v === null || v === undefined) return '–'; const x = Math.abs(v) < 0.005 ? 0 : v; return (x < 0 ? '− ' : '') + '€ ' + Math.abs(x).toLocaleString('nl-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
@@ -4177,7 +4184,7 @@ function kostenCard() {
   rij('Water', '', g('water'));
   rij('Totaal netto', 'ek-totaal', g('netto'));
   c.appendChild(tbl);
-  const voet = rijen && kostenState.vanaf ? 'Historiek beschikbaar vanaf ' + ekDatum(kostenState.vanaf) + '. Maand en jaar tonen enkel de beschikbare dagen.' : 'Historiek nog niet beschikbaar.';
+  const voet = rijen && kostenState.vanaf ? 'Historiek beschikbaar vanaf ' + ekDatum(kostenState.vanaf) + '. Maand en jaar tonen enkel de beschikbare dagen.' : (kostenState && kostenState.rijen ? 'Historiek nog niet beschikbaar.' : 'Gegevens laden…');
   c.appendChild(el('div', 'ek-voet', voet));
   return c;
 }

@@ -606,8 +606,8 @@ function renderHistoriekPage(box) {
   if (!k || !k.rijen) {
     const kaart = el('section', 'card ep-card hp-leegkaart');
     const msg = el('div', 'hp-leeg-b');
-    msg.appendChild(el('div', 'hp-leeg-t', !k ? 'Gegevens laden…' : 'Nog geen statistieken beschikbaar in Home Assistant'));
-    if (k) msg.appendChild(el('div', 'hp-leeg-s', 'De historiek verschijnt vanzelf zodra Home Assistant de eerste uurwaarden van de energiemeters heeft opgeslagen.'));
+    msg.appendChild(el('div', 'hp-leeg-t', !k && typeof epLeegReden === 'function' ? epLeegReden() : 'Nog geen statistieken beschikbaar in Home Assistant'));
+    if (k && !k.rijen) msg.appendChild(el('div', 'hp-leeg-s', 'De historiek verschijnt vanzelf zodra Home Assistant de eerste uurwaarden van de energiemeters heeft opgeslagen.'));
     kaart.appendChild(msg);
     box.appendChild(kaart);
     return;

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.167
+- Energie: de pagina toont geen foutmelding meer ("Cannot read properties of null (reading 'gekoppeld')") als ze geopend wordt voordat de eerste kostberekening klaar is. De tegels 'Afname gas' en 'Afname water' tonen dan 'Laden…' en de pagina vult zich vanzelf aan zodra de gegevens binnenkomen.
+- Energie: na een herstart van de add-on verschijnen de gegevens veel sneller. De uurstatistieken worden nu van recent naar oud geladen: vandaag, week en maand staan er na enkele seconden, de oudere historiek volgt op de achtergrond ("oudere historiek wordt nog geladen").
+- Energie: zolang er nog niets binnen is, staat er "Uurgegevens worden opgehaald…" (in plaats van "Geen gegevens" of "niet gekoppeld"). Geeft Home Assistant een fout, dan staat de reden erbij en volgt automatisch een nieuwe poging (scherm om de 20 s, server na 30 s, 60 s, … tot 5 min). Een mislukt ouder blok houdt de rest niet meer tegen.
+- Energie: weigert Home Assistant de meterstanden in de uurstatistieken, dan werkt alles verder zonder het lopende uur (met melding in het logboek).
+
+
 ## 0.2.166
 - Aftellen: compactere tegels, zodat de aftellingen zonder scrollen passen (tot 15 in de gewone weergave; bij meer worden de tegels in stappen kleiner, tot 28).
 - Aftellen: subtiele kleur per categorie: verjaardagen lichtblauw, vakanties goud, evenementen paars (gezin zacht roze, overige neutraal).

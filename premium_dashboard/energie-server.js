@@ -250,8 +250,22 @@ function maak(deps) {
     if (e && e.unit === 'kW') return 1;
     return null;
   }
+  // 0.2.167: weigert Home Assistant het type 'state' (of loopt de aanvraag mis), dan één keer opnieuw zonder 'state'.
+  // Zonder meterstanden werkt alles behalve het lopende uur (dat valt dan terug op afgesloten uren, met reden).
+  let zonderState = false;
+  async function vraagStats(van, tot, types) {
+    return request({ type: 'recorder/statistics_during_period', start_time: new Date(van).toISOString(), end_time: new Date(tot).toISOString(), statistic_ids: Object.values(IDS), period: 'hour', types }, 90000);
+  }
   async function laadBlok(van, tot) {
-    const r = await request({ type: 'recorder/statistics_during_period', start_time: new Date(van).toISOString(), end_time: new Date(tot).toISOString(), statistic_ids: Object.values(IDS), period: 'hour', types: ['change', 'mean', 'state'] }, 90000);
+    let r = await vraagStats(van, tot, zonderState ? ['change', 'mean'] : ['change', 'mean', 'state']);
+    if ((!r.success || !r.result) && !zonderState && !/verbinding/i.test((r.error && r.error.message) || '')) {
+      const r2_ = await vraagStats(van, tot, ['change', 'mean']);
+      if (r2_.success && r2_.result) {
+        zonderState = true;
+        fout('Energie: Home Assistant weigerde meterstanden in de uurstatistieken (' + ((r.error && r.error.message) || 'onbekende fout') + '); verder zonder lopend uur.');
+      }
+      r = r2_;
+    }
     if (!r.success || !r.result) throw new Error(r.error && r.error.message ? r.error.message : 'onbekende fout');
     let aantal = 0;
     const factor = ladenFactor();
@@ -287,9 +301,22 @@ function maak(deps) {
   async function laadAlles() {
     const nu = Date.now(), p = delen(nu);
     const start = middernacht(p.y - 2, 1, 1);
-    let totaal = 0;
-    for (let a = start; a < nu; a += 92 * DAG) totaal += await laadBlok(a, Math.min(a + 92 * DAG, nu));
-    log('Energie: uurstatistieken geladen (' + totaal + ' waarden, ' + tabel.size + ' uren).');
+    // 0.2.167: recentste blok eerst (vandaag/week/maand zijn meteen beschikbaar); een mislukt ouder blok houdt de rest niet tegen.
+    const blokken = [];
+    for (let a = start; a < nu; a += 92 * DAG) blokken.push([a, Math.min(a + 92 * DAG, nu)]);
+    blokken.reverse();
+    let totaal = 0, mislukt = 0;
+    const t0 = Date.now();
+    for (let i = 0; i < blokken.length; i++) {
+      try { totaal += await laadBlok(blokken[i][0], blokken[i][1]); }
+      catch (e) {
+        if (i === 0) throw e;   // zonder het recentste blok heeft de pagina geen zin
+        mislukt++;
+        fout('Energie: ouder blok uurstatistieken overgeslagen (' + new Date(blokken[i][0]).toISOString().slice(0, 10) + '): ' + (e && e.message ? e.message : e));
+      }
+      if (i === 0) { geladenOp = Date.now(); eersteBlokKlaar(); }
+    }
+    log('Energie: uurstatistieken geladen (' + totaal + ' waarden, ' + tabel.size + ' uren, ' + Math.round((Date.now() - t0) / 1000) + ' s' + (mislukt ? ', ' + mislukt + ' oudere blokken overgeslagen' : '') + ').');
   }
   async function laadRecent() {
     const nu = Date.now(), p = delen(nu);
@@ -304,9 +331,29 @@ function maak(deps) {
       try {
         if (!geladen) { await laadAlles(); geladen = true; } else await laadRecent();
         geladenOp = Date.now();
-      } finally { bezig = null; }
+        laatsteFout = null;
+      } catch (e) { laatsteFout = e && e.message ? String(e.message).slice(0, 200) : String(e); throw e; }
+      finally { bezig = null; }
     })();
     return bezig;
+  }
+  let laatsteFout = null;
+  // Na het recentste blok alvast uitsturen, zodat het scherm niet op twee jaar historiek moet wachten.
+  function eersteBlokKlaar() {
+    if (geladen || !tabel.size) return;
+    try {
+      cache = null; cacheSleutel = '';
+      const k = bereken();
+      if (k) { k.historiekLaden = true; laatstVerzonden = k; broadcast(k); }
+    } catch (e) { fout('Energie: tussentijdse berekening mislukt: ' + (e && e.message ? e.message : e)); }
+  }
+  // Mislukt het laden, dan sneller opnieuw proberen dan de gewone 5 minuten (30 s, 60 s, 120 s, ... max. 5 min).
+  let herprobeerTimer = null, herprobeerWacht = 30e3;
+  function planHerprobeer() {
+    if (herprobeerTimer) return;
+    herprobeerTimer = setTimeout(() => { herprobeerTimer = null; vernieuw(); }, herprobeerWacht);
+    if (herprobeerTimer.unref) herprobeerTimer.unref();
+    herprobeerWacht = Math.min(5 * 60e3, herprobeerWacht * 2);
   }
 
   // ----- Berekening -----
@@ -549,10 +596,15 @@ function maak(deps) {
   function tariefSleutel() { return JSON.stringify(getTarieven() || {}); }
   async function kosten() {
     let fout1 = null;
-    try { await zorgVoorData(); } catch (e) { fout1 = e; fout('Energie: statistieken ophalen mislukt: ' + (e && e.message ? e.message : e)); }
+    // Loopt de eerste (volledige) laadbeurt nog en is het recentste blok al binnen, dan niet wachten op de oudere historiek.
+    const tussentijds = !geladen && !!bezig && tabel.size > 0;
+    if (!tussentijds) {
+      try { await zorgVoorData(); } catch (e) { fout1 = e; fout('Energie: statistieken ophalen mislukt: ' + (e && e.message ? e.message : e)); if (!geladen) planHerprobeer(); }
+    }
     if (!tabel.size && !geladen) return null;
     const sleutel = tariefSleutel() + '|' + geladenOp + '|' + (entsBekend ? 1 : 0) + '|' + Math.floor(Date.now() / UUR) + '|' + liveVersie;
     if (!cache || cacheSleutel !== sleutel) { cache = bereken(); cacheSleutel = sleutel; }
+    if (tussentijds && cache) return Object.assign({}, cache, { historiekLaden: true });
     return fout1 && cache ? Object.assign({}, cache, { verouderd: true }) : cache;
   }
   // Lopend uur: bij gewijzigde meterstanden hooguit om de 30 s herberekenen en uitsturen (de meter meldt zich elke seconde).
@@ -577,10 +629,14 @@ function maak(deps) {
       if (k) { laatstVerzonden = k; broadcast(k); }
     } catch (e) { fout('Energie: lopend uur bijwerken mislukt: ' + (e && e.message ? e.message : e)); }
   }
+  // Nog geen gegevens: zeg het scherm waarom (laden of foutmelding van Home Assistant), zodat het niet 'geen statistieken' toont.
+  function leegBericht() {
+    return { type: 'kosten', v: 2, rijen: null, laden: !!bezig || !gestart, fout: bezig ? null : laatsteFout };
+  }
   async function handleKosten(client) {
     log('Kosten: aanvraag van scherm ontvangen');
     const k = await kosten().catch((e) => { fout('Kosten: fout bij berekenen: ' + (e && e.stack ? e.stack : e)); return null; });
-    if (client.readyState === 1) client.send(JSON.stringify(k || { type: 'kosten', v: 2, rijen: null }));
+    if (client.readyState === 1) client.send(JSON.stringify(k || leegBericht()));
   }
 
   // ---------- Kwartierpieken ----------
@@ -819,9 +875,13 @@ function maak(deps) {
   async function vernieuw() {
     try {
       await zorgVoorData(4 * 60e3);
+      herprobeerWacht = 30e3;
       const k = await kosten();
-      if (k && k.gegevensTot !== (laatstVerzonden && laatstVerzonden.gegevensTot)) { laatstVerzonden = k; broadcast(k); }
-    } catch (e) { fout('Energie: vernieuwen mislukt: ' + (e && e.message ? e.message : e)); }
+      if (k && (k.gegevensTot !== (laatstVerzonden && laatstVerzonden.gegevensTot) || (laatstVerzonden && laatstVerzonden.historiekLaden))) { laatstVerzonden = k; broadcast(k); }
+    } catch (e) {
+      fout('Energie: vernieuwen mislukt: ' + (e && e.message ? e.message : e));
+      if (!geladen) { broadcast(leegBericht()); planHerprobeer(); }
+    }
     try {
       await piekVerversen();
       if (off.maand) await officieelVerversen();

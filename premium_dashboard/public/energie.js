@@ -29,7 +29,14 @@ const epTik = { 'ep-live-imp': { t: null }, 'ep-live-exp': { t: null }, 'ep-verb
 function epUurSec(ms) { return new Date(ms).toLocaleTimeString('nl-BE', { timeZone: epTz(), hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
 
 // ---------- Hulpfuncties ----------
-function epK() { return kostenState && kostenState.v === 2 ? kostenState : null; }
+// 0.2.167: een antwoord zonder rijen (server laadt nog / HA gaf een fout) telt als 'nog geen gegevens' (= laden-weergave);
+// de reden staat dan in epLeegReden().
+function epK() { return kostenState && kostenState.v === 2 && kostenState.rijen ? kostenState : null; }
+function epLeegReden() {
+  const m = kostenState && kostenState.v === 2 && !kostenState.rijen ? kostenState : null;
+  if (m && m.fout) return 'Uurstatistieken nog niet opgehaald (' + m.fout + ') · nieuwe poging volgt automatisch';
+  return 'Uurgegevens worden opgehaald uit Home Assistant…';
+}
 function epTz() { return (kostenState && kostenState.tz) || 'Europe/Brussels'; }
 const epFmtCache = new Map();
 function epParts(ms) {
@@ -70,6 +77,7 @@ function epMk(tag, attrs, text) {
 }
 // Status van een groep meters: 'nc' = geen enkele gekoppeld, 'geen' = gekoppeld zonder statistieken, 'ok'.
 function epStatus(k, sl) {
+  if (!k) return 'laden';                      // 0.2.167: nog geen kostgegevens van de server (eerste berekening loopt nog)
   if (!sl.some((x) => k.gekoppeld && k.gekoppeld[x])) return 'nc';
   if (!sl.some((x) => k.heeftData && k.heeftData[x])) return 'geen';
   return 'ok';
@@ -109,14 +117,14 @@ function epVensterTekst(van, tot) {
 // Eén regel onder de titel: periode, venster en het tijdstip van de gegevens (dezelfde voor alle cijfers op de pagina).
 function epSubTekst(p) {
   const k = epK();
-  if (!k) return 'Gegevens laden…';
-  if (!k.rijen) return 'Nog geen statistieken beschikbaar in Home Assistant';
+  if (!k) return epLeegReden();
   const delen = [EP_LABEL[p] + ' · ' + epPeriodeTekst(p)];
   const live = !!(k.actueel && k.actueel.live);
   // Vandaag toont het venster al tot het tijdstip van de gegevens; de andere perioden krijgen het expliciet.
   if (k.gegevensTot && (p !== 'vandaag' || !live)) delen.push((live ? 't/m ' : 'gegevens t/m ') + (epDatum(k.gegevensTot) === epDatum(k.nu) ? '' : epDatum(k.gegevensTot) + ' ') + epUur(k.gegevensTot));
   if (k.gegevensTot) delen.push(live ? 'live meterstanden' : 'afgesloten uren');
   if (k.berekend) delen.push('bijgewerkt ' + epUur(k.berekend));
+  if (k.historiekLaden) delen.push('oudere historiek wordt nog geladen');
   return delen.join(' · ');
 }
 // Korte waarschuwing (gele pil naast de titel); leeg als alles in orde is.
@@ -255,7 +263,7 @@ function epKostenTabel(k, p) {
   rij('Water', '', g('water'), ['water']);
   rij('Totaal netto', 'tot', g('netto'));
   c.appendChild(tbl);
-  let voet = 'Historiek nog niet beschikbaar.';
+  let voet = k ? 'Historiek nog niet beschikbaar.' : 'Gegevens laden…';
   if (rijen && k.vanaf) {
     voet = 'Historiek vanaf ' + ekDatum(k.vanaf) + ' · “deels” = niet alle uren van de periode beschikbaar';
     if (!epAllePostenOk(k)) voet = 'Historiek vanaf ' + ekDatum(k.vanaf) + ' · “deels” = niet alle uren beschikbaar · totaal = enkel gekoppelde posten';
@@ -346,7 +354,7 @@ function epStroomschema(k, p) {
   const v = k && k.verbruik ? k.verbruik[p] : null;
   const ex = k && k.extra ? k.extra[p] : null;
   const afnSt = k ? epStatus(k, ['dag', 'nacht']) : 'geen', injSt = k ? epStatus(k, ['injDag', 'injNacht']) : 'geen';
-  const afnTxt = v && afnSt === 'ok' ? epN(v.afname, 2) + ' kWh af' : (afnSt === 'nc' ? 'afname ' + EP_NC.toLowerCase() : 'afname: ' + EP_GEEN.toLowerCase());
+  const afnTxt = v && afnSt === 'ok' ? epN(v.afname, 2) + ' kWh af' : (!k ? 'afname: laden…' : afnSt === 'nc' ? 'afname ' + EP_NC.toLowerCase() : 'afname: ' + EP_GEEN.toLowerCase());
   const injTxt = v && injSt === 'ok' ? epN(v.inj, 2) + ' kWh terug' : '';
   // Geometrie: links bronnen (3), midden woning, rechts verbruikers (3)
   const NW = 430, NH = 60, GAP = 10, X1 = 0, XC = 570, WC = 360, X3 = W - NW;
@@ -422,7 +430,7 @@ function epStroomschema(k, p) {
   // Rechts
   { const w = kw(laad); const lad = ex && ex.laden ? ex.laden : null;
     svg.appendChild(node(X3, ys[0], laad.k === 'nc' ? 'off' : laad.k === 'unk' ? 'unk' : 'car', 'plug', 'Laadpaal', w.t,
-      lad ? epN(lad.kwh, 2) + ' kWh geladen' : (k && k.gekoppeld && !k.gekoppeld.laden ? 'energie ' + EP_NC.toLowerCase() : 'energie zonder gegevens'),
+      lad ? epN(lad.kwh, 2) + ' kWh geladen' : !k ? 'energie: laden…' : (k && k.gekoppeld && !k.gekoppeld.laden ? 'energie ' + EP_NC.toLowerCase() : 'energie zonder gegevens'),
       laadStatus ? (STATUS_NL[String(laadStatus).toLowerCase()] || laadStatus) : 'status onbekend', w.klein)); }
   const airoNode = (y, a, r, idx) => {
     const cs = a.c ? st(a.c) : null;
@@ -436,7 +444,7 @@ function epStroomschema(k, p) {
     else w = { t: epN(r.v, 2) + ' kW', klein: false };
     const e = ex ? ex['airco' + idx] : null;
     svg.appendChild(node(X3, y, r.k === 'nc' ? 'off' : (r.k !== 'ok' || stale) ? 'unk' : 'air', 'snowflake', 'Airco ' + a.naam.toLowerCase(), w.t,
-      e ? epN(e.kwh, 2) + ' kWh' : (k && k.gekoppeld && k.gekoppeld['airco' + idx] ? 'energie zonder gegevens' : 'energie ' + EP_NC.toLowerCase()), status, w.klein));
+      e ? epN(e.kwh, 2) + ' kWh' : !k ? 'energie: laden…' : (k && k.gekoppeld && k.gekoppeld['airco' + idx] ? 'energie zonder gegevens' : 'energie ' + EP_NC.toLowerCase()), status, w.klein));
   };
   airoNode(ys[1], EN.airco[0], airA, 0);
   airoNode(ys[2], EN.airco[1], airB, 1);
@@ -495,6 +503,7 @@ function epVerbrKaart(k, titel, sleutel, cls, ico, kleur, eenheid, factor, dec, 
   c.appendChild(kop);
   const leeg = (b, sub) => { const m = el('div', 'ep-live-leeg'); m.appendChild(el('b', null, b)); m.appendChild(el('span', null, sub)); c.appendChild(m); return c; };
   const stat = epStatus(k, [sleutel]);
+  if (stat === 'laden') return leeg('Laden…', 'uurgegevens worden opgehaald uit Home Assistant');
   if (stat === 'nc') return leeg(EP_NC, 'geen ' + meterNaam + ' gevonden in Home Assistant');
   if (stat === 'geen') return leeg(EP_GEEN, 'Home Assistant heeft nog geen langetermijnstatistieken van deze meter');
   const act = k.actueel || {};
