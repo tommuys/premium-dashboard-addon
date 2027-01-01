@@ -430,7 +430,10 @@ function statusNl(s) {
     charging: 'Laadt', connected: 'Aangesloten', disconnected: 'Niet aangesloten', plugged: 'Aangesloten', unplugged: 'Niet aangesloten', chargingactive: 'Laadt', nocharging: 'Niet aan het laden', notcharging: 'Niet aan het laden',
     complete: 'Opgeladen', chargingended: 'Opgeladen', chargingpaused: 'Laden gepauzeerd', chargingerror: 'Laadfout',
     initialization: 'Laden voorbereiden', discharging: 'Levert stroom', idle: 'Niet aan het laden',
-    on: 'Aan', off: 'Uit', available: 'Beschikbaar', unavailable: 'Niet beschikbaar', unknown: 'Onbekend'
+    on: 'Aan', off: 'Uit', available: 'Beschikbaar', unavailable: 'Niet beschikbaar', unknown: 'Onbekend',
+    // OCPP-aansluitingsstatus van de laadpaal (Plugchoice connectors, 0.2.171)
+    preparing: 'Aangesloten', suspendedev: 'Aangesloten · auto laadt niet', suspendedevse: 'Aangesloten · laadpaal pauzeert',
+    finishing: 'Laadbeurt afgerond', faulted: 'Storing', reserved: 'Gereserveerd'
   };
   return map[k] || String(s);
 }
@@ -511,7 +514,7 @@ function renderCars() {
   // Laadpaalstatus volgt de werkelijke laadstatus van de voertuigen.
   const vCharging = !!(vCh && !unavailable(vCh) && /charg/i.test(String(vCh.state)) && !/nocharg|notcharg/i.test(String(vCh.state)));
   const lpRaw = lp && !unavailable(lp) ? String(lp.state) : null;
-  const lpKlasse = vCharging || /charg/i.test(lpRaw || '') ? 'lp-laadt' : /^(available|connected|free)$/i.test(lpRaw || '') ? 'lp-vrij' : /unplug|disconn|off|idle/i.test(lpRaw || '') ? 'lp-uit' : 'lp-onb';
+  const lpKlasse = vCharging || /^charg/i.test(lpRaw || '') ? 'lp-laadt' : /^(preparing|suspended|finishing|connected)/i.test(lpRaw || '') ? 'lp-aan' : /^(available|free)$/i.test(lpRaw || '') ? 'lp-vrij' : /unplug|disconn|off|idle/i.test(lpRaw || '') ? 'lp-uit' : 'lp-onb';
   const lpTekst = vCharging ? 'Laadt (Volvo EX40)' : (lpRaw !== null ? statusNl(lpRaw) : 'Geen gegevens');
   const lpRij = el('div', 'lp-rij ' + lpKlasse);
   lpRij.appendChild(icon('plug'));
@@ -1668,7 +1671,8 @@ function kwPts(ent, pts) {
   const div = unit === 'kW' ? 1 : unit === 'W' ? 1000 : (maxAbs > 50 ? 1000 : 1);
   return pts.map((q) => [q[0], q[1] / div]);
 }
-const STATUS_NL = { available: 'Beschikbaar', charging: 'Laadt', connected: 'Aangesloten', unplugged: 'Niet aangesloten', finished: 'Klaar', idle: 'Inactief', unavailable: 'Niet beschikbaar' };
+const STATUS_NL = { available: 'Beschikbaar', charging: 'Laadt', connected: 'Aangesloten', unplugged: 'Niet aangesloten', finished: 'Klaar', idle: 'Inactief', unavailable: 'Niet beschikbaar',
+  preparing: 'Aangesloten', suspendedev: 'Aangesloten · auto laadt niet', suspendedevse: 'Aangesloten · laadpaal pauzeert', finishing: 'Laadbeurt afgerond', faulted: 'Storing', reserved: 'Gereserveerd' };
 
 
 // ---------- Voertuigen (detailpagina, fase 4) ----------

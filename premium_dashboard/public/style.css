@@ -2646,7 +2646,7 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 #kosten-home:hover{border-color:rgba(160,200,255,.45)}
 .lp-rij{display:flex;align-items:center;gap:8px;font-size:17px;margin-top:6px}
 .lp-rij .ico{width:22px;height:22px;flex:none}
-.lp-laadt{color:#ffb35c}.lp-vrij{color:#5fe39a}.lp-uit,.lp-onb{color:#8fa3c9}
+.lp-laadt{color:#ffb35c}.lp-aan{color:#7cc4ff}.lp-vrij{color:#5fe39a}.lp-uit,.lp-onb{color:#8fa3c9}
 .alist .aday.lopend .dhead{color:#ffd98a}
 
 /* ===== Overzicht 0.2.162: voertuigen smaller + eigen temperatuurtegel, kostentabel, agendatitels ===== */
@@ -2853,3 +2853,6 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 .side{gap:12px;padding-top:30px;padding-bottom:22px}
 .nav div{height:46px}
 .themaknop{height:44px;font-size:17px}
+/* 0.2.170: het dashboard kiest zelf zijn kleuren (thema Zand of Donker). Zonder deze opt-out kleurt de automatische
+   donkere modus van Android WebView / Fully Kiosk / Chrome het lichte thema algoritmisch donker in. */
+:root{color-scheme:only light}

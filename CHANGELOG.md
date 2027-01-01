@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.171
+- Laadpaal: de status per aansluiting wordt nu in het Nederlands getoond. Een auto die vol aan de kabel hangt, toont "Aangesloten · auto laadt niet" in plaats van een Engelse code. Ook "Bereidt voor", "Laadpaal pauzeert", "Laadbeurt afgerond" en "Gereserveerd" zijn vertaald.
+- Bevat ook de wijziging van 0.2.170: Thema Zand blijft licht op tablets en schermen waar Android of Fully Kiosk een automatische donkere modus gebruikt. Die modus kleurde de lichte pagina zelf donker in, ook met de schakelaar "Donker" uit. Het dashboard bepaalt nu zelf zijn kleuren; het donkere thema blijft via de schakelaar beschikbaar.
+
+
 ## 0.2.169
 - Nieuw thema **Zand** (standaard): lichte, warme achtergrond, witte glasachtige kaarten met zachte schaduw en een bronzen accent (actieve menuknop, knoppen, schuifbalken, grafieken). Weericonen in natuurlijke kleuren.
 - Zijbalk vernieuwd: logo met "Thuis · Knesselare" bovenaan, klok, datum en weer samen in een kaartje, menu met bronzen actieve knop, Instellingen onderaan.
