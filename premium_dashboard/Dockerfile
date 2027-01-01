@@ -8,7 +8,7 @@ WORKDIR /app
 COPY package.json package-lock.json /app/
 RUN npm ci --omit=dev --no-audit --no-fund
 
-COPY server.js allowlist.json waste.js energie-server.js laden-server.js /app/
+COPY server.js allowlist.json waste.js energie-server.js laden-server.js sterren-server.js /app/
 COPY public /app/public
 
 # Draait zonder extra rechten; geen poorten buiten Ingress.

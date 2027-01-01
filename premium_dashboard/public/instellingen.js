@@ -31,6 +31,17 @@ function settings() {
     meldingen: Object.assign({}, SET_DEFAULT.meldingen, s.meldingen || {}),
     tegels: Object.assign({}, s.tegels || {})
   });
+  // 0.2.173: Boodschappenlijst is vervangen door De Sterrenpot; die neemt de plaats in het menu over (en wordt nooit verborgen overgenomen).
+  let gemigreerd = false;
+  if (Array.isArray(settingsCache.menuVolgorde) && settingsCache.menuVolgorde.includes('Boodschappenlijst')) {
+    settingsCache.menuVolgorde = settingsCache.menuVolgorde.map((n) => (n === 'Boodschappenlijst' ? 'De Sterrenpot' : n));
+    gemigreerd = true;
+  }
+  if (Array.isArray(settingsCache.menuVerborgen) && settingsCache.menuVerborgen.includes('Boodschappenlijst')) {
+    settingsCache.menuVerborgen = settingsCache.menuVerborgen.filter((n) => n !== 'Boodschappenlijst');
+    gemigreerd = true;
+  }
+  if (gemigreerd) saveSettings();
   return settingsCache;
 }
 function saveSettings() {
@@ -190,6 +201,7 @@ function renderSettings() {
   box.classList.toggle('dg-pagina', settingsCat === 'diagnostiek');   // enkel Diagnostiek: kaarten niet samendrukken, pagina scrolt
   if (!settingsCat) { renderHub(box); return; }
   if (settingsCat === 'diagnostiek') { renderDiag(box); return; }
+  if (settingsCat === 'sterren') { renderSterCfg(box); return; }
   const s = settings();
   const head = el('div', 'en-top');
   const t = el('div', 'cl-title');
@@ -591,7 +603,7 @@ setInterval(() => {
   if (sv && !pinMode && Date.now() - lastTouch > sv * 60000) showSaver();
   if (!mins || currentPage === 'home' || pinMode) return;
   const ov = document.getElementById('overlay'); if (ov && !ov.hidden) return;
-  if (document.querySelector('.lp-dlg')) return;
+  if (document.querySelector('.lp-dlg') || document.querySelector('.sp-ov')) return;
   if (Date.now() - lastTouch > mins * 60000) { showPage('home'); lastTouch = Date.now(); }
 }, 10000);
 // Screensaver: grote klok na inactiviteit; tik om te sluiten. Werkt zonder Fully Kiosk.
@@ -625,6 +637,7 @@ const SET_CATS = [
   ['meld', 'Meldingen', 'bell', 'Voorkeuren en stille uren', 'scherm'],
   ['systeem', 'Systeem', 'settings', 'Versie, verbinding en beveiliging', 'centraal'],
   ['diagnostiek', 'Diagnostiek', 'activity', 'Controle van de energiegegevens en technische meldingen', 'centraal'],
+  ['sterren', 'Sterrenpot', 'star', 'Categorieën, beloningen, saldo en ouderlijke pincode', 'centraal'],
 ];
 const CAT_OF_TITLE = {
   'Energietarieven': 'energie',

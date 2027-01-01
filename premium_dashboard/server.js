@@ -594,6 +594,12 @@ const laden = require('./laden-server.js').maak({
   fout: (t) => { energie.noteer('fout', t); console.error(t); },
 });
 laden.start();
+// De Sterrenpot (0.2.173): gezamenlijke sterrenpot voor Lily & Suzan; alle gegevens in /data/sterrenpot.json, pincode enkel gehasht op de server.
+const sterren = require('./sterren-server.js').maak({
+  bestand: '/data/sterrenpot.json', broadcast: (o) => broadcast(o),
+  log: (t) => { energie.noteer('info', t); console.log(t); },
+  fout: (t) => { energie.noteer('fout', t); console.error(t); },
+});
 function aftPublic() {
   const l = aftList();
   const agendaCount = AFT_CUSTOM.items.filter((c) => c.source === 'agenda').length;
@@ -1384,7 +1390,10 @@ server.on('upgrade', (req, socket, head) => {
     socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
     return socket.destroy();
   }
-  wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws));
+  // 0.2.173: schrijfacties van de Sterrenpot alleen vanuit dezelfde oorsprong (Ingress, of Origin = Host bij lokale toegang).
+  let zelfdeOorsprong = isIngress(req) || !req.headers.origin;
+  if (!zelfdeOorsprong) { try { zelfdeOorsprong = new URL(req.headers.origin).host === req.headers.host; } catch { zelfdeOorsprong = false; } }
+  wss.handleUpgrade(req, socket, head, (ws) => { ws._zelfdeOorsprong = zelfdeOorsprong; wss.emit('connection', ws); });
 });
 
 function broadcast(obj) {
@@ -1424,6 +1433,11 @@ wss.on('connection', (client) => {
   if (msg.type === 'pieken_req') { energie.handlePieken(client); return; }
   if (msg.type === 'energie_diag_req') { energie.handleDiag(client); return; }
   if (msg.type === 'laden_req') { laden.handleReq(client); return; }
+  if (typeof msg.type === 'string' && msg.type.startsWith('sterren_')) {
+    if (msg.type !== 'sterren_get') { if (tokens <= 0) { client.send(JSON.stringify({ type: 'sterren_res', actie: msg.type, ok: false, fout: 'Te veel opdrachten, probeer het zo opnieuw.' })); return; } tokens--; }
+    sterren.handle(client, msg, client._zelfdeOorsprong === true).catch((e) => console.error('Sterrenpot mislukt: ' + (e && e.message ? e.message : e)));
+    return;
+  }
   if (msg.type === 'tarieven_get') { handleTarievenGet(client); return; }
   if (msg.type === 'tarieven_set') { handleTarievenSet(client, msg); return; }
   if (msg.type && msg.type.startsWith('countdown_')) { handleCountdownMsg(client, msg).catch((e) => console.error('Aftelling mislukt: ' + (e && e.message ? e.message : e))); return; }

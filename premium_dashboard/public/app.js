@@ -2976,7 +2976,7 @@ function calNextDay(s) { const [y, m, d] = s.split('-').map(Number); const x = n
 const NAV = [
   ['layout-grid', 'Overzicht', true], ['cloud-sun', 'Weer'], ['lightbulb', 'Verlichting'], ['thermometer', "Airco's"], ['zap', 'Energie'],
   ['car', 'Voertuigen'], ['music', 'Muziek'], ['tree-pine', 'Tuin'], ['cctv', "Camera's"],
-  ['calendar-days', 'Gezinsagenda'], ['shopping-cart', 'Boodschappenlijst'], ['timer', 'Aftellen'], ['sun', 'Lanzarote'], ['settings', 'Instellingen']
+  ['calendar-days', 'Gezinsagenda'], ['star', 'De Sterrenpot'], ['timer', 'Aftellen'], ['sun', 'Lanzarote'], ['settings', 'Instellingen']
 ];
 // Thema (0.2.169): 'zand' (licht, warm) of 'donker'. Per scherm bewaard; schakelaar onderaan de zijbalk.
 const THEMA_KEY = 'pd-thema';
@@ -3030,6 +3030,7 @@ function buildNav() {
       else if (label === 'Tuin') showPage('garden');
       else if (label === 'Gezinsagenda') showPage('calendar');
       else if (label === 'Boodschappenlijst') showPage('shop');
+      else if (label === 'De Sterrenpot') showPage('sterren');
       else if (label === 'Instellingen') showPage('settings');
       else if (label === 'Overzicht') showPage('home');
     });
@@ -3053,11 +3054,13 @@ function showPage(page) {
   main.classList.toggle('garden-on', page === 'garden');
   main.classList.toggle('cal-on', page === 'calendar');
   main.classList.toggle('shop-on', page === 'shop');
+  main.classList.toggle('sterren-on', page === 'sterren');
+  if (page !== 'sterren' && typeof sterBeo !== 'undefined') { sterBeo = null; sterDlg = null; }
   main.classList.toggle('weer-on', page === 'weer');
   main.classList.toggle('aftel-on', page === 'aftel');
   main.classList.toggle('settings-on', page === 'settings');
   main.classList.toggle('lanza-on', page === 'lanza');
-  const active = page === 'weer' ? 'Weer' : page === 'aftel' ? 'Aftellen' : page === 'shop' ? 'Boodschappenlijst' : page === 'cams' ? "Camera's" : page === 'lights' ? 'Verlichting' : page === 'climate' ? "Airco's" : page === 'energy' ? 'Energie' : page === 'vehicles' ? 'Voertuigen' : page === 'music' ? 'Muziek' : page === 'garden' ? 'Tuin' : page === 'calendar' ? 'Gezinsagenda' : page === 'lanza' ? 'Lanzarote' : page === 'settings' ? 'Instellingen' : 'Overzicht';
+  const active = page === 'weer' ? 'Weer' : page === 'aftel' ? 'Aftellen' : page === 'shop' ? 'Boodschappenlijst' : page === 'sterren' ? 'De Sterrenpot' : page === 'cams' ? "Camera's" : page === 'lights' ? 'Verlichting' : page === 'climate' ? "Airco's" : page === 'energy' ? 'Energie' : page === 'vehicles' ? 'Voertuigen' : page === 'music' ? 'Muziek' : page === 'garden' ? 'Tuin' : page === 'calendar' ? 'Gezinsagenda' : page === 'lanza' ? 'Lanzarote' : page === 'settings' ? 'Instellingen' : 'Overzicht';
   for (const item of document.getElementById('nav').children) item.classList.toggle('on', item.dataset.label === active);
   for (const k of [...camImgs.keys()]) if (k.startsWith('grid-') && page !== 'cams') camImgs.delete(k);
   if (page === 'cams') renderCams();
@@ -3068,6 +3071,7 @@ function showPage(page) {
   if (page === 'music') renderMusic();
   if (page === 'garden') { requestGardenHistory(); renderGarden(); }
   if (page === 'shop') renderShop();
+  if (page === 'sterren') sterrenOpen();
   if (page === 'weer') { wxRequest(false); renderWeerPage(); }
   if (page === 'aftel') { send({ type: 'countdown_get' }); aftRequestAgenda(false); renderAftelPage(); }
   if (page === 'calendar') { calView = 'month'; calAnchor = new Date(); calNew = null; calDetail = null; calRequest(); renderCalendar(); }
@@ -3260,7 +3264,7 @@ function wsUrl() {
 }
 function connect() {
   ws = new WebSocket(wsUrl());
-  ws.onopen = () => { retry = 0; send({ type: 'kosten_req' }); };
+  ws.onopen = () => { retry = 0; send({ type: 'kosten_req' }); if (currentPage === 'sterren' || currentPage === 'settings') send({ type: 'sterren_get' }); };
   ws.onmessage = (e) => {
     let m;
     try { m = JSON.parse(e.data); } catch { return; }
@@ -3296,6 +3300,10 @@ function connect() {
       schedule();
     } else if (m.type === 'tarieven' || m.type === 'tarieven_fout') {
       if (typeof handleTarievenMsg === 'function') handleTarievenMsg(m);
+    } else if (m.type === 'sterren') {
+      if (typeof onSterren === 'function') onSterren(m);
+    } else if (m.type === 'sterren_res') {
+      if (typeof onSterrenRes === 'function') onSterrenRes(m);
     } else if (m.type === 'laden') {
       onLaden(m);
     } else if (m.type === 'energie_diag') {

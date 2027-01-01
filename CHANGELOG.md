@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.173
+- **Nieuw: De Sterrenpot ⭐** voor Lily & Suzan. Het menu-item "Boodschappenlijst" is vervangen door "De Sterrenpot" (op dezelfde plaats in het menu). Eén gezamenlijke pot, geen individuele scores: *Samen verdienen, samen sparen, samen genieten!*
+- **Elke zondag samen beoordelen**: zes categorieën (🪥 Tanden poetsen, 🧸 Kamer proper houden, 🍽️ Tafel afruimen, 🚿 Zelf douchen, 💕 Lief zijn voor elkaar, 🌈 Extraatje), elk 0 tot 5 sterren, samen maximaal 30 per week. Tik op de grote sterren en bevestig met de ouderlijke pincode; de sterren gaan meteen in de pot. Per week kan er maar één beoordeling gebeuren, ook als twee schermen tegelijk bevestigen. Zondag vergeten? Op maandag en dinsdag kan de vorige week nog beoordeeld worden.
+- **Beloningen** met voortgangsbalk en "nog X sterren": 🍿 Filmavond met popcorn (60), 🎳 Samen gaan bowlen (120), 🎁 Cadeautje van €30 op bol.com (150) en 🛏️ Een vriend of vriendin laten slapen (200). Is er genoeg gespaard, dan verschijnt de knop "Inwisselen" (met pincode). Wordt een beloning bereikt, dan volgt er confetti en een kort feestelijk geluidje.
+- Een grote sterrenpot die zich vult met gouden sterren, een aftelling naar de volgende zondag en "Ons sterrenboek" met alle beoordelingen, ingewisselde beloningen en correcties. Sterren verdwijnen nooit vanzelf.
+- **Actie nodig:** stel eerst een ouderlijke pincode (4 tot 6 cijfers) in via **Instellingen → Configuratiecentrum → Sterrenpot**. Er is geen standaardpincode. Daar pas je ook de categorieën en beloningen aan (emoji, naam, punten, volgorde), wijzig je de pincode en kan een ouder het saldo corrigeren (met reden).
+- Alles wordt op de Home Assistant-server bewaard (blijft na herstart en updates, met reservekopie); de pincode wordt enkel versleuteld (gehasht) opgeslagen en na 5 foute pogingen 5 minuten geblokkeerd. De boodschappenlijst is niet meer bereikbaar.
+
+
 ## 0.2.172
 - Voertuigen: nieuwe kaart "Laden thuis per maand" onder de laadpaal. Per maand (januari tot december) zie je hoeveel kWh er aan de eigen laadpaal geladen is voor de Volvo EX40 en de BMW iX M70, wat dat kost (standaard € 0,3616 per kWh) en het jaartotaal. Met de knoppen bovenaan kies je het jaar.
 - Welke auto laadde, haalt het dashboard uit de laadstatus van de auto's in Home Assistant. Laadde precies één auto, dan komt de laadbeurt bij die auto; anders (beide, geen, of geen gegevens meer) staat ze onder "Niet toegewezen". Home Assistant bewaart die laadstatus maar ongeveer 10 dagen, dus oudere laadbeurten (van vóór deze versie) staan meestal onder "Niet toegewezen". Nieuwe laadbeurten worden voortaan wel per auto bijgehouden, ook nadat de historiek in Home Assistant verdwenen is.
