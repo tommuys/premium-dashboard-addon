@@ -1119,7 +1119,7 @@ function maak(deps) {
   }
   function handleDiag(client) { if (client.readyState === 1) client.send(JSON.stringify(diagnose())); }
 
-  return { start, neemStates, neemState, handleKosten, handlePieken, handleDiag, diagnose, bronnenControle, tariefGewijzigd, kosten, pieken: pieken_,
+  return { start, neemStates, neemState, handleKosten, handlePieken, handleDiag, diagnose, noteer, bronnenControle, tariefGewijzigd, kosten, pieken: pieken_,
     _test: { tabel, sorteerUren, bereken, piekVerversen, piekPayload, zorgVoorData, off, ents } };
 }
 

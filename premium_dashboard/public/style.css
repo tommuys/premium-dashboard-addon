@@ -2856,3 +2856,39 @@ button,.lp-chip,.cl-tab,.cl-segb,.cl-modeb,.mu-btn,.veh-act{min-height:48px}
 /* 0.2.170: het dashboard kiest zelf zijn kleuren (thema Zand of Donker). Zonder deze opt-out kleurt de automatische
    donkere modus van Android WebView / Fully Kiosk / Chrome het lichte thema algoritmisch donker in. */
 :root{color-scheme:only light}
+/* 0.2.172: Laden thuis per maand (Voertuigen) */
+.lm-card{display:flex;flex-direction:column;gap:10px;padding:18px 22px}
+.lm-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.lm-top .lbl{margin-right:auto}
+.lm-stat{display:inline-flex;align-items:center;gap:8px;font-size:16px;color:#9fb0cf}
+.lm-stat.fout{color:#ffb86b;font-weight:600}
+.lm-stat .ico,.lm-stat .ico svg{width:20px;height:20px}
+.lm-stat .ico svg{stroke:#ffb86b}
+.lm-tabs .cl-tab{font-size:17px;min-width:86px}
+.lm-fout{font-size:16px;color:#ffcf9a;background:rgba(255,184,107,.08);border:1px solid rgba(255,184,107,.28);border-radius:12px;padding:8px 14px}
+.lm-tbl{display:flex;flex-direction:column;margin-top:2px}
+.lm-tr{display:grid;grid-template-columns:minmax(150px,1.3fr) repeat(4,minmax(0,0.9fr) minmax(0,1fr));column-gap:0;align-items:center;padding:0 4px;min-height:40px;font-size:18px;color:#e6edfb;border-bottom:1px solid rgba(150,190,255,.10);font-variant-numeric:tabular-nums}
+.lm-tr > span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 12px}
+.lm-tr > .lm-k,.lm-tr > .lm-e{text-align:right}
+.lm-tr > .lm-k{border-left:1px solid rgba(150,190,255,.12)}
+.lm-tr > .lm-e{color:#c3cde6}
+.lm-tr > .lm-t{font-weight:600;color:#f3f6ff}
+.lm-tr > .lm-e.lm-t{color:#ffe2a8}
+.lm-tr > .lm-o{color:#9fb0cf}
+.lm-gh{min-height:34px;border-bottom:none}
+.lm-gh > .lm-g{grid-column:span 2;text-align:center;font-size:17px;font-weight:600;color:#dbe4f7;border-left:1px solid rgba(150,190,255,.12)}
+.lm-gh > .lm-g.lm-o{color:#9fb0cf;font-weight:500}
+.lm-th{min-height:30px;font-size:15px;color:#9fb0cf;letter-spacing:.02em;border-bottom:1px solid rgba(150,190,255,.22)}
+.lm-th > span{color:#9fb0cf !important;font-weight:500 !important}
+.lm-tr > .lm-m{text-transform:none}
+.lm-tr:not(.lm-gh):not(.lm-th) > .lm-m{text-transform:capitalize}
+.lm-nu{background:rgba(255,200,110,.06)}
+.lm-fut > span{color:#5d6a86 !important}
+.lm-fut > .lm-m{color:#6d7a96 !important}
+.lm-tot{min-height:46px;font-weight:700;border-top:2px solid rgba(150,190,255,.28);border-bottom:none;background:rgba(255,255,255,.03)}
+.lm-tot > span{font-weight:700}
+.lm-voet{display:flex;flex-direction:column;gap:4px;font-size:15px;color:#9fb0cf;margin-top:4px}
+.lm-voet2{font-size:15px;color:#7f8eac;line-height:1.35}
+.lm-leeg{display:flex;flex-direction:column;gap:6px;padding:10px 0 4px}
+.lm-leeg-t{font-size:20px;color:#e6edfb;font-weight:600}
+.lm-leeg-s{font-size:16px;color:#9fb0cf}

@@ -1026,6 +1026,28 @@ body.th-zand .themaknop{border:1px solid rgba(126,100,64,0.144);background:rgba(
 body.th-zand .themaknop .ico{color:#916c3b}
 body.th-zand .tk-sw{background:rgba(255,255,255,0.8)}
 body.th-zand .tk-sw.aan{background:#be9f74}
+body.th-zand .lm-stat{color:#786f62}
+body.th-zand .lm-stat.fout{color:#b86e1e}
+body.th-zand .lm-stat .ico svg{stroke:#b86e1e}
+body.th-zand .lm-fout{color:#b86f1e;background:rgba(255,184,107,0.08);border:1px solid rgba(204,131,51,0.336)}
+body.th-zand .lm-tr{color:#35312c;border-bottom:1px solid rgba(126,100,64,0.09)}
+body.th-zand .lm-tr > .lm-k{border-left:1px solid rgba(126,100,64,0.108)}
+body.th-zand .lm-tr > .lm-e{color:#564f46}
+body.th-zand .lm-tr > .lm-t{color:#2b2824}
+body.th-zand .lm-tr > .lm-e.lm-t{color:#b8851e}
+body.th-zand .lm-tr > .lm-o{color:#786f62}
+body.th-zand .lm-gh > .lm-g{color:#3e3933;border-left:1px solid rgba(126,100,64,0.108)}
+body.th-zand .lm-gh > .lm-g.lm-o{color:#786f62}
+body.th-zand .lm-th{color:#786f62;border-bottom:1px solid rgba(126,100,64,0.198)}
+body.th-zand .lm-th > span{color:#786f62 !important}
+body.th-zand .lm-nu{background:rgba(255,200,110,0.06)}
+body.th-zand .lm-fut > span{color:#a39b8f !important}
+body.th-zand .lm-fut > .lm-m{color:#a39b8f !important}
+body.th-zand .lm-tot{border-top:2px solid rgba(126,100,64,0.24);background:rgba(255,255,255,0.25)}
+body.th-zand .lm-voet{color:#786f62}
+body.th-zand .lm-voet2{color:#9b9285}
+body.th-zand .lm-leeg-t{color:#35312c}
+body.th-zand .lm-leeg-s{color:#786f62}
 /* ---- energie.css ---- */
 body.th-zand #energypage.ep-page{--ep-goud:#b87f1e;--ep-goud2:#b8861e;--ep-gas:#b8681e;--ep-water:#916c3b;--ep-groen:#2aac56;--ep-rood:#b82e1e;--ep-blauw:#916c3b;--ep-lijn:rgba(145,108,59,0.14);color:#2b2823}
 body.th-zand #energypage .ep-sub{color:#504a41}

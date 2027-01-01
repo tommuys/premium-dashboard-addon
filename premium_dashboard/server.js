@@ -581,6 +581,19 @@ const energie = require('./energie-server.js').maak({
   },
   piekBestand: '/data/pieken.json', log: (t) => console.log(t), fout: (t) => console.error(t),
 });
+// Laden thuis per maand (0.2.172): Plugchoice-transacties van de eigen laadpaal, per auto toegewezen via de HA-historiek.
+// Het token blijft op de server (nooit in logs, /data of de browser). PLUGCHOICE_URL is alleen voor lokale tests.
+const laden = require('./laden-server.js').maak({
+  opties: (() => { try { const o = JSON.parse(fs.readFileSync('/data/options.json', 'utf8')); return { plugchoice_token: o.plugchoice_token, plugchoice_site: o.plugchoice_site, laadprijs_kwh: o.laadprijs_kwh }; } catch { return {}; } })(),
+  basisUrl: process.env.PLUGCHOICE_URL || undefined,
+  dataDir: '/data',
+  entiteiten: { volvoStatus: 'sensor.volvo_ex40_oplaadstatus_2', volvoPower: 'sensor.volvo_ex40_oplaadvermogen', bmwStatus: ROLES.bmw_charge_status || null },
+  eenheid: (ent) => { const s = states.get(ent); return s && s.attributes ? s.attributes.unit_of_measurement : null; },
+  request, broadcast: (o) => broadcast(o),
+  log: (t) => { energie.noteer('info', t); console.log(t); },
+  fout: (t) => { energie.noteer('fout', t); console.error(t); },
+});
+laden.start();
 function aftPublic() {
   const l = aftList();
   const agendaCount = AFT_CUSTOM.items.filter((c) => c.source === 'agenda').length;
@@ -1410,6 +1423,7 @@ wss.on('connection', (client) => {
   if (msg.type === 'kosten_req') { energie.handleKosten(client); return; }
   if (msg.type === 'pieken_req') { energie.handlePieken(client); return; }
   if (msg.type === 'energie_diag_req') { energie.handleDiag(client); return; }
+  if (msg.type === 'laden_req') { laden.handleReq(client); return; }
   if (msg.type === 'tarieven_get') { handleTarievenGet(client); return; }
   if (msg.type === 'tarieven_set') { handleTarievenSet(client, msg); return; }
   if (msg.type && msg.type.startsWith('countdown_')) { handleCountdownMsg(client, msg).catch((e) => console.error('Aftelling mislukt: ' + (e && e.message ? e.message : e))); return; }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.172
+- Voertuigen: nieuwe kaart "Laden thuis per maand" onder de laadpaal. Per maand (januari tot december) zie je hoeveel kWh er aan de eigen laadpaal geladen is voor de Volvo EX40 en de BMW iX M70, wat dat kost (standaard € 0,3616 per kWh) en het jaartotaal. Met de knoppen bovenaan kies je het jaar.
+- Welke auto laadde, haalt het dashboard uit de laadstatus van de auto's in Home Assistant. Laadde precies één auto, dan komt de laadbeurt bij die auto; anders (beide, geen, of geen gegevens meer) staat ze onder "Niet toegewezen". Home Assistant bewaart die laadstatus maar ongeveer 10 dagen, dus oudere laadbeurten (van vóór deze versie) staan meestal onder "Niet toegewezen". Nieuwe laadbeurten worden voortaan wel per auto bijgehouden, ook nadat de historiek in Home Assistant verdwenen is.
+- **Actie nodig:** vul bij de add-on onder Configuratie `plugchoice_token` in (het API-token van Plugchoice; met of zonder "Bearer " ervoor) en herstart de add-on. Optioneel: `plugchoice_site` (site-UUID van de laadpaal; leeg = automatisch gezocht) en `laadprijs_kwh` (prijs per kWh, komma of punt). Zonder token toont de kaart "Niet gekoppeld".
+- De gegevens worden elke 15 minuten ververst. Is Plugchoice even niet bereikbaar, dan blijven de laatst gekende cijfers staan met een melding; technische details staan in Instellingen → Diagnostiek. Het token blijft in de add-on en gaat nooit naar het scherm.
+
+
 ## 0.2.171
 - Laadpaal: de status per aansluiting wordt nu in het Nederlands getoond. Een auto die vol aan de kabel hangt, toont "Aangesloten · auto laadt niet" in plaats van een Engelse code. Ook "Bereidt voor", "Laadpaal pauzeert", "Laadbeurt afgerond" en "Gereserveerd" zijn vertaald.
 - Bevat ook de wijziging van 0.2.170: Thema Zand blijft licht op tablets en schermen waar Android of Fully Kiosk een automatische donkere modus gebruikt. Die modus kleurde de lichte pagina zelf donker in, ook met de schakelaar "Donker" uit. Het dashboard bepaalt nu zelf zijn kleuren; het donkere thema blijft via de schakelaar beschikbaar.

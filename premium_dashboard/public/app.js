@@ -1831,6 +1831,93 @@ function laadpaalCard() {
   c.appendChild(facts);
   return c;
 }
+// ---------- Laden thuis per maand (0.2.172): Plugchoice-laadbeurten, per auto toegewezen op de server ----------
+let ladenState = null;
+let ladenJaar = null;       // gekozen jaar; standaard het huidige jaar
+let ladenVraagT = 0;
+function ladenAanvragen() { if (Date.now() - ladenVraagT > 5000) { ladenVraagT = Date.now(); send({ type: 'laden_req' }); } }
+function onLaden(m) { ladenState = m; if (currentPage === 'vehicles') renderVehicles(); }
+const LM_MAANDEN = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+function lmKwh(v) { return v > 0.0001 ? v.toLocaleString('nl-BE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '–'; }
+function lmEur(v) { return v > 0.00001 ? '€ ' + v.toLocaleString('nl-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '–'; }
+function lmPrijs(p) { return '€ ' + p.toLocaleString('nl-BE', { minimumFractionDigits: 2, maximumFractionDigits: 4 }); }
+function ladenMaandCard() {
+  const c = el('section', 'card lm-card');
+  const top = el('div', 'lm-top');
+  top.appendChild(el('div', 'lbl', 'Laden thuis per maand'));
+  const L = ladenState;
+  if (!L) { c.appendChild(top); c.appendChild(el('div', 'note lm-note', 'Laadgegevens worden opgehaald…')); return c; }
+  if (L.status === 'niet_gekoppeld') {
+    c.appendChild(top);
+    const n = el('div', 'lm-leeg');
+    n.appendChild(el('div', 'lm-leeg-t', 'Niet gekoppeld — vul plugchoice_token in bij de add-on-instellingen'));
+    n.appendChild(el('div', 'lm-leeg-s', 'Home Assistant → Instellingen → Add-ons → Premium Dashboard → Configuratie. Optioneel: plugchoice_site (wordt anders automatisch gezocht) en laadprijs_kwh.'));
+    c.appendChild(n);
+    return c;
+  }
+  const jaren = Object.keys(L.jaren || {}).map(Number).filter(Number.isFinite).sort((a, b) => a - b);
+  if (ladenJaar === null || !jaren.includes(ladenJaar)) ladenJaar = jaren.includes(L.jaar) ? L.jaar : (jaren[jaren.length - 1] || L.jaar);
+  const stat = el('div', 'lm-stat');
+  const bijg = L.bijgewerkt ? new Date(L.bijgewerkt) : null;
+  const wanneer = (d) => d.toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  if (L.status === 'fout') {
+    stat.classList.add('fout'); stat.appendChild(icon('alert'));
+    stat.appendChild(el('span', null, 'Plugchoice niet bereikbaar' + (bijg ? ' · laatste gegevens van ' + wanneer(bijg) : ' · nog geen gegevens')));
+    stat.title = L.fout || '';
+  } else if (L.status === 'bezig') stat.appendChild(el('span', null, 'Laadbeurten worden opgehaald…'));
+  else if (bijg) stat.appendChild(el('span', null, 'Bijgewerkt ' + wanneer(bijg)));
+  top.appendChild(stat);
+  if (jaren.length) {
+    const tabs = el('div', 'cl-tabs lm-tabs');
+    for (const j of jaren) {
+      const b = el('button', 'cl-tab' + (j === ladenJaar ? ' on' : ''), String(j)); b.type = 'button';
+      b.addEventListener('click', () => { ladenJaar = j; renderVehicles(); });
+      tabs.appendChild(b);
+    }
+    top.appendChild(tabs);
+  }
+  c.appendChild(top);
+  if (L.status === 'fout' && L.fout) c.appendChild(el('div', 'lm-fout', L.fout));
+  const rijen = (L.jaren || {})[ladenJaar];
+  if (!rijen) { c.appendChild(el('div', 'note lm-note', L.status === 'bezig' ? 'Laadbeurten worden opgehaald…' : 'Geen laadbeurten gevonden.')); return c; }
+  const prijs = Number.isFinite(L.prijs) ? L.prijs : 0.3616;
+  const tbl = el('div', 'lm-tbl');
+  const g = el('div', 'lm-tr lm-gh');
+  g.appendChild(el('span', 'lm-m', ''));
+  for (const [t, cls] of [['Volvo EX40', 'v'], ['BMW iX M70', 'b'], ['Niet toegewezen', 'o'], ['Totaal', 't']]) g.appendChild(el('span', 'lm-g lm-' + cls, t));
+  tbl.appendChild(g);
+  const h = el('div', 'lm-tr lm-th');
+  h.appendChild(el('span', 'lm-m', 'Maand'));
+  for (const cls of ['v', 'b', 'o', 't']) { h.appendChild(el('span', 'lm-k lm-' + cls, 'kWh')); h.appendChild(el('span', 'lm-e lm-' + cls, '€')); }
+  tbl.appendChild(h);
+  const tot = { volvo: 0, bmw: 0, onbekend: 0 };
+  for (let i = 0; i < 12; i++) {
+    const r = rijen[i] || { volvo: 0, bmw: 0, onbekend: 0, n: 0 };
+    const toekomst = ladenJaar > L.jaar || (ladenJaar === L.jaar && i + 1 > L.maand);
+    const rij = el('div', 'lm-tr' + (toekomst ? ' lm-fut' : '') + (ladenJaar === L.jaar && i + 1 === L.maand ? ' lm-nu' : ''));
+    rij.appendChild(el('span', 'lm-m', LM_MAANDEN[i]));
+    const som = r.volvo + r.bmw + r.onbekend;
+    for (const [v, cls] of [[r.volvo, 'v'], [r.bmw, 'b'], [r.onbekend, 'o'], [som, 't']]) {
+      rij.appendChild(el('span', 'lm-k lm-' + cls, toekomst ? '' : lmKwh(v)));
+      rij.appendChild(el('span', 'lm-e lm-' + cls, toekomst ? '' : lmEur(v * prijs)));
+    }
+    if (!toekomst) { tot.volvo += r.volvo; tot.bmw += r.bmw; tot.onbekend += r.onbekend; }
+    tbl.appendChild(rij);
+  }
+  const f = el('div', 'lm-tr lm-tot');
+  f.appendChild(el('span', 'lm-m', 'Totaal ' + ladenJaar));
+  const somJ = tot.volvo + tot.bmw + tot.onbekend;
+  for (const [v, cls] of [[tot.volvo, 'v'], [tot.bmw, 'b'], [tot.onbekend, 'o'], [somJ, 't']]) {
+    f.appendChild(el('span', 'lm-k lm-' + cls, lmKwh(v))); f.appendChild(el('span', 'lm-e lm-' + cls, lmEur(v * prijs)));
+  }
+  tbl.appendChild(f);
+  c.appendChild(tbl);
+  const voet = el('div', 'lm-voet');
+  voet.appendChild(el('div', null, 'Alleen laden aan de eigen laadpaal · prijs ' + lmPrijs(prijs) + '/kWh · toewijzing op basis van de laadstatus van de auto in Home Assistant'));
+  voet.appendChild(el('div', 'lm-voet2', '"Niet toegewezen": Home Assistant bewaart de laadstatus maar ±10 dagen, dus oudere laadbeurten (van vóór deze functie) kunnen niet meer aan een auto gekoppeld worden. Ook als beide auto\'s of geen van beide laadden, blijft een laadbeurt niet toegewezen.' + (L.actief ? ' Een lopende laadbeurt telt voorlopig mee.' : '')));
+  c.appendChild(voet);
+  return c;
+}
 const STOP_NL = { EVDisconnected: 'Voertuig losgekoppeld', Local: 'Lokaal gestopt', Remote: 'Op afstand gestopt', EmergencyStop: 'Noodstop', PowerLoss: 'Stroomuitval' };
 function batteryRow() {
   const wrap = el('div', 'veh-batrow');
@@ -1880,6 +1967,7 @@ function renderVehicles() {
   for (const k of VEH_ORDER) row.appendChild(vehicleCard(k));
   box.appendChild(row);
   box.appendChild(laadpaalCard());
+  box.appendChild(ladenMaandCard());
   box.appendChild(batteryRow());
   box.appendChild(historyCard());
 }
@@ -2976,7 +3064,7 @@ function showPage(page) {
   if (page === 'lights') renderLights();
   if (page === 'climate') { renderClimate(); requestClimateHistory(); }
   if (page === 'energy') energieOpen();
-  if (page === 'vehicles') { requestVehicleHistory(); renderVehicles(); }
+  if (page === 'vehicles') { requestVehicleHistory(); ladenAanvragen(); renderVehicles(); }
   if (page === 'music') renderMusic();
   if (page === 'garden') { requestGardenHistory(); renderGarden(); }
   if (page === 'shop') renderShop();
@@ -3208,6 +3296,8 @@ function connect() {
       schedule();
     } else if (m.type === 'tarieven' || m.type === 'tarieven_fout') {
       if (typeof handleTarievenMsg === 'function') handleTarievenMsg(m);
+    } else if (m.type === 'laden') {
+      onLaden(m);
     } else if (m.type === 'energie_diag') {
       if (typeof onEnergieDiag === 'function') onEnergieDiag(m);
     } else if (m.type === 'pieken') {
