@@ -1,5 +1,7 @@
-// De Sterrenpot (0.2.173): één gezamenlijke sterrenpot voor Lily & Suzan. Geen innerHTML; alle gegevens op de server.
+// De Sterrenpot (0.2.173, 0.2.174): één gezamenlijke sterrenpot voor Lily & Suzan. Geen innerHTML; alle gegevens op de server.
 // Beoordelen, inwisselen en beheer vragen de ouderlijke pincode; die wordt enkel op de server gecontroleerd.
+// 0.2.174: vallende sterren bij een beoordeling (op elk scherm dat de pagina open heeft), vulling die vloeiend het saldo volgt,
+// confetti één keer per nieuw bereikte beloning, instelbaar beoordelingsmoment, altijd zichtbare knop "Onze week beoordelen".
 'use strict';
 
 let sterState = null;            // laatste staat van de server (type 'sterren')
@@ -7,7 +9,14 @@ let sterKlokVerschil = 0;        // servertijd − schermtijd
 let sterTimer = null;
 let sterBeo = null;              // open beoordeling: { week, soort, maandag, zondag, scores: {}, sleutel }
 let sterDlg = null;              // open pincodevenster: { titel, tekst, knop, doe(pin) → Promise, buf, fout, bezig }
-let sterVorigSaldo = null;       // om nieuwe sterren in de pot te laten invallen
+let sterGezien = null;           // Set met historiek-id's die dit scherm al kent (basis: eerste staat na het laden → nooit herhalen)
+let sterAnim = null;             // lopende pot-animatie: { van, naar, start, duur, vallers: [{x, land, d}], finale: [...] }
+let sterAnimRaf = 0;
+let sterFeestTeller = 0;         // aantal keer confetti (voor tests)
+let sterValTeller = 0;           // aantal animaties met vallende sterren (voor tests)
+let sterBalkVorig = {};          // beloning-id → laatst getoonde balkbreedte (%), voor een vloeiende overgang
+let sterMomentTimer = null;      // haalt de staat opnieuw op zodra het beoordelingsmoment begint of eindigt
+let sterCfgMoment = null;        // bewerking beoordelingsmoment: { dag, uur }
 let sterWacht = {};              // sleutel → resolve
 let sterAudio = null;
 let sterSessieTot = 0;           // Configuratiecentrum ontgrendeld tot (schermtijd)
@@ -15,6 +24,8 @@ let sterCfg = null;              // bewerking in het Configuratiecentrum: { cate
 let sterCfgMelding = null;       // { ok, tekst }
 const STER_MAAND = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
 const STER_DAG = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
+const STER_ISODAG = ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag'];   // moment.dag: 0 = maandag
+const STER_ISODAG_KORT = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'];
 
 function sterNu() { return Date.now() + sterKlokVerschil; }
 function sterSleutel() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
@@ -29,8 +40,12 @@ function sterVraag(msg) {
   });
 }
 function onSterren(m) {
+  const vorige = sterState;
+  const toonVoor = vorige ? sterToon() : 0;    // getoonde waarde vóór deze update (startpunt van een animatie)
   sterState = m;
   if (Number.isFinite(m.t)) sterKlokVerschil = m.t - Date.now();
+  sterGebeurtenissen(vorige, m, toonVoor);
+  sterPlanMoment(m);
   if (typeof currentPage !== 'undefined' && currentPage === 'sterren' && !sterDlg) renderSterren();
   if (typeof currentPage !== 'undefined' && currentPage === 'settings' && typeof settingsCat !== 'undefined' && settingsCat === 'sterren' && !sterCfgBezigMetTypen()) renderSettings();
 }
@@ -66,6 +81,115 @@ function sterTijdstip(ms) {
   return d.toLocaleDateString('nl-BE', { timeZone: 'Europe/Brussels', day: 'numeric', month: 'short' }).replace('.', '');
 }
 function sterMaxBeloning() { const b = (sterState && sterState.beloningen) || []; return Math.max(1, ...b.map((x) => x.punten)); }
+// ---------- Pure rekenhulpen (ook getest in tests/sterren.test.js) ----------
+// Vulling van de pot (0–1): saldo t.o.v. de hoogste beloning.
+function sterVulling(saldo, beloningen) {
+  const max = Math.max(1, ...(beloningen || []).map((x) => x.punten));
+  return saldo > 0 ? Math.min(1, saldo / max) : 0;
+}
+// Breedte van een voortgangsbalk (%). 0 punten = precies 0 (volledig leeg, geen stip).
+function sterBalkPct(saldo, punten) { return saldo > 0 && punten > 0 ? Math.min(100, Math.round(saldo / punten * 1000) / 10) : 0; }
+// Beloningen waarvan de drempel overschreden werd (van < punten ≤ naar), laagste eerst.
+function sterNieuwBereikt(van, naar, beloningen) { return (beloningen || []).filter((b) => van < b.punten && naar >= b.punten).sort((a, b) => a.punten - b.punten); }
+// "zondag 18:00"
+function sterMomentTekst(m) { const x = m || { dag: 6, uur: 18 }; return STER_ISODAG[x.dag] + ' ' + String(x.uur).padStart(2, '0') + ':00'; }
+// Plan voor n vallende sterren: gespreid over ~1,6 s, elk ~0,9 s vallen → samen ~2,5 s. Deterministisch.
+function sterVallerPlan(n) {
+  const uit = [];
+  let seed = 11 + n;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const spreid = n > 1 ? Math.min(1.7, 0.6 + n * 0.045) : 0;
+  for (let i = 0; i < n; i++) uit.push({ x: 104 + rnd() * 132, d: 0.15 + (n > 1 ? i / (n - 1) : 0) * spreid, val: 0.85 + rnd() * 0.15, r: 10 + rnd() * 5, rot: Math.round(rnd() * 360) });
+  return uit;
+}
+// Nieuwe gebeurtenissen t.o.v. de vorige staat (historiek-id's die dit scherm nog niet zag).
+function sterNieuweItems(gezien, m) { return (m.historiek || []).filter((h) => h && h.id && !gezien.has(h.id)).reverse(); }
+
+// ---------- Gebeurtenissen: vallende sterren, vulling, confetti ----------
+// Enkel live (pagina open, gebeurtenis van de laatste 2 minuten); na herladen of bij terugkeer naar de pagina wordt niets herhaald.
+function sterGebeurtenissen(vorige, m, toonVoor) {
+  if (!sterGezien) { sterGezien = new Set((m.historiek || []).map((h) => h.id)); return; }
+  const nieuw = sterNieuweItems(sterGezien, m);
+  nieuw.forEach((h) => sterGezien.add(h.id));
+  if (!nieuw.length || !vorige) return;
+  const live = typeof currentPage !== 'undefined' && currentPage === 'sterren' && !document.hidden;
+  const recent = nieuw.filter((h) => !Number.isFinite(m.t) || m.t - h.t < 120e3);
+  if (!live || !recent.length) { sterAnim = null; return; }
+  const van = toonVoor;
+  const naar = m.saldo;
+  const omhoog = recent.some((h) => h.type === 'beoordeling' || (h.type === 'correctie' && h.delta > 0));
+  const finale = sterAnim ? sterAnim.finale.filter((f) => !f.klaar) : [];
+  const bereikt = omhoog ? sterNieuwBereikt(vorige.saldo, naar, m.beloningen) : [];
+  const beo = recent.filter((h) => h.type === 'beoordeling');
+  const punten = beo.reduce((a, h) => a + h.punten, 0);
+  if (bereikt.length) finale.push({ soort: 'feest', beloningen: bereikt });
+  else if (beo.length) finale.push({ soort: 'banner', groot: '+' + punten + ' ⭐', tekst: 'Goed gedaan, Lily & Suzan!' });
+  const inw = recent.filter((h) => h.type === 'inwisseling').pop();
+  if (inw) finale.push({ soort: 'banner', groot: inw.emoji, tekst: 'Veel plezier met: ' + inw.naam + '!' });
+  const n = Math.min(40, punten);
+  if (sterMinder() || van === naar) { sterAnim = null; sterFinale(finale); return; }
+  const max = sterMaxBeloning();
+  const plan = sterVallerPlan(n).map((v, i) => {
+    const waarde = van + (naar - van) * ((i + 1) / n);
+    return Object.assign(v, { land: 398 - Math.min(1, Math.max(0, waarde) / max) * 306 + 8 });
+  });
+  const vallen = n ? Math.max(...plan.map((v) => v.d + v.val)) : 0;
+  sterAnim = { van, naar, start: performance.now() + (sterDlg || sterBeo ? 350 : 60), vallen, duur: n ? vallen + 0.35 : 1.3, vallers: plan, finale };
+  if (n) sterValTeller++;
+  cancelAnimationFrame(sterAnimRaf);
+  sterAnimRaf = requestAnimationFrame(sterAnimStap);
+}
+// Getoonde waarde (vloeiend tijdens een animatie, anders het echte saldo).
+function sterToon() {
+  const s = sterState;
+  if (!s) return 0;
+  const a = sterAnim;
+  if (!a) return s.saldo;
+  const t = (performance.now() - a.start) / 1000;
+  if (t <= 0) return a.van;
+  if (a.vallers.length) {
+    // de vulling stijgt telkens een ster landt (eerste landing → laatste landing), daarna exact het nieuwe saldo
+    const eerste = a.vallers[0].d + a.vallers[0].val * 0.8, laatste = a.vallen;
+    const f = laatste > eerste ? Math.min(1, Math.max(0, (t - eerste) / (laatste - eerste))) : t >= eerste ? 1 : 0;
+    return a.van + (a.naar - a.van) * f;
+  }
+  const f = Math.min(1, t / a.duur);
+  const e = f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
+  return a.van + (a.naar - a.van) * e;
+}
+function sterAnimStap() {
+  const a = sterAnim;
+  if (!a) return;
+  const t = (performance.now() - a.start) / 1000;
+  const svg = document.querySelector('.sp-potsvg');
+  const w = sterToon();
+  if (svg) sterPotNiveau(svg, w);
+  const n = document.querySelector('.sp-getal-n');
+  if (n) n.textContent = String(Math.round(w));
+  if (t >= a.duur) {
+    sterAnim = null;
+    if (typeof currentPage !== 'undefined' && currentPage === 'sterren') { if (!sterDlg) renderSterren(); sterFinale(a.finale); }
+    return;
+  }
+  sterAnimRaf = requestAnimationFrame(sterAnimStap);
+}
+// Na de vallende sterren: eerst confetti bij een nieuwe beloning, anders een korte banner.
+function sterFinale(lijst) {
+  if (typeof currentPage !== 'undefined' && currentPage !== 'sterren') return;
+  for (const f of lijst) {
+    if (f.klaar) continue;
+    f.klaar = true;
+    if (f.soort === 'feest') sterFeest(f.beloningen);
+    else if (!document.querySelector('.sp-banner.feest')) sterBanner(f.groot, f.tekst, false);
+  }
+}
+// Haal de staat opnieuw op zodra het beoordelingsmoment begint of het venster sluit (knop en aftelling zonder wachten).
+function sterPlanMoment(m) {
+  clearTimeout(sterMomentTimer); sterMomentTimer = null;
+  const doel = m.beoordeelbaar ? m.beoordeelbaar.tot : m.volgende;
+  const over = doel - m.t;
+  if (Number.isFinite(over) && over > 0 && over < 6 * 3600e3) sterMomentTimer = setTimeout(() => { sterMomentTimer = null; send({ type: 'sterren_get' }); }, over + 800);
+}
 
 // ---------- Sterren-SVG ----------
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -106,11 +230,12 @@ function sterPosities() {
   return uit;
 }
 // Pot (glas) die vult met gouden sterren naargelang het saldo t.o.v. de hoogste beloning.
-function sterPot(saldo, beloningen) {
+// `waarde` = getoonde waarde (kan tijdens een animatie tussen twee saldo's liggen); alle sterplaatsen staan klaar en
+// sterPotNiveau() toont enkel die onder het niveau, zodat de vulling vloeiend kan stijgen en zakken.
+const POT_BOVEN = 92, POT_ONDER = 398, POT_H = POT_ONDER - POT_BOVEN;
+function sterPot(waarde, beloningen) {
   const max = sterMaxBeloning();
-  const vul = Math.min(1, saldo / max);
-  const BOVEN = 92, ONDER = 398, H = ONDER - BOVEN;
-  const svg = svgEl('svg', { viewBox: '0 0 420 430', role: 'img', 'aria-label': saldo + ' sterren in de pot' }, 'sp-potsvg');
+  const svg = svgEl('svg', { viewBox: '0 0 420 430', role: 'img', 'aria-label': sterState.saldo + ' sterren in de pot' }, 'sp-potsvg');
   const defs = svgEl('defs', {});
   const gGlas = svgEl('linearGradient', { id: 'spGlas', x1: '0', y1: '0', x2: '1', y2: '0' });
   gGlas.appendChild(svgEl('stop', { offset: '0', 'stop-color': 'currentColor', 'stop-opacity': '.16' }, 'sp-glas-a'));
@@ -138,19 +263,12 @@ function sterPot(saldo, beloningen) {
   svg.appendChild(svgEl('ellipse', { cx: '170', cy: '416', rx: '140', ry: '10' }, 'sp-potschaduw'));
   svg.appendChild(svgEl('path', { d: lichaam, fill: 'url(#spGlas)' }, 'sp-glas'));
   const inhoud = svgEl('g', { 'clip-path': 'url(#spClip)' });
-  const top = ONDER - vul * H;
-  if (vul > 0) inhoud.appendChild(svgEl('rect', { x: '30', y: top.toFixed(1), width: '290', height: (ONDER - top + 12).toFixed(1), fill: 'url(#spGloed)' }));
-  const pos = sterPosities();
-  const inPot = pos.filter((p) => p.y - 4 >= top);
-  const vorig = sterVorigSaldo == null ? saldo : sterVorigSaldo;
-  const vorigTop = ONDER - Math.min(1, vorig / max) * H;
-  inPot.forEach((p, i) => {
-    const nieuw = saldo > vorig && p.y - 4 < vorigTop;
+  inhoud.appendChild(svgEl('rect', { x: '30', y: String(POT_ONDER + 12), width: '290', height: '0', fill: 'url(#spGloed)' }, 'sp-potgloed'));
+  sterPosities().forEach((p, i) => {
     const g = svgEl('g', { transform: 'translate(' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ') rotate(' + p.rot + ')' });
-    const s = svgEl('path', { d: sterPad(0, 0, p.r), fill: 'url(#spGoud)' }, 'sp-potster' + (p.tint > 0.86 ? ' sp-twinkel' : '') + (nieuw ? ' sp-valt' : ''));
-    if (nieuw) s.style.animationDelay = (Math.min(1.2, (ONDER - p.y) / H) * 0.9).toFixed(2) + 's';
-    else if (p.tint > 0.86) s.style.animationDelay = ((i % 7) * 0.6).toFixed(1) + 's';
-    g.appendChild(s);
+    const st = svgEl('path', { d: sterPad(0, 0, p.r), fill: 'url(#spGoud)', 'data-y': (p.y - 4).toFixed(1) }, 'sp-potster' + (p.tint > 0.86 ? ' sp-twinkel' : ''));
+    if (p.tint > 0.86) st.style.animationDelay = ((i % 7) * 0.6).toFixed(1) + 's';
+    g.appendChild(st);
     inhoud.appendChild(g);
   });
   svg.appendChild(inhoud);
@@ -158,16 +276,35 @@ function sterPot(saldo, beloningen) {
   svg.appendChild(svgEl('path', { d: 'M62 176 Q62 132 92 116', fill: 'none', 'stroke-width': '9', 'stroke-linecap': 'round' }, 'sp-glans'));
   svg.appendChild(svgEl('path', { d: 'M60 206 V330', fill: 'none', 'stroke-width': '9', 'stroke-linecap': 'round' }, 'sp-glans zacht'));
   svg.appendChild(svgEl('path', { d: lichaam, fill: 'none', 'stroke-width': '3' }, 'sp-rand'));
-  // deksel met strik-ster
-  svg.appendChild(svgEl('rect', { x: '70', y: '46', width: '200', height: '38', rx: '12', fill: 'url(#spDeksel)' }, 'sp-deksel'));
-  svg.appendChild(svgEl('rect', { x: '70', y: '58', width: '200', height: '5', fill: '#fff', opacity: '.25' }));
-  svg.appendChild(svgEl('path', { d: sterPad(170, 30, 24), fill: 'url(#spGoud)', 'stroke-linejoin': 'round' }, 'sp-dekselster'));
+  // deksel met strik-ster (gaat open terwijl de sterren vallen)
+  const a = sterAnim;
+  const verstreken = a ? (performance.now() - a.start) / 1000 : 0;
+  const deksel = svgEl('g', {}, 'sp-dekselgroep' + (a && a.vallers.length ? ' open' : ''));
+  if (a && a.vallers.length) { deksel.style.animationDuration = a.duur.toFixed(2) + 's'; deksel.style.animationDelay = (-verstreken).toFixed(2) + 's'; }
+  deksel.appendChild(svgEl('rect', { x: '70', y: '46', width: '200', height: '38', rx: '12', fill: 'url(#spDeksel)' }, 'sp-deksel'));
+  deksel.appendChild(svgEl('rect', { x: '70', y: '58', width: '200', height: '5', fill: '#fff', opacity: '.25' }));
+  deksel.appendChild(svgEl('path', { d: sterPad(170, 30, 24), fill: 'url(#spGoud)', 'stroke-linejoin': 'round' }, 'sp-dekselster'));
+  svg.appendChild(deksel);
+  // vallende sterren (vóór het open deksel, in het midden van de opening)
+  if (a && a.vallers.length) {
+    const laag = svgEl('g', { 'aria-hidden': 'true' }, 'sp-vallers');
+    for (const v of a.vallers) {
+      const g = svgEl('g', { transform: 'translate(' + v.x.toFixed(1) + ' 0)' });
+      const st = svgEl('path', { d: sterPad(0, 0, v.r), fill: 'url(#spGoud)' }, 'sp-valster');
+      st.style.setProperty('--land', v.land.toFixed(1) + 'px');
+      st.style.setProperty('--draai', v.rot + 'deg');
+      st.style.animationDuration = v.val.toFixed(2) + 's';
+      st.style.animationDelay = (v.d - verstreken).toFixed(2) + 's';
+      g.appendChild(st);
+      laag.appendChild(g);
+    }
+    svg.appendChild(laag);
+  }
   // markeringen van de beloningen
   const merk = svgEl('g', {}, 'sp-merken');
   for (const b of beloningen) {
-    const y = ONDER - Math.min(1, b.punten / max) * H;
-    const bereikt = saldo >= b.punten;
-    const g = svgEl('g', {}, 'sp-merk' + (bereikt ? ' bereikt' : ''));
+    const y = POT_ONDER - Math.min(1, b.punten / max) * POT_H;
+    const g = svgEl('g', { 'data-p': String(b.punten) }, 'sp-merk');
     g.appendChild(svgEl('line', { x1: '270', y1: y.toFixed(1), x2: '312', y2: y.toFixed(1), 'stroke-width': '3', 'stroke-dasharray': '2 6', 'stroke-linecap': 'round' }));
     g.appendChild(svgEl('circle', { cx: '340', cy: y.toFixed(1), r: '22' }, 'sp-merkbol'));
     const t = svgEl('text', { x: '340', y: (y + 9).toFixed(1), 'text-anchor': 'middle', 'font-size': '24' });
@@ -179,7 +316,19 @@ function sterPot(saldo, beloningen) {
     merk.appendChild(g);
   }
   svg.appendChild(merk);
+  sterPotNiveau(svg, waarde);
   return svg;
+}
+// Niveau van de pot zetten (zonder opnieuw te tekenen): gloed, zichtbare sterren en bereikte markeringen.
+function sterPotNiveau(svg, waarde) {
+  const vul = sterVulling(waarde, sterState ? sterState.beloningen : []);
+  const top = POT_ONDER - vul * POT_H;
+  const gl = svg.querySelector('.sp-potgloed');
+  if (gl) { gl.setAttribute('y', (vul > 0 ? top : POT_ONDER + 12).toFixed(1)); gl.setAttribute('height', (vul > 0 ? POT_ONDER - top + 12 : 0).toFixed(1)); }
+  for (const st of svg.querySelectorAll('.sp-potster')) st.classList.toggle('weg', vul <= 0 || Number(st.getAttribute('data-y')) < top);
+  for (const g of svg.querySelectorAll('.sp-merk')) g.classList.toggle('bereikt', waarde >= Number(g.getAttribute('data-p')));
+  svg.setAttribute('data-vul', vul.toFixed(3));
+  svg.setAttribute('data-waarde', String(Math.round(waarde)));
 }
 
 // ---------- Pagina ----------
@@ -207,12 +356,12 @@ function renderSterren() {
   // Pot
   const pot = el('section', 'card sp-pot');
   const potWrap = el('div', 'sp-potwrap');
-  potWrap.appendChild(sterPot(s.saldo, s.beloningen));
+  potWrap.appendChild(sterPot(sterToon(), s.beloningen));
   pot.appendChild(potWrap);
   const saldo = el('div', 'sp-saldo');
   const getal = el('div', 'sp-getal');
   getal.appendChild(sterIcoon(true, 'sp-getalster'));
-  getal.appendChild(el('span', 'sp-getal-n', String(s.saldo)));
+  getal.appendChild(el('span', 'sp-getal-n', String(Math.round(sterToon()))));
   saldo.appendChild(getal);
   saldo.appendChild(el('div', 'sp-saldo-l', s.saldo === 1 ? 'ster in onze pot' : 'sterren in onze pot'));
   const volgende = s.beloningen.filter((b) => b.punten > s.saldo).sort((a, b) => a.punten - b.punten)[0];
@@ -238,7 +387,7 @@ function renderSterren() {
   box.appendChild(grid);
   if (sterBeo) box.appendChild(sterBeoPaneel());
   if (sterDlg) box.appendChild(sterPinPaneel());
-  sterVorigSaldo = s.saldo;
+  if (sterAnim) { cancelAnimationFrame(sterAnimRaf); sterAnimRaf = requestAnimationFrame(sterAnimStap); }
 }
 function sterActieKaart() {
   const s = sterState;
@@ -257,21 +406,25 @@ function sterActieKaart() {
     b.addEventListener('click', () => { settingsCat = 'sterren'; showPage('settings'); });
     rechts.appendChild(b);
   } else if (s.beoordeelbaar) {
+    // De knop zelf staat altijd onderaan het sterrenboek; hier: wat er nu kan en hoelang nog.
     k.classList.add('sp-nu');
     const bw = s.beoordeelbaar;
     ico.textContent = bw.soort === 'huidig' ? '🌟' : '⏰';
-    links.appendChild(el('div', 'sp-actie-l', bw.soort === 'huidig' ? 'Vandaag is het sterrendag!' : 'Vorige week is nog niet beoordeeld'));
+    links.appendChild(el('div', 'sp-actie-l', bw.soort === 'huidig' ? 'Het is sterrendag!' : 'Vorige week is nog niet beoordeeld'));
     links.appendChild(el('div', 'sp-actie-s', 'Week ' + sterWeekNr(bw.id) + ' · ' + sterDatum(bw.maandag) + ' – ' + sterDatum(bw.zondag) + (bw.soort === 'inhaal' ? ' · kan nog tot en met dinsdag' : ' · samen de sterren kiezen')));
-    const b = el('button', 'sp-knop goud groot', bw.soort === 'huidig' ? 'Week beoordelen' : 'Vorige week beoordelen'); b.type = 'button';
-    b.prepend(sterIcoon(true, 'sp-knopster'));
-    b.addEventListener('click', () => sterStartBeo());
-    rechts.appendChild(b);
+    const af = el('div', 'sp-aftel');
+    af.appendChild(el('div', 'sp-aftel-n', sterAftel(bw.tot - nu)));
+    af.appendChild(el('div', 'sp-aftel-l', bw.soort === 'huidig' ? 'om te beoordelen' : 'om in te halen'));
+    rechts.appendChild(af);
   } else {
     ico.textContent = s.week.beoordeeld ? '✅' : '📅';
-    const zo = new Date(s.volgende);
-    const zoTxt = zo.toLocaleDateString('nl-BE', { timeZone: 'Europe/Brussels', weekday: 'long', day: 'numeric', month: 'long' });
-    links.appendChild(el('div', 'sp-actie-l', s.week.beoordeeld ? 'Deze week is beoordeeld, goed gedaan!' : 'Volgende beoordeling op ' + zoTxt));
-    links.appendChild(el('div', 'sp-actie-s', s.week.beoordeeld ? 'Volgende beoordeling op ' + zoTxt : 'Elke zondag kiezen we samen de sterren van de week.'));
+    const vo = new Date(s.volgende);
+    const dagVan = (d) => d.toLocaleDateString('nl-BE', { timeZone: 'Europe/Brussels' });
+    const voUur = vo.toLocaleTimeString('nl-BE', { timeZone: 'Europe/Brussels', hour: '2-digit', minute: '2-digit' });
+    const voTxt = dagVan(vo) === dagVan(new Date(nu)) ? 'vandaag om ' + voUur : 'op ' + vo.toLocaleDateString('nl-BE', { timeZone: 'Europe/Brussels', weekday: 'long', day: 'numeric', month: 'long' }) + ' om ' + voUur;
+    const elke = 'Elke ' + sterMomentTekst(s.moment).replace(' ', ' vanaf ') + ' kiezen we samen de sterren van de week.';
+    links.appendChild(el('div', 'sp-actie-l', s.week.beoordeeld ? 'Deze week is beoordeeld, goed gedaan!' : 'Volgende beoordeling ' + voTxt));
+    links.appendChild(el('div', 'sp-actie-s', s.week.beoordeeld ? 'Volgende beoordeling ' + voTxt + '.' : elke));
     const af = el('div', 'sp-aftel');
     af.appendChild(el('div', 'sp-aftel-n', sterAftel(s.volgende - nu)));
     af.appendChild(el('div', 'sp-aftel-l', 'tot de sterrendag'));
@@ -282,30 +435,44 @@ function sterActieKaart() {
 }
 function sterBeloningTegel(b, saldo, i) {
   const t = el('div', 'card sp-tegel k' + (i % 4) + (saldo >= b.punten ? ' klaar' : ''));
+  t.setAttribute('data-beloning', b.id);
   const top = el('div', 'sp-tegel-top');
   top.appendChild(el('div', 'sp-tegel-e', b.emoji));
   const pt = el('div', 'sp-tegel-p');
   pt.appendChild(sterIcoon(true, 'sp-mini'));
   pt.appendChild(el('span', null, String(b.punten)));
-  top.appendChild(pt);
+  if (saldo >= b.punten) {
+    const rk = el('div', 'sp-tegel-rk');
+    rk.appendChild(pt);
+    rk.appendChild(el('span', 'sp-tegel-ok', '✨ Gehaald!'));
+    top.appendChild(rk);
+  } else top.appendChild(pt);
   t.appendChild(top);
   t.appendChild(el('div', 'sp-tegel-n', b.naam));
   const balk = el('div', 'sp-balk');
   const vul = el('div', 'sp-balk-v');
-  vul.style.width = Math.min(100, Math.round(saldo / b.punten * 100)) + '%';
+  const pct = sterBalkPct(saldo, b.punten);
+  const vorig = sterBalkVorig[b.id];
+  if (pct === 0) vul.classList.add('nul');
+  if (vorig !== undefined && vorig !== pct && !sterMinder()) {
+    // vloeiend van de vorige naar de nieuwe breedte (ook bij inwisselen: de balk zakt)
+    vul.style.width = vorig + '%';
+    requestAnimationFrame(() => requestAnimationFrame(() => { vul.style.width = pct + '%'; }));
+  } else vul.style.width = pct + '%';
+  sterBalkVorig[b.id] = pct;
   balk.appendChild(vul);
   t.appendChild(balk);
   const voet = el('div', 'sp-tegel-voet');
   if (saldo >= b.punten) {
-    voet.appendChild(el('span', 'sp-tegel-ok', 'Gehaald!'));
-    const k = el('button', 'sp-knop goud', 'Inwisselen'); k.type = 'button';
+    const k = el('button', 'sp-knop goud sp-inwissel', 'Inwisselen'); k.type = 'button';
+    k.prepend(sterIcoon(true, 'sp-knopster'));
     k.setAttribute('aria-label', b.naam + ' inwisselen');
     k.addEventListener('click', () => sterStartInwissel(b));
     voet.appendChild(k);
   } else {
     const nog = b.punten - saldo;
     voet.appendChild(el('span', 'sp-tegel-nog', 'nog ' + nog + (nog === 1 ? ' ster' : ' sterren')));
-    voet.appendChild(el('span', 'sp-tegel-pct', Math.floor(saldo / b.punten * 100) + '%'));
+    voet.appendChild(el('span', 'sp-tegel-pct', Math.floor(sterBalkPct(saldo, b.punten)) + '%'));
   }
   t.appendChild(voet);
   return t;
@@ -355,7 +522,33 @@ function sterHistoriek(s) {
     lijst.appendChild(r);
   }
   c.appendChild(lijst);
+  c.appendChild(sterBeoKnop(s));
   return c;
+}
+// Altijd zichtbare knop "Onze week beoordelen". Buiten het beoordelingsmoment: zichtbaar maar uitgeschakeld, met uitleg
+// ("Vanaf zondag 18:00"); een tik geeft dan een korte uitleg in plaats van niets te doen.
+function sterBeoKnop(s) {
+  const voet = el('div', 'sp-hist-voet');
+  const bw = s.beoordeelbaar;
+  const kan = !!(bw && s.pinIngesteld);
+  const b = el('button', 'sp-knop goud groot sp-beoknop' + (kan ? ' nu' : ' uit')); b.type = 'button';
+  b.appendChild(sterIcoon(kan, 'sp-knopster'));
+  const tk = el('span', 'sp-beoknop-t');
+  tk.appendChild(el('span', 'sp-beoknop-l', 'Onze week beoordelen'));
+  let uitleg;
+  if (!s.pinIngesteld) uitleg = 'Eerst een ouderlijke pincode instellen';
+  else if (bw) uitleg = bw.soort === 'inhaal' ? 'Week ' + sterWeekNr(bw.id) + ' inhalen · nog tot dinsdag' : 'Week ' + sterWeekNr(bw.id) + ' · nu open';
+  else uitleg = s.week.beoordeeld ? '✓ Beoordeeld · weer ' + sterMomentTekst(s.moment) : 'Vanaf ' + sterMomentTekst(s.moment);
+  tk.appendChild(el('span', 'sp-beoknop-s', uitleg));
+  b.appendChild(tk);
+  if (!kan) b.setAttribute('aria-disabled', 'true');
+  b.addEventListener('click', () => {
+    if (kan) return sterStartBeo();
+    if (!s.pinIngesteld) { settingsCat = 'sterren'; showPage('settings'); return; }
+    sterBanner('⏰', s.week.beoordeeld ? 'Deze week is al beoordeeld. Volgende keer: ' + sterMomentTekst(s.moment) + '.' : 'Beoordelen kan vanaf ' + sterMomentTekst(s.moment) + '.', false);
+  });
+  voet.appendChild(b);
+  return voet;
 }
 
 // ---------- Beoordelen ----------
@@ -419,13 +612,8 @@ function sterBeoPaneel() {
       titel: 'Ouderlijke pincode',
       tekst: totaal + (totaal === 1 ? ' ster' : ' sterren') + ' voor week ' + sterWeekNr(beo.week) + ' in de pot doen.',
       doe: (pin) => sterVraag({ type: 'sterren_beoordeel', pin, week: beo.week, scores: beo.scores, sleutel: beo.sleutel }),
-      klaar: (r) => {
-        sterBeo = null;
-        renderSterren();
-        const namen = (r.bereikt || []).map((id) => (sterState.beloningen.find((b) => b.id === id) || {})).filter((b) => b.naam);
-        if (namen.length) sterFeest(namen);
-        else sterBanner('+' + (r.punten || 0) + ' ⭐', 'Goed gedaan, Lily & Suzan!', false);
-      },
+      // Sterren, vulling, confetti en banner volgen uit de uitgezonden staat (op elk open scherm hetzelfde).
+      klaar: () => { sterBeo = null; renderSterren(); },
     });
   });
   voet.appendChild(an); voet.appendChild(ok);
@@ -442,7 +630,7 @@ function sterStartInwissel(b) {
     titel: b.emoji + ' ' + b.naam,
     tekst: 'Inwisselen: ' + b.punten + ' sterren gaan uit de pot (' + s.saldo + ' → ' + (s.saldo - b.punten) + ').',
     doe: (pin) => sterVraag({ type: 'sterren_inwissel', pin, beloning: b.id, sleutel }),
-    klaar: () => { renderSterren(); sterBanner(b.emoji, 'Veel plezier met: ' + b.naam + '!', false); },
+    klaar: () => { renderSterren(); },
   });
 }
 
@@ -507,6 +695,7 @@ function sterBanner(groot, tekst, feest) {
 function sterFeest(beloningen) {
   const b = beloningen[beloningen.length - 1];
   sterBanner(b.emoji, 'Hoera! ' + b.naam + ' bereikt! 🎉', true);
+  sterFeestTeller++;
   sterConfetti();
   sterGeluid();
 }
@@ -585,7 +774,7 @@ function renderSterCfg(box) {
   t.appendChild(el('div', 'lp-sub', 'Beoordeling, beloningen en ouderlijke pincode. Centraal: geldt voor alle schermen.'));
   head.appendChild(t); box.appendChild(head);
   const bk = el('button', 'lp-chip', '← Configuratiecentrum'); bk.type = 'button';
-  bk.addEventListener('click', () => { settingsCat = null; sterCfg = null; renderSettings(); }); box.appendChild(bk);
+  bk.addEventListener('click', () => { settingsCat = null; sterCfg = null; sterCfgMoment = null; renderSettings(); }); box.appendChild(bk);
   const s = sterState;
   if (!s) { send({ type: 'sterren_get' }); box.appendChild(setCard('Sterrenpot', 'Gegevens laden…')); return; }
   const wrap = el('div', 'spc');
@@ -614,7 +803,7 @@ function renderSterCfg(box) {
   }
   // 2. Vergrendeld: ontgrendel met de pincode (10 minuten, enkel op dit scherm).
   if (sterSessieTot < Date.now()) {
-    sterCfg = null;
+    sterCfg = null; sterCfgMoment = null;
     const c = setCard('Ontgrendelen', 'Voer de ouderlijke pincode in om de Sterrenpot te beheren. Het beheer blijft 10 minuten open.');
     c.classList.add('spc-kaart', 'spc-pinkaart');
     const a = sterPinVeld('Pincode');
@@ -695,11 +884,14 @@ function renderSterCfg(box) {
     if (!r.ok && r.code === 'sessie') sterSessieTot = 0;
     sterCfgMeld(r.ok, r.ok ? 'Opgeslagen. De Sterrenpot toont meteen de nieuwe instellingen.' : r.fout);
   });
-  const hz = el('button', 'sp-knop spc-knop', 'Wijzigingen ongedaan maken'); hz.type = 'button';
+  const hz = el('button', 'sp-knop spc-knop', 'Ongedaan maken'); hz.type = 'button';
   hz.addEventListener('click', () => { sterCfg = null; renderSettings(); });
   bewaar.appendChild(sv); bewaar.appendChild(hz);
   cb.appendChild(bewaar);
-  rij.appendChild(cb);
+  const kol2 = el('div', 'spc-kol');
+  kol2.appendChild(cb);
+  kol2.appendChild(sterMomentKaart(s));
+  rij.appendChild(kol2);
   // Saldo en pincode
   const kol = el('div', 'spc-kol');
   const cs = setCard('Saldo corrigeren', 'Nu ' + s.saldo + ' sterren in de pot. De correctie komt met de reden in het sterrenboek.');
@@ -737,9 +929,52 @@ function renderSterCfg(box) {
   });
   cp.appendChild(pk);
   const sl = el('button', 'sp-knop spc-knop', 'Vergrendelen'); sl.type = 'button';
-  sl.addEventListener('click', () => { sterSessieTot = 0; sterCfg = null; sterCfgMelding = null; renderSettings(); });
+  sl.addEventListener('click', () => { sterSessieTot = 0; sterCfg = null; sterCfgMoment = null; sterCfgMelding = null; renderSettings(); });
   cp.appendChild(sl);
   kol.appendChild(cp);
   rij.appendChild(kol);
   wrap.appendChild(rij);
+}
+// Configuratiecentrum: wekelijks beoordelingsmoment (dag + uur). Opslaan gebeurt op de server en vraagt de pincode
+// (via de ontgrendelde beheersessie); de server dwingt het moment ook af bij het beoordelen.
+function sterMomentKaart(s) {
+  const huidig = s.moment || { dag: 6, uur: 18 };
+  if (!sterCfgMoment) sterCfgMoment = { dag: huidig.dag, uur: huidig.uur };
+  const m = sterCfgMoment;
+  const c = setCard('Beoordelingsmoment', 'Vanaf dan tot zondag 23:59 kan de week beoordeeld worden.');
+  c.classList.add('spc-kaart', 'spc-moment');
+  const boven = el('div', 'spc-rij spc-momentrij');
+  const dagen = el('div', 'spc-dagen');
+  dagen.setAttribute('role', 'radiogroup'); dagen.setAttribute('aria-label', 'Dag');
+  STER_ISODAG_KORT.forEach((k, i) => {
+    const b = el('button', 'spc-dag' + (m.dag === i ? ' aan' : ''), k); b.type = 'button';
+    b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', m.dag === i ? 'true' : 'false'); b.setAttribute('aria-label', STER_ISODAG[i]);
+    b.addEventListener('click', () => { m.dag = i; renderSettings(); });
+    dagen.appendChild(b);
+  });
+  boven.appendChild(dagen);
+  const rij = el('div', 'spc-uurrij');
+  const min = el('button', 'set-mv spc-uurknop', '−'); min.type = 'button'; min.setAttribute('aria-label', 'Uur vroeger');
+  const uur = el('div', 'spc-uur', String(m.uur).padStart(2, '0') + ':00'); uur.setAttribute('aria-live', 'polite');
+  const plus = el('button', 'set-mv spc-uurknop', '+'); plus.type = 'button'; plus.setAttribute('aria-label', 'Uur later');
+  min.addEventListener('click', () => { m.uur = (m.uur + 23) % 24; renderSettings(); });
+  plus.addEventListener('click', () => { m.uur = (m.uur + 1) % 24; renderSettings(); });
+  rij.appendChild(min); rij.appendChild(uur); rij.appendChild(plus);
+  boven.appendChild(rij);
+  c.appendChild(boven);
+  const onder = el('div', 'spc-rij spc-momentonder');
+  const gewijzigd = m.dag !== huidig.dag || m.uur !== huidig.uur;
+  const sv = el('button', 'sp-knop goud spc-knop', 'Moment opslaan'); sv.type = 'button';
+  sv.disabled = !gewijzigd;
+  sv.addEventListener('click', async () => {
+    sv.disabled = true;
+    const r = await sterVraag({ type: 'sterren_moment', sessie: true, dag: m.dag, uur: m.uur });
+    if (!r.ok && r.code === 'sessie') sterSessieTot = 0;
+    if (r.ok) sterCfgMoment = null;
+    sterCfgMeld(r.ok, r.ok ? 'Beoordelingsmoment: elke ' + sterMomentTekst(r.moment) + '. De knop en de aftelling passen zich meteen aan.' : r.fout);
+  });
+  onder.appendChild(sv);
+  onder.appendChild(el('div', 'set-hint spc-momenthint', (gewijzigd ? 'Nu: ' + sterMomentTekst(huidig) + ' → nieuw: ' + sterMomentTekst(m) + ' (nog niet opgeslagen).' : 'Nu: elke ' + sterMomentTekst(huidig) + '.') + ' Vergeten? Op maandag en dinsdag kan de vorige week nog.'));
+  c.appendChild(onder);
+  return c;
 }

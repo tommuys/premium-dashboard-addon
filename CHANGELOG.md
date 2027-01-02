@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.174
+- **De Sterrenpot ⭐ – vallende sterren**: na elke bevestigde weekbeoordeling gaat het deksel van de pot open en vallen er gouden sterren in (één per verdiende ster, zo'n 2 à 3 seconden). Daarna sluit de vulling naadloos aan op het nieuwe saldo. De pot volgt altijd het echte saldo: na een inwisseling zakt de vulling rustig.
+- **Confetti op het juiste moment**: wordt er een nieuwe beloning bereikt (door een beoordeling of een correctie), dan volgen na de vallende sterren confetti en een feestelijk geluidje – één keer, en niet opnieuw bij herladen of wanneer je later terugkeert naar de pagina.
+- **Alle schermen meteen mee**: pot, sterrenboek en voortgangsbalken worden op elk open scherm onmiddellijk bijgewerkt, zonder herladen.
+- **Knop "Onze week beoordelen"** staat nu altijd onderaan "Ons sterrenboek". Buiten het beoordelingsmoment blijft hij zichtbaar maar uitgeschakeld, met de uitleg wanneer het wel kan (bv. "Vanaf zondag 18:00"). Het sterrenboek zelf is compacter, zodat er meer weken tegelijk zichtbaar zijn.
+- **Beoordelingsmoment instelbaar**: standaard elke zondag vanaf 18:00 tot het einde van de week (zondag 23:59). Aanpassen kan in **Instellingen → Configuratiecentrum → Sterrenpot → Beoordelingsmoment** (dag + uur, na ontgrendelen met de ouderlijke pincode). De aftelling en de knop passen zich meteen aan. Een vergeten week kan nog altijd op maandag en dinsdag worden ingehaald. Bestaande gegevens blijven volledig behouden.
+- **Beloningen die klaar zijn vallen meer op**: gouden rand, een zachte gloed en af en toe een glinstering, met een grotere knop "Inwisselen".
+- Voortgangsbalken zijn bij 0 punten nu volledig leeg. Wie in het systeem "minder beweging" heeft ingesteld, krijgt geen vallende sterren of gloed-animaties, enkel een directe update.
+
+
 ## 0.2.173
 - **Nieuw: De Sterrenpot ⭐** voor Lily & Suzan. Het menu-item "Boodschappenlijst" is vervangen door "De Sterrenpot" (op dezelfde plaats in het menu). Eén gezamenlijke pot, geen individuele scores: *Samen verdienen, samen sparen, samen genieten!*
 - **Elke zondag samen beoordelen**: zes categorieën (🪥 Tanden poetsen, 🧸 Kamer proper houden, 🍽️ Tafel afruimen, 🚿 Zelf douchen, 💕 Lief zijn voor elkaar, 🌈 Extraatje), elk 0 tot 5 sterren, samen maximaal 30 per week. Tik op de grote sterren en bevestig met de ouderlijke pincode; de sterren gaan meteen in de pot. Per week kan er maar één beoordeling gebeuren, ook als twee schermen tegelijk bevestigen. Zondag vergeten? Op maandag en dinsdag kan de vorige week nog beoordeeld worden.

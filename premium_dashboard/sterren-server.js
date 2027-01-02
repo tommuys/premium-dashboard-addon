@@ -1,5 +1,6 @@
-// De Sterrenpot (0.2.173): één gezamenlijke sterrenpot voor Lily & Suzan.
-// - Eén beoordeling per ISO-week (maandag–zondag, Europe/Brussels), op zondag; op maandag/dinsdag mag een vergeten vorige week nog.
+// De Sterrenpot (0.2.173, 0.2.174): één gezamenlijke sterrenpot voor Lily & Suzan.
+// - Eén beoordeling per ISO-week (maandag–zondag, Europe/Brussels), vanaf het wekelijkse beoordelingsmoment (standaard
+//   zondag 18:00, instelbaar) tot het einde van de week; op maandag/dinsdag mag een vergeten vorige week nog.
 // - Beloningen inwisselen en handmatige correcties; punten nemen nooit automatisch af.
 // - Ouderlijke pincode: gehasht met scrypt + zout, enkel op de server; na 5 fouten 5 minuten geblokkeerd.
 // - Opslag in /data/sterrenpot.json: atomisch (tmp + rename) met reservekopie (.bak); corrupt bestand → reservekopie.
@@ -16,6 +17,12 @@ const BLOK_MS = 5 * 60e3;
 const SESSIE_MS = 10 * 60e3;       // ontgrendeling van het Configuratiecentrum (per verbinding)
 const HIST_MAX = 500;
 const SCRYPT = { N: 16384, r: 8, p: 1 };
+const DATA_VERSIE = 2;
+// Wekelijks beoordelingsmoment: dag 0 = maandag … 6 = zondag (zoals weekdag), uur 0–23 (lokale tijd Brussel).
+const STANDAARD_MOMENT = { dag: 6, uur: 18 };
+const DAGNAMEN = ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag'];
+function geldigMoment(m) { return !!m && Number.isInteger(m.dag) && m.dag >= 0 && m.dag <= 6 && Number.isInteger(m.uur) && m.uur >= 0 && m.uur <= 23; }
+function momentVan(m) { return geldigMoment(m) ? { dag: m.dag, uur: m.uur } : { ...STANDAARD_MOMENT }; }
 
 const STANDAARD_CATS = [
   ['tanden', '🪥', 'Tanden poetsen'], ['kamer', '🧸', 'Kamer proper houden'], ['tafel', '🍽️', 'Tafel afruimen'],
@@ -57,26 +64,35 @@ function weekVan(ms) { const l = lokaal(ms); return isoWeekVanDatum(l.y, l.m, l.
 function plusDagen(isoDatum, n) { const [y, m, d] = isoDatum.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d) + n * DAG).toISOString().slice(0, 10); }
 function msVanDatum(isoDatum) { const [y, m, d] = isoDatum.split('-').map(Number); return lokaalNaarMs(y, m, d, 0, 0); }
 
+// Begin van het beoordelingsmoment in de week die op `maandag` (YYYY-MM-DD) start (ms, lokale tijd Brussel).
+function momentInWeek(maandag, moment) {
+  const mo = momentVan(moment);
+  const [y, m, d] = plusDagen(maandag, mo.dag).split('-').map(Number);
+  const ms = lokaalNaarMs(y, m, d, mo.uur, 0);
+  // Bestaat dat uur niet (zomertijdwissel, 02:00 → 03:00), dan begint het moment bij de wissel zelf.
+  return lokaal(ms).h < mo.uur && lokaal(ms + 3600e3).h > mo.uur ? ms + 3600e3 - lokaal(ms).mi * 60e3 : ms;
+}
 // Welke week mag nu beoordeeld worden?
-// - zondag: de lopende week (als die nog niet beoordeeld is);
-// - maandag en dinsdag: de vorige week, als die vergeten werd (inhaalbeurt);
-// - anders: geen. Geeft { id, soort: 'huidig'|'inhaal', maandag, zondag } of null.
-function beoordeelbareWeek(ms, beoordeeld) {
+// - vanaf het beoordelingsmoment (standaard zondag 18:00) tot het einde van de ISO-week (zondag 23:59): de lopende week;
+// - maandag en dinsdag: de vorige week, als die vergeten werd (inhaalbeurt; gaat voor, want die kans sluit eerst);
+// - anders: geen. Geeft { id, soort: 'huidig'|'inhaal', maandag, zondag, vanaf, tot } of null (vanaf/tot in ms).
+function beoordeelbareWeek(ms, beoordeeld, moment) {
   const w = weekVan(ms);
-  if (w.weekdag === 6) return beoordeeld(w.id) ? null : { id: w.id, soort: 'huidig', maandag: w.maandag, zondag: w.zondag };
   if (w.weekdag <= 1) {
     const [y, m, d] = plusDagen(w.maandag, -7).split('-').map(Number);
     const v = isoWeekVanDatum(y, m, d);
-    return beoordeeld(v.id) ? null : { id: v.id, soort: 'inhaal', maandag: v.maandag, zondag: v.zondag };
+    if (!beoordeeld(v.id)) return { id: v.id, soort: 'inhaal', maandag: v.maandag, zondag: v.zondag, vanaf: msVanDatum(w.maandag), tot: msVanDatum(plusDagen(w.maandag, 2)) };
   }
+  const vanaf = momentInWeek(w.maandag, moment);
+  if (ms >= vanaf && !beoordeeld(w.id)) return { id: w.id, soort: 'huidig', maandag: w.maandag, zondag: w.zondag, vanaf, tot: msVanDatum(plusDagen(w.maandag, 7)) };
   return null;
 }
-// Begin van de volgende zondag waarop de beoordeling kan (ms). Is het vandaag zondag en nog niet beoordeeld → nu.
-function volgendeBeoordeling(ms, beoordeeld) {
+// Begin van het volgende beoordelingsmoment (ms). Kan er nu al beoordeeld worden → nu.
+function volgendeBeoordeling(ms, beoordeeld, moment) {
+  if (beoordeelbareWeek(ms, beoordeeld, moment)) return ms;
   const w = weekVan(ms);
-  if (w.weekdag === 6 && !beoordeeld(w.id)) return ms;
-  const zondag = w.weekdag === 6 ? plusDagen(w.zondag, 7) : w.zondag;
-  return msVanDatum(zondag);
+  const dit = momentInWeek(w.maandag, moment);
+  return ms < dit && !beoordeeld(w.id) ? dit : momentInWeek(plusDagen(w.maandag, 7), moment);
 }
 
 // ---------- Pincode ----------
@@ -132,7 +148,7 @@ function valideerBel(lijst) {
 }
 
 function standaardData() {
-  return { versie: 1, categorieen: STANDAARD_CATS.map((c) => ({ ...c })), beloningen: STANDAARD_BEL.map((b) => ({ ...b })), pin: null, blokkade: { fouten: 0, tot: 0 }, historiek: [] };
+  return { versie: DATA_VERSIE, categorieen: STANDAARD_CATS.map((c) => ({ ...c })), beloningen: STANDAARD_BEL.map((b) => ({ ...b })), moment: { ...STANDAARD_MOMENT }, pin: null, blokkade: { fouten: 0, tot: 0 }, historiek: [] };
 }
 function saldoVan(hist) {
   let s = 0;
@@ -148,6 +164,7 @@ function maak(deps) {
   const fout = deps.fout || (() => {});
   const broadcast = deps.broadcast || (() => {});
   let data = laad();
+  migreerOpSchijf();
   let pinBezig = Promise.resolve();      // pincontroles na elkaar (geen parallelle scrypt-pogingen om de rem te omzeilen)
 
   function geldigeData(x) {
@@ -173,13 +190,23 @@ function maak(deps) {
   function normaliseer(x) {
     const d = standaardData();
     d.categorieen = x.categorieen; d.beloningen = x.beloningen; d.historiek = x.historiek;
+    d.moment = momentVan(x.moment);          // 0.2.174: oude bestanden (versie 1) krijgen zondag 18:00
+    d._oudeVersie = (x.versie | 0) < DATA_VERSIE || !geldigMoment(x.moment);
     d.pin = x.pin && x.pin.hash && x.pin.zout ? x.pin : null;
     d.blokkade = x.blokkade && Number.isFinite(x.blokkade.tot) ? { fouten: x.blokkade.fouten | 0, tot: x.blokkade.tot } : { fouten: 0, tot: 0 };
     return d;
   }
+  // Oud formaat meteen in het nieuwe formaat bewaren (de vorige versie blijft als .bak bewaard).
+  function migreerOpSchijf() {
+    if (!data._oudeVersie) return;
+    delete data._oudeVersie;
+    try { lees(bestand); } catch { return; }   // enkel als het hoofdbestand zelf in orde is (nooit een corrupt bestand als .bak bewaren)
+    try { bewaar(); log('Sterrenpot: gegevens bijgewerkt naar versie ' + DATA_VERSIE + ' (beoordelingsmoment ' + DAGNAMEN[data.moment.dag] + ' ' + data.moment.uur + ':00).'); } catch (e) { fout('Sterrenpot: bijwerken gegevensbestand mislukt: ' + e.message); }
+  }
   function bewaar() {
     fs.mkdirSync(path.dirname(bestand), { recursive: true });
     const tmp = bestand + '.tmp-' + process.pid;
+    delete data._oudeVersie;
     fs.writeFileSync(tmp, JSON.stringify(data));
     try { if (fs.existsSync(bestand)) fs.copyFileSync(bestand, bak); } catch (e) { fout('Sterrenpot: reservekopie maken mislukt: ' + e.message); }
     fs.renameSync(tmp, bestand);
@@ -196,13 +223,13 @@ function maak(deps) {
 
   function publiek() {
     const t = nu(); const w = weekVan(t);
-    const bw = beoordeelbareWeek(t, beoordeeld);
+    const bw = beoordeelbareWeek(t, beoordeeld, data.moment);
     return {
       type: 'sterren', t, saldo: saldo(),
-      categorieen: data.categorieen, beloningen: data.beloningen, maxPerCat: MAX_STER,
+      categorieen: data.categorieen, beloningen: data.beloningen, maxPerCat: MAX_STER, moment: { ...data.moment },
       pinIngesteld: !!data.pin, geblokkeerdTot: data.blokkade.tot > t ? data.blokkade.tot : 0,
       week: { id: w.id, nr: w.week, maandag: w.maandag, zondag: w.zondag, beoordeeld: beoordeeld(w.id) },
-      beoordeelbaar: bw, volgende: volgendeBeoordeling(t, beoordeeld),
+      beoordeelbaar: bw, volgende: volgendeBeoordeling(t, beoordeeld, data.moment),
       historiek: data.historiek.slice(-60).reverse(),
     };
   }
@@ -240,13 +267,17 @@ function maak(deps) {
     if (!p.ok) return p;
     // Vanaf hier synchroon: controle + registratie zijn ondeelbaar (geen dubbele registraties bij gelijktijdige verzoeken).
     const t = nu();
-    const bw = beoordeelbareWeek(t, () => false);
+    const bw = beoordeelbareWeek(t, (id) => id === msg.week ? false : beoordeeld(id), data.moment);
     const bestaand = data.historiek.find((h) => h.type === 'beoordeling' && h.week === msg.week);
     if (bestaand) {
       if (msg.sleutel && bestaand.sleutel === msg.sleutel) return { ok: true, herhaald: true, punten: bestaand.punten, bereikt: [] };
       return { ok: false, code: 'al_beoordeeld', fout: 'Deze week is al beoordeeld.' };
     }
-    if (!bw || bw.id !== msg.week) return { ok: false, code: 'niet_nu', fout: bw ? 'Nu kan enkel week ' + bw.id + ' beoordeeld worden.' : 'Beoordelen kan op zondag (of op maandag/dinsdag voor een vergeten week).' };
+    if (!bw || bw.id !== msg.week) {
+      // Past de gevraagde week niet, kijk dan of er een andere week open staat (voor een duidelijke melding).
+      const open = beoordeelbareWeek(t, beoordeeld, data.moment);
+      return { ok: false, code: 'niet_nu', fout: open ? 'Nu kan enkel week ' + open.id + ' beoordeeld worden.' : 'Beoordelen kan vanaf ' + DAGNAMEN[data.moment.dag] + ' ' + data.moment.uur + ':00 tot het einde van de week (of op maandag/dinsdag voor een vergeten week).' };
+    }
     const scores = msg.scores && typeof msg.scores === 'object' ? msg.scores : {};
     const per = [];
     for (const c of actieveCats()) {
@@ -302,6 +333,17 @@ function maak(deps) {
     zendAlles();
     return { ok: true };
   }
+  // 0.2.174: wekelijks beoordelingsmoment (dag + uur). Vraagt de pincode (of een ontgrendelde beheersessie).
+  async function zetMoment(msg, client) {
+    const p = await machtig(client, msg);
+    if (!p.ok) return p;
+    const m = { dag: Number(msg.dag), uur: Number(msg.uur) };
+    if (!geldigMoment(m)) return { ok: false, code: 'ongeldig', fout: 'Kies een dag (maandag–zondag) en een uur tussen 0 en 23.' };
+    wijzig(() => { data.moment = m; });
+    log('Sterrenpot: beoordelingsmoment ' + DAGNAMEN[m.dag] + ' ' + m.uur + ':00.');
+    zendAlles();
+    return { ok: true, moment: { ...m } };
+  }
   async function zetPin(msg) {
     if (!geldigePin(msg.nieuw)) return { ok: false, code: 'ongeldig', fout: 'De pincode moet 4 tot 6 cijfers hebben.' };
     if (data.pin) {
@@ -327,7 +369,7 @@ function maak(deps) {
     const antwoord = (r) => stuur(client, Object.assign({ type: 'sterren_res', actie: msg.type, sleutel: typeof msg.sleutel === 'string' ? msg.sleutel : null }, r));
     if (msg.type === 'sterren_get') { stuur(client, publiek()); return; }
     if (!schrijfOk) { antwoord({ ok: false, code: 'oorsprong', fout: 'Wijzigen is enkel mogelijk vanuit het dashboard zelf.' }); return; }
-    const acties = { sterren_beoordeel: beoordeel, sterren_inwissel: inwissel, sterren_correctie: correctie, sterren_config: config, sterren_pin: zetPin, sterren_ontgrendel: ontgrendel };
+    const acties = { sterren_beoordeel: beoordeel, sterren_inwissel: inwissel, sterren_correctie: correctie, sterren_config: config, sterren_moment: zetMoment, sterren_pin: zetPin, sterren_ontgrendel: ontgrendel };
     const f = acties[msg.type];
     if (!f) return;
     try { antwoord(await f(msg, client)); } catch (e) {
@@ -337,7 +379,7 @@ function maak(deps) {
     if (msg.type === 'sterren_pin' || msg.type === 'sterren_ontgrendel') stuur(client, publiek());
   }
 
-  return { handle, publiek, beoordeel, inwissel, correctie, config, zetPin, ontgrendel, controleerPin, _test: { get data() { return data; }, herlaad: () => { data = laad(); } } };
+  return { handle, publiek, beoordeel, inwissel, correctie, config, zetMoment, zetPin, ontgrendel, controleerPin, _test: { get data() { return data; }, herlaad: () => { data = laad(); } } };
 }
 
-module.exports = { maak, weekVan, isoWeekVanDatum, beoordeelbareWeek, volgendeBeoordeling, lokaalNaarMs, lokaal, saldoVan, valideerCats, valideerBel, geldigePin, STANDAARD_CATS, STANDAARD_BEL };
+module.exports = { maak, weekVan, isoWeekVanDatum, beoordeelbareWeek, volgendeBeoordeling, momentInWeek, geldigMoment, STANDAARD_MOMENT, lokaalNaarMs, lokaal, saldoVan, valideerCats, valideerBel, geldigePin, STANDAARD_CATS, STANDAARD_BEL };
